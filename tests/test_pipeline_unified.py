@@ -232,6 +232,91 @@ class TestPreservedAttention(unittest.TestCase):
         backward.bind(*range(15), scale=0.1)
 
 
+class TestGrantedLibrary(unittest.TestCase):
+    """With a grant, a library call runs through its trusted primitive inside the block."""
+
+    @staticmethod
+    def _node(kernel, args, scale=None):
+        return {'name': 'n', 'external_kernel': kernel, 'target': kernel,
+                'positional_args': [{'kind': 'node', 'name': a} if isinstance(a, str) and a.isalpha()
+                                    else {'kind': 'scalar', 'value': a} for a in args],
+                'kwargs_ordered': {} if scale is None else {'scale': {'kind': 'scalar', 'value': scale}}}
+
+    def test_gemm_and_both_attention_backends_render_as_primitive_calls(self):
+        from evograd.pipelines.unified.codegen import _granted_call, _pyname
+
+        q, k, v, g, o, lse = (_pyname(name) for name in ('q', 'k', 'v', 'g', 'o', 'lse'))
+        both = ('vendor_gemm', 'vendor_sdpa')
+        self.assertEqual(_granted_call(self._node('extern_kernels.mm', ['a', 'b']), both),
+                         f'vendor_gemm({_pyname("a")}, {_pyname("b")})')
+        cudnn = 'torch.ops.aten._scaled_dot_product_cudnn_attention.default'
+        flash = 'torch.ops.aten._scaled_dot_product_flash_attention.default'
+        for kernel, args in ((cudnn, ['q', 'k', 'v', None, True, 0.0, True]),
+                             (flash, ['q', 'k', 'v', 0.0, True])):
+            self.assertEqual(_granted_call(self._node(kernel, args, 0.1), both),
+                             f'vendor_sdpa_forward({q}, {k}, {v}, is_causal=True, scale=0.1)')
+        backward = {
+            cudnn.replace('.default', '_backward.default'):
+                ['g', 'q', 'k', 'v', 'o', 'lse', 's', 'f', None, None, None, 8, 8, 0.0, True],
+            flash.replace('.default', '_backward.default'):
+                ['g', 'q', 'k', 'v', 'o', 'lse', None, None, 8, 8, 0.0, True, 's', 'f'],
+        }
+        for kernel, args in backward.items():
+            self.assertEqual(_granted_call(self._node(kernel, args, 0.1), both),
+                             f'vendor_sdpa_backward({g}, {q}, {k}, {v}, {o}, {lse}, '
+                             'is_causal=True, scale=0.1)')
+
+    def test_an_ungranted_or_unsupported_call_is_refused(self):
+        from evograd.pipelines.unified.codegen import UnsupportedSemanticNode, _granted_call
+
+        cudnn = 'torch.ops.aten._scaled_dot_product_cudnn_attention.default'
+        for node, allowed in ((self._node('extern_kernels.mm', ['a', 'b']), ()),
+                              (self._node('extern_kernels.mm', ['a', 'b']), ('vendor_sdpa',)),
+                              (self._node('extern_kernels.bmm', ['a', 'b']), ('vendor_gemm',)),
+                              (self._node(cudnn, ['q', 'k', 'v', None, True, 0.0, True]), ('vendor_gemm',)),
+                              (self._node(cudnn, ['q', 'k', 'v', None, True, 0.1, True]), ('vendor_sdpa',)),
+                              (self._node(cudnn, ['q', 'k', 'v', 'b', True, 0.0, True]), ('vendor_sdpa',))):
+            with self.subTest(node=node['positional_args'], allowed=allowed), \
+                    self.assertRaises(UnsupportedSemanticNode):
+                _granted_call(node, allowed)
+
+    def test_only_an_ungranted_seed_gets_a_contract_an_empty_grant_does_not(self):
+        from evograd.pipelines.unified import capture, codegen, synthesize
+        from evograd.pipelines.unified.contract import CONTRACT_FILE
+
+        pinned = 'UNIFIED_EXTERNAL_REGIONS = []\n\n# EVOLVE-BLOCK-START\ndef forward(a):\n    return a\n' \
+                 '# EVOLVE-BLOCK-END\n\nDEPLOYMENT_ENTRY = \'forward\'\n'
+        granted = pinned.split('\n', 2)[2]
+        pair = SimpleNamespace(device='cuda:0', baked_scalars={}, saved=(), backward_arg_spec=(),
+                               grad_indices=(), forward_source='', backward_source='')
+        captured = SimpleNamespace(pair=pair, external_regions=(), joint_graph={},
+                                   forward_graph={'nodes': []}, backward_graph={'nodes': []})
+        op = get_task('rmsnorm')
+        requested = []
+
+        def generate(op_, workload, captured_, allowed_primitives=None):
+            requested.append(allowed_primitives)
+            return pinned if allowed_primitives is None else granted
+
+        for allowed in (None, (), ('vendor_gemm',)):
+            with self.subTest(allowed=allowed), tempfile.TemporaryDirectory() as directory, \
+                    patch.object(torch.cuda, 'is_available', return_value=True), \
+                    patch.object(torch.cuda, 'get_device_name', return_value='test'), \
+                    patch.object(capture, 'capture_unified_pair', return_value=captured), \
+                    patch.object(codegen, 'generate_unified_seed', generate), \
+                    patch('evograd.pipelines.shared.primitives.check_source'), \
+                    patch.object(synthesize, 'verify_candidate', return_value={'metrics': {'correct': 1.0}}):
+                root = Path(directory)
+                self.assertEqual(synthesize.synthesize_unified_seed(synthesize.UnifiedSeedConfig(
+                    op=op, workload=op.correctness[0], output_dir=root, allowed_primitives=allowed)), 0)
+                self.assertEqual(requested[-1], allowed)
+                self.assertEqual((root / CONTRACT_FILE).is_file(), allowed is None)
+                manifest = json.loads((root / 'partition.json').read_text())
+                self.assertEqual(manifest['allowed_primitives'], None if allowed is None else list(allowed))
+                self.assertEqual((root / 'initial_program_autograd_pair.py').read_text(),
+                                 pinned if allowed is None else granted)
+
+
 class TestGrantPrompt(unittest.TestCase):
     """A granted run's evolve system message documents the grant."""
 

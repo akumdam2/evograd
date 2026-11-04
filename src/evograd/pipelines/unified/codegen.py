@@ -3,6 +3,11 @@
 The compiler contributes the forward/backward cut and external-call provenance.
 Only the remaining ATen semantics are lowered through B's handwritten kernels;
 no compiler-generated Triton source is copied into the seed.
+
+Without a grant (``None``) the external calls stay fixed wrappers outside the
+evolve block, pinned by the unified contract. With one, even an empty one, each
+runs through its granted trusted primitive at its call site inside the block,
+where the search may restructure it; a call no granted primitive runs is refused.
 """
 
 from __future__ import annotations
@@ -100,6 +105,46 @@ def _sdpa_call(kernel: str, args: list[str], kwargs: list[str]) -> str:
     return f"_unified_sdpa_backward({', '.join([*args, *kwargs])})"
 
 
+def _argument(entry: dict, ref) -> str:
+    """A captured argument as source; ``ref`` names a graph value."""
+    kind = entry["kind"]
+    if kind in {"node", "sym_node"}:
+        return ref(entry["name"])
+    if kind == "shape_list":
+        return "[" + ", ".join(_argument(item, ref) for item in entry["items"]) + "]"
+    if kind in {"torch_constant", "dtype", "layout", "memory_format"}:
+        return entry["value"]
+    if kind == "device":
+        return f"torch.device({entry['value']!r})"
+    return _scalar_literal(entry["value"])
+
+
+#: Attention argument positions by captured backend: (dropout_p, is_causal, attn_bias).
+_SDPA_FLAGS = {"forward": {"cudnn": (5, 6, 3), "flash": (3, 4, None)},
+               "backward": {"cudnn": (13, 14, 8), "flash": (10, 11, None)}}
+
+
+def _granted_call(node: dict, allowed: tuple[str, ...]) -> str:
+    """A preserved library call as a call to its granted trusted primitive."""
+    kernel = node["external_kernel"]
+    args = [_argument(entry, _pyname) for entry in node["positional_args"]]
+    kwargs = {key: _argument(value, _pyname) for key, value in node.get("kwargs_ordered", {}).items()}
+    if kernel == "extern_kernels.mm" and not kwargs and "vendor_gemm" in allowed:
+        return f"vendor_gemm({args[0]}, {args[1]})"
+    side = "forward" if kernel in _SDPA_FORWARD else "backward" if kernel in _SDPA_BACKWARD else None
+    if side and "vendor_sdpa" in allowed:
+        backend = (_SDPA_FORWARD if side == "forward" else _SDPA_BACKWARD)[kernel]
+        dropout_at, causal_at, bias_at = _SDPA_FLAGS[side][backend]
+        dropout = args[dropout_at] if len(args) > dropout_at else "0.0"
+        causal = args[causal_at] if len(args) > causal_at else "False"
+        if float(dropout) == 0.0 and (bias_at is None or len(args) <= bias_at or args[bias_at] == "None"):
+            # The forward returns (out, logsumexp); the backward takes them back.
+            tensors = args[:3] if side == "forward" else args[:6]
+            return (f"vendor_sdpa_{side}({', '.join(tensors)}, is_causal={causal}, "
+                    f"scale={kwargs.get('scale', 'None')})")
+    raise UnsupportedSemanticNode(f"no granted primitive runs {node['target']} ({kernel})")
+
+
 def _external_wrapper(side: str, node: dict) -> tuple[str, str, dict]:
     kernel = node["external_kernel"]
     target = node["target"]
@@ -111,16 +156,7 @@ def _external_wrapper(side: str, node: dict) -> tuple[str, str, dict]:
     names: dict[str, str] = {}
 
     def argument(entry):
-        kind = entry["kind"]
-        if kind in {"node", "sym_node"}:
-            return names.setdefault(entry["name"], f"arg{len(names)}")
-        if kind == "shape_list":
-            return "[" + ", ".join(argument(item) for item in entry["items"]) + "]"
-        if kind in {"torch_constant", "dtype", "layout", "memory_format"}:
-            return entry["value"]
-        if kind == "device":
-            return f"torch.device({entry['value']!r})"
-        return _scalar_literal(entry["value"])
+        return _argument(entry, lambda name: names.setdefault(name, f"arg{len(names)}"))
 
     # Exact positional and named arguments also handle tuple-returning
     # convolution backward, without guessing a tensor-only call signature.
@@ -295,7 +331,7 @@ def _sdpa_state_outputs(forward_graph: dict, n_outputs: int) -> set[str]:
     return state
 
 
-def _pair_source(op: OpDecl, workload: Workload, captured: Any) -> str:
+def _pair_source(op: OpDecl, workload: Workload, captured: Any, granted: bool = False) -> str:
     pair = captured.pair
     tensor_args = [arg for arg in op.args if getattr(arg, "shape", None) is not None]
     names = [arg.name for arg in tensor_args]
@@ -350,11 +386,15 @@ def _pair_source(op: OpDecl, workload: Workload, captured: Any) -> str:
     backward_guards = []
     for (kind, index), node in zip(pair.backward_arg_spec, bwd_placeholders):
         value = f"saved_tensors[{index}]" if kind == "s" else upstream_names[index]
+        state = kind == "s" and saved_names[index] in backend_state
+        if state and granted:
+            # vendor_sdpa's state: a backend-chosen logsumexp and no rng state (None).
+            continue
         backward_guards.extend([
             f"    if not isinstance({value}, torch.Tensor) or not {value}.is_cuda:",
             "        raise ValueError('unified backward requires CUDA tensors')",
         ])
-        if kind == "s" and saved_names[index] in backend_state:
+        if state:
             # The attention backend's own state (logsumexp, rng): its layout is
             # the backend's, and the backend chosen at run time may not be the
             # captured one.
@@ -385,16 +425,21 @@ def _pair_source(op: OpDecl, workload: Workload, captured: Any) -> str:
     return "\n".join(lines) + "\n"
 
 
-def generate_unified_seed(op: OpDecl, workload: Workload, captured: Any) -> str:
+def generate_unified_seed(op: OpDecl, workload: Workload, captured: Any,
+                          allowed_primitives: tuple[str, ...] | None = None) -> str:
     """Emit one statically specialized, compiler-aware handwritten seed."""
     if captured.pair.dynamic:
         raise ValueError("unified pipeline currently requires static capture")
     if not str(captured.pair.device).startswith("cuda"):
         raise ValueError("unified semantic seeds require a CUDA capture")
     from evograd.pipelines.b_dispatch.layout_kernels import embeddable_source
+    from evograd.pipelines.shared.primitives import normalize
 
+    granted = allowed_primitives is not None
+    allowed = normalize(allowed_primitives)
     builder = _ProgramBuilder()
     drivers, wrappers, regions = [], [], []
+    attention = set()  # granted attention results: (out, logsumexp) only
     for side, graph in (("forward", captured.forward_graph), ("backward", captured.backward_graph)):
         placeholders = [node["name"] for node in graph["nodes"] if node["op"] == "placeholder"]
         lines = [f"def _unified_{side}_graph({', '.join(map(_pyname, placeholders))}):"]
@@ -403,10 +448,20 @@ def generate_unified_seed(op: OpDecl, workload: Workload, captured: Any) -> str:
                 if node["op"] not in {"placeholder", "output"}:
                     raise UnsupportedSemanticNode(f"unsupported semantic node kind {node['op']}")
                 continue
-            if node.get("external_kernel"):
+            if node.get("external_kernel") and granted:
+                expr = _granted_call(node, allowed)
+                regions.append({"side": side, "node_name": node["name"],
+                                "kernel": node["external_kernel"]})
+                if node["external_kernel"] in _SDPA_FORWARD:
+                    attention.add(node["name"])
+            elif node.get("external_kernel"):
                 wrapper, expr, metadata = _external_wrapper(side, node)
                 wrappers.append(wrapper)
                 regions.append(metadata)
+            elif (attention and "getitem" in node["target"]
+                  and node["args_ordered"][0].get("name") in attention
+                  and int(node["args_ordered"][1]["value"]) > 1):
+                expr = "None"  # backend rng/sequence state; unused without dropout
             else:
                 expr = _semantic_expr(builder, node)
             lines.append(f"    {_pyname(node['name'])} = {expr}  # {node['target']}")
@@ -420,20 +475,26 @@ def generate_unified_seed(op: OpDecl, workload: Workload, captured: Any) -> str:
     parsed = _RejectFallbacks().visit(ast.parse(library))
     _audit_primitive_library(parsed)
     library = ast.unparse(ast.fix_missing_locations(parsed))
-    source = "\n\n".join([
+    header = ("from __future__ import annotations\nimport torch\nimport triton\nimport triton.language as tl\n"
+              "import triton.language.extra.cuda.libdevice as libdevice")
+    fixed = [
+        '"""Compiler-aware semantic seed: AOTAutograd + handwritten Triton + granted library primitives."""',
+        header,
+    ] if granted else [
         '"""Compiler-aware semantic seed: AOTAutograd + handwritten Triton + preserved external calls."""',
-        "from __future__ import annotations\nimport torch\nimport triton\nimport triton.language as tl\n"
-        "import triton.language.extra.cuda.libdevice as libdevice\n"
-        "from torch._inductor.select_algorithm import extern_kernels as _unified_extern_kernels",
+        header + "\nfrom torch._inductor.select_algorithm import extern_kernels as _unified_extern_kernels",
         f"UNIFIED_EXTERNAL_REGIONS = {regions!r}",
+    ]
+    source = "\n\n".join([
+        *fixed,
         f"UNIFIED_DEPLOYMENT_CONFIG = {{'dims': {workload.dims!r}, 'dtype': {workload.dtype!r}, 'device': {captured.pair.device!r}, 'family': {op.family!r}, 'dynamic': False}}",
-        *([UNIFIED_SDPA_SOURCE] if any(r["kernel"] in _SDPA_FORWARD or r["kernel"] in _SDPA_BACKWARD
-                                       for r in regions) else []),
+        *([UNIFIED_SDPA_SOURCE] if not granted and any(
+            r["kernel"] in _SDPA_FORWARD or r["kernel"] in _SDPA_BACKWARD for r in regions) else []),
         *wrappers,
         "# EVOLVE-BLOCK-START",
-        library, *drivers, _pair_source(op, workload, captured),
+        library, *drivers, _pair_source(op, workload, captured, granted=granted),
         "# EVOLVE-BLOCK-END",
-        render_deployment_layer(op),
+        render_deployment_layer(op, allowed_primitives=allowed),
     ]) + "\n"
     compile(source, "<unified-semantic-seed>", "exec")
     return source

@@ -8,7 +8,7 @@ from dataclasses import replace
 from pathlib import Path
 
 from evograd.pipelines.unified.synthesize import UnifiedSeedConfig, select_workload, synthesize_unified_seed
-from evograd.pipelines.shared.cli_common import add_op_arg
+from evograd.pipelines.shared.cli_common import add_grant_arg, add_op_arg
 
 
 def main(argv: list[str] | None = None) -> int:
@@ -21,6 +21,8 @@ def main(argv: list[str] | None = None) -> int:
     parser.add_argument("--device", default="cuda")
     parser.add_argument("--python", default=sys.executable)
     parser.add_argument("--eval-timeout", type=int, default=180)
+    # With a grant the library calls run through it inside the evolve block.
+    add_grant_arg(parser)
     args = parser.parse_args(argv)
     if args.example_input:
         parser.error("unified uses --dims and --dtype to define the exact deployment configuration")
@@ -49,6 +51,7 @@ def main(argv: list[str] | None = None) -> int:
     return synthesize_unified_seed(UnifiedSeedConfig(
         op=op, workload=workload, output_dir=args.output_dir,
         python=args.python, device=args.device, eval_timeout=args.eval_timeout,
+        allowed_primitives=tuple(args.allow_primitive) or None,
     ))
 
 

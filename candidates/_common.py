@@ -212,10 +212,13 @@ def best_evaluated(ledger, fallback: Path | None = None) -> Path | None:
     return Path(attempted[-1]["program"]) if attempted else None
 
 
-def unified_seed(task, ledger, *, eval_timeout: int = 180) -> Path | None:
+def unified_seed(task, ledger, *, eval_timeout: int = 180,
+                 allowed_primitives: tuple[str, ...] | None = None) -> Path | None:
     """evograd's frontend on the task: ``evograd seed unified`` at the task's
     exact configuration, from the pack's own declaration. No LLM call. Returns
-    the accepted seed artifact, or ``None`` (``<run>/seed/failure.json`` says why)."""
+    the accepted seed artifact, or ``None`` (``<run>/seed/failure.json`` says why).
+    With ``allowed_primitives``, even empty, the library calls run through them
+    inside the evolve block, and no unified contract fixes them."""
     from dataclasses import replace
 
     from evograd.benchmark import get_task, load_task
@@ -234,7 +237,8 @@ def unified_seed(task, ledger, *, eval_timeout: int = 180) -> Path | None:
     workload = select_workload(base, dtype=spec["workload"]["dtype"], dims=spec["workload"]["dims"])
     seed_dir = ledger.root / "seed"
     status = synthesize_unified_seed(UnifiedSeedConfig(
-        op=base, workload=workload, output_dir=seed_dir, eval_timeout=eval_timeout))
+        op=base, workload=workload, output_dir=seed_dir, eval_timeout=eval_timeout,
+        allowed_primitives=allowed_primitives))
     seed = seed_dir / "initial_program_autograd_pair.py"
     if status != 0 or not seed.is_file():
         return None

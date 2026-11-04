@@ -21,6 +21,10 @@ class UnifiedSeedConfig:
     python: str = sys.executable
     device: str = "cuda"
     eval_timeout: int = 180
+    #: Trusted primitives the run grants. With a grant, even an empty one, the
+    #: library calls run through them inside the evolve block and no unified
+    #: contract is written; ``None`` keeps them pinned by the contract.
+    allowed_primitives: tuple[str, ...] | None = None
 
 
 def select_workload(op: OpDecl, *, dtype: str | None = None,
@@ -144,6 +148,8 @@ def synthesize_unified_seed(config: UnifiedSeedConfig) -> int:
                               "static_parameters": captured.pair.baked_scalars},
             "versions": {"torch": str(torch.__version__), "triton": triton.__version__},
             "external_regions": [asdict(region) for region in captured.external_regions],
+            "allowed_primitives": (None if config.allowed_primitives is None
+                                   else list(config.allowed_primitives)),
             "evolvable_nodes": {
                 side: [node["name"] for node in getattr(captured, f"{side}_graph")["nodes"]
                        if node["op"] == "call_function" and not node.get("external_kernel")]
@@ -155,14 +161,20 @@ def synthesize_unified_seed(config: UnifiedSeedConfig) -> int:
         }
         _write_json(root / "partition.json", manifest)
         phase = "lowering"
-        print(f"[unified] Lower ATen primitives; preserve {len(captured.external_regions)} external regions")
-        source = generate_unified_seed(config.op, config.workload, captured)
+        regions = len(captured.external_regions)
+        print(f"[unified] Lower ATen primitives; preserve {regions} external regions"
+              if config.allowed_primitives is None else
+              f"[unified] Lower ATen primitives; {regions} external regions through "
+              f"{list(config.allowed_primitives)}")
+        source = generate_unified_seed(config.op, config.workload, captured,
+                                       allowed_primitives=config.allowed_primitives)
         from evograd.pipelines.shared.primitives import check_source
 
-        check_source(source)
-        contract = build_contract(source)
-        validate_source(source, contract)
-        _write_json(root / CONTRACT_FILE, contract)
+        check_source(source, allowed=config.allowed_primitives or ())
+        if config.allowed_primitives is None:
+            contract = build_contract(source)
+            validate_source(source, contract)
+            _write_json(root / CONTRACT_FILE, contract)
         candidate = root / "candidate.py"
         candidate.write_text(source, encoding="utf-8")
         declaration = root / "declaration.py"
