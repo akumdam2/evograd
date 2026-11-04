@@ -57,7 +57,7 @@ def statement(task, initial: str) -> str:
     return task.statement.replace(SKELETON_START, UNIFIED_START)
 
 
-def write_config(task, args, path: Path) -> str:
+def write_config(task, args, path: Path, initial: str = "skeleton") -> str:
     """Write the run's OpenEvolve configuration; return its system message."""
     import yaml
 
@@ -67,7 +67,7 @@ def write_config(task, args, path: Path) -> str:
         task.op(), iterations=args.budget, primary_model=args.model,
         secondary_model=args.model, api_base=args.api_base))
     if args.prompt == "statement":
-        config["prompt"]["system_message"] = statement(task, args.initial)
+        config["prompt"]["system_message"] = statement(task, initial)
     config["random_seed"] = args.seed
     if os.environ.get("ADBENCH_GPU_LOCK"):
         # This watchdog includes waiting in our evaluator. The isolated GPU
@@ -94,7 +94,7 @@ def main(argv: list[str] | None = None) -> int:
     from evograd.evolve.run import run_evolve
 
     config = ledger.root / "openevolve_config.yaml"
-    message = write_config(task, args, config)
+    message = write_config(task, args, config, initial=args.initial)
     if args.initial == "skeleton":
         seed = ledger.root / "seed.py"
         seed.write_text(package(task, (task.root / "skeleton.py").read_text(encoding="utf-8"),
