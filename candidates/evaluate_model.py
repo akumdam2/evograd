@@ -4,6 +4,9 @@
 Run inside a GPU allocation with the experiment's Python environment active:
     python candidates/evaluate_model.py convnextv2_tiny --agent openevolve
 Search records come from ADBench; evaluated submissions come from ADBench-redeploy.
+Repeat --agent LABEL=DRIVER to evaluate several runs of one driver together (case-major, shared
+baselines): LABEL is the directory under the shared and submission roots, DRIVER the agent whose
+records it holds, e.g. --agent s0_r0=openevolve --agent u1seed=seed.
 Exit 3 means suspended: rerun the identical command in the next allocation.
 """
 from __future__ import annotations
@@ -60,6 +63,7 @@ def kernel_block(program):
 def prepare(args):
     """Read frozen packs and submissions without importing candidate code."""
     registered = read_json(args.shared_root / "cases.json")[args.model]
+    driver = getattr(args, "driver", args.agent)
     model_root = args.shared_root / args.agent / args.model
     tasks = [read_json(p) for p in sorted((model_root / "tasks").glob("*/task.json"))]
     if not tasks:
@@ -88,13 +92,13 @@ def prepare(args):
 
     candidates, failures = {}, {}
     for cid in sorted(ids):
-        directory = model_root / "runs" / args.agent / cid.replace("/", "__")
+        directory = model_root / "runs" / driver / cid.replace("/", "__")
         run = read_json(directory / "run.json")
         status = run.get("status")
         if not isinstance(status, str) or status in ("", "running", "unfinished", "pending"):
             raise ValueError(f"Search has not finished: {directory}")
         record = read_json(directory / "submission.json")
-        if record.get("case_id") != cid or record.get("agent") != args.agent:
+        if record.get("case_id") != cid or record.get("agent") != driver:
             raise ValueError(f"Submission identity mismatch: {directory}")
         if "submission" not in record:
             raise ValueError(f"Incomplete submission record: {directory}")
@@ -102,10 +106,10 @@ def prepare(args):
             failures[cid] = {"status": status, "record": str(directory / "submission.json"),
                              "packaging_error": record.get("packaging_error")}
             continue
-        original, original_digest = checked_program(directory, cid, args.agent)
+        original, original_digest = checked_program(directory, cid, driver)
         submission_dir = (args.submission_root / args.agent / args.model / "runs" /
-                          args.agent / cid.replace("/", "__"))
-        program, digest = checked_program(submission_dir, cid, args.agent)
+                          driver / cid.replace("/", "__"))
+        program, digest = checked_program(submission_dir, cid, driver)
         if program.resolve() != original.resolve() and kernel_block(program) != kernel_block(original):
             raise ValueError(f"Kernel EVOLVE-BLOCK changed during repackaging: {program}")
         candidates[cid] = {"path": str(program.resolve()), "sha256": digest}
@@ -113,9 +117,30 @@ def prepare(args):
             candidates[cid].update(original_path=str(original.resolve()), original_sha256=original_digest)
     if not candidates:
         raise ValueError("No packaged submissions; retain the search failure records")
-    return {"model": args.model, "agent": args.agent, "corpus": str(corpus.resolve()),
-            "selected_cases": sorted(ids), "candidates": candidates,
-            "search_failures": failures}
+    selection = {"model": args.model, "agent": args.agent, "corpus": str(corpus.resolve()),
+                 "selected_cases": sorted(ids), "candidates": candidates,
+                 "search_failures": failures}
+    if driver != args.agent:
+        selection["driver"] = driver
+    return selection
+
+
+def agent_sets(values):
+    """[(label, driver)] for the --agent values: names, LABEL=DRIVER pairs, or all."""
+    values = values or ["openevolve"]
+    if "all" in values:
+        if len(values) != 1:
+            raise ValueError("--agent all cannot be combined with other --agent values")
+        return [(agent, agent) for agent in GROUP_AGENTS]
+    pairs = [tuple(value.split("=", 1)) if "=" in value else (value, value) for value in values]
+    for label, driver in pairs:
+        if driver not in AGENTS:
+            raise ValueError(f"Unknown agent {driver!r}; choose from {', '.join(AGENTS)}")
+        if not label or label in (".", "..", "all") or "/" in label:
+            raise ValueError(f"Invalid agent label {label!r}")
+    if len({label for label, _ in pairs}) != len(pairs):
+        raise ValueError("Each --agent label must be distinct")
+    return pairs
 
 
 def environment(model):
@@ -141,8 +166,9 @@ def environment(model):
 def main(argv=None):
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("model", choices=MODELS)
-    parser.add_argument("--agent", choices=(*AGENTS, "all"), default="openevolve",
-                        help="one agent, or all = openevolve, gepa, codex")
+    parser.add_argument("--agent", action="append",
+                        help="one agent (default openevolve), all = openevolve, gepa, codex, or "
+                             "LABEL=DRIVER, repeatable; several are evaluated case-major together")
     parser.add_argument("--no-weight-cache", action="store_true",
                         help="disable the job-local checkpoint snapshot in all-agent mode")
     for name in REUSE_FLAGS:
@@ -168,13 +194,10 @@ def main(argv=None):
     if args.corpus:
         args.corpus = args.corpus.expanduser().resolve()
     try:
-        agents = list(GROUP_AGENTS) if args.agent == "all" else [args.agent]
-        if not agents:
-            raise ValueError(f"No agent directories found for {args.model}")
         selections = []
-        for agent in agents:
+        for label, driver in agent_sets(args.agent):
             single = argparse.Namespace(**vars(args))
-            single.agent = agent
+            single.agent, single.driver = label, driver
             selections.append(prepare(single))
     except (OSError, ValueError, KeyError, TypeError) as exc:
         print(f"Preflight failed: {exc}", file=sys.stderr)
@@ -189,14 +212,16 @@ def main(argv=None):
     if any(reuse.values()):
         plan["calibration_reuse"] = reuse
     plan_path = args.out_root / args.model / "all_agents.json"
-    if args.agent == "all":
+    group = len(selections) > 1
+    if group:
         plan.update(execution="case-major-shared-baselines/1", weight_cache=not args.no_weight_cache)
         command = [sys.executable, "-u", "-m", "evograd.evaluation.model_group",
                    "--plan", str(plan_path), "--deadline-min", str(args.deadline_min),
                    "--tier3-blocks", str(args.tier3_blocks)]
         if args.no_weight_cache:
             command.append("--no-weight-cache")
-        print(f"Agents: {', '.join(agents)}; case-major on one GPU; shared controls and timing baselines", flush=True)
+        print(f"Agents: {', '.join(s['agent'] for s in selections)}; case-major on one GPU; "
+              "shared controls and timing baselines", flush=True)
     else:
         selection = selections[0]
         command = [sys.executable, "-u", "-m", "evograd.evaluation.protocol", args.model,
@@ -237,7 +262,7 @@ def main(argv=None):
             if selection_path.exists() and read_json(selection_path) != job["selection"]:
                 print("Frozen selection changed; choose a new --out-root.", file=sys.stderr)
                 return 1
-        if args.agent == "all":
+        if group:
             if plan_path.exists():
                 saved_plan = read_json(plan_path)
                 # Reports above are authoritative for reuse settings. An older

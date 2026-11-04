@@ -200,6 +200,59 @@ class ModelEvaluationTests(unittest.TestCase):
             self.assertEqual(self.invoke(["--agent", "all"]), 1)
             launch.assert_not_called()
 
+    def labelled(self, label, driver):
+        """A copy of the openevolve runs under LABEL, written by DRIVER."""
+        target = self.shared / label
+        shutil.copytree(self.shared / "openevolve", target)
+        if driver != "openevolve":
+            (target / "convnextv2_tiny/runs/openevolve").rename(target / f"convnextv2_tiny/runs/{driver}")
+        for record_path in target.glob("*/runs/*/*/submission.json"):
+            record = json.loads(record_path.read_text())
+            record["agent"] = driver
+            write(record_path, record)
+
+    def test_labelled_runs_of_one_driver_are_evaluated_case_major_in_one_job(self):
+        sets = {"s0_r0": "openevolve", "u1_r0": "openevolve", "u1seed": "seed"}
+        for label, driver in sets.items():
+            self.labelled(label, driver)
+        flags = [arg for label, driver in sets.items() for arg in ("--agent", f"{label}={driver}")]
+        with patch.object(runner.subprocess, "run", return_value=subprocess.CompletedProcess([], 0)) as launch:
+            self.assertEqual(self.invoke(flags), 0)
+            self.assertEqual(launch.call_count, 1)
+            self.assertIn("evograd.evaluation.model_group", launch.call_args.args[0])
+        plan = json.loads((self.out / "convnextv2_tiny/all_agents.json").read_text())
+        self.assertEqual(plan["execution"], "case-major-shared-baselines/1")
+        self.assertEqual([job["selection"]["agent"] for job in plan["jobs"]], list(sets))
+        self.assertEqual([job["selection"].get("driver") for job in plan["jobs"]], list(sets.values()))
+        self.assertEqual([Path(job["out"]).name for job in plan["jobs"]], list(sets))
+        for job in plan["jobs"]:
+            label, driver = job["selection"]["agent"], job["selection"]["driver"]
+            for program in job["selection"]["candidates"].values():
+                self.assertTrue(Path(program["path"]).is_relative_to(
+                    (self.shared / label / "convnextv2_tiny/runs" / driver).resolve()))
+        # The same sets again resume; a different set needs a new output root.
+        with patch.object(runner.subprocess, "run", return_value=subprocess.CompletedProcess([], 0)):
+            self.assertEqual(self.invoke(flags), 0)
+        with patch.object(runner.subprocess, "run") as launch:
+            self.assertEqual(self.invoke(flags[:4]), 1)
+            launch.assert_not_called()
+
+    def test_a_plain_agent_keeps_its_selection_and_a_label_needs_its_drivers_records(self):
+        with patch.object(runner.subprocess, "run", return_value=subprocess.CompletedProcess([], 0)) as launch:
+            self.assertEqual(self.invoke(["--agent", "openevolve"]), 0)
+            self.assertIn("evograd.evaluation.protocol", launch.call_args.args[0])
+        saved = json.loads((self.out / "convnextv2_tiny/evaluation/openevolve/selection.json").read_text())
+        self.assertNotIn("driver", saved)
+        self.labelled("u1_r0", "openevolve")
+        bad = (["--agent", "u1_r0=seed"],                                   # records are openevolve's
+               ["--agent", "u1_r0=openevolve", "--agent", "u1_r0=openevolve"],
+               ["--agent", "all", "--agent", "u1_r0=openevolve"],
+               ["--agent", "u1_r0=unknown"], ["--agent", "../x=openevolve"], ["--agent", "missing"])
+        with patch.object(runner.subprocess, "run") as launch:
+            for flags in bad:
+                self.assertEqual(self.invoke([*flags, "--dry-run"]), 1, flags)
+            launch.assert_not_called()
+
 
 if __name__ == "__main__":
     unittest.main()
