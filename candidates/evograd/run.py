@@ -25,7 +25,6 @@ A's seed synthesis. Evolution's native iteration limit is what synthesis left.
 
 from __future__ import annotations
 
-import subprocess
 import sys
 from pathlib import Path
 
@@ -34,42 +33,6 @@ import _common  # noqa: E402
 
 AGENT = "evograd"
 FRONTENDS = ("unified", "a", "b", "d")
-#: Seed verification timeout for A, B and D: real-size oracle checks, as the
-#: GPU seed check ran them.
-PIPELINE_EVAL_TIMEOUT = 900
-
-
-def pipeline_seed(task, ledger, args) -> Path | None:
-    """``evograd seed a|b|d`` on the pack's declaration with the task's grant.
-    Returns the published seed, or ``None`` (``<run>/seed.log`` says why)."""
-    from evograd.pipelines.shared.runner import evograd_env
-
-    seed_dir = ledger.root / "seed"
-    command = [sys.executable, "-m", "evograd.cli", "seed", args.frontend, "--op", task.op_name,
-               "--declaration", f"{task.root / 'declaration.py'}:op",
-               "--output-dir", str(seed_dir), "--eval-timeout", str(PIPELINE_EVAL_TIMEOUT)]
-    for name in task.allowed_primitives:
-        command += ["--allow-primitive", name]
-    if args.frontend == "a":
-        # The metered endpoint and its placeholder key; the proxy holds the real one.
-        command += ["--api-base", args.api_base, "--api-key", "adbench-local", "--model", args.model]
-    else:
-        command += ["--dtype", task.spec["workload"]["dtype"]]
-    if args.frontend == "d":
-        command += ["--static-shapes", "--no-autotune"]
-    with open(ledger.root / "seed.log", "w", encoding="utf-8") as log:
-        status = subprocess.run(command, stdout=log, stderr=subprocess.STDOUT,
-                                env=evograd_env()).returncode
-    seed = seed_dir / ("best" if args.frontend == "a" else "") / "initial_program_autograd_pair.py"
-    # D publishes its seed before the static rules and the oracle run, so a file
-    # alone does not mean the seed passed.
-    if status != 0 or not seed.is_file():
-        return None
-    ledger.log_evaluation({"kind": "seed_acceptance", "origin": args.frontend, "correct": True,
-                           "program": str(seed)})
-    return seed
-
-
 def main(argv: list[str] | None = None) -> int:
     p = _common.parser(__doc__)
     p.add_argument("--frontend", choices=FRONTENDS, default="unified")
@@ -91,7 +54,8 @@ def main(argv: list[str] | None = None) -> int:
     spec = task.spec
     frontend, extra = args.frontend, {}
     if frontend != "unified":
-        seed = pipeline_seed(task, ledger, args)
+        seed = _common.pipeline_seed(task, ledger, frontend, api_base=args.api_base,
+                                     model=args.model)
         failure = ledger.root / "seed.log"
         if seed is None and args.fallback_unified:
             # unified_seed writes <run>/seed.

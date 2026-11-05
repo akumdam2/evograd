@@ -21,6 +21,7 @@ import argparse
 import atexit
 import json
 import os
+import subprocess
 import sys
 from pathlib import Path
 
@@ -243,6 +244,44 @@ def unified_seed(task, ledger, *, eval_timeout: int = 180,
     if status != 0 or not seed.is_file():
         return None
     ledger.log_evaluation({"kind": "seed_acceptance", "origin": "unified", "correct": True,
+                           "program": str(seed)})
+    return seed
+
+
+#: Seed verification timeout for A, B and D: real-size oracle checks, as the
+#: GPU seed check ran them.
+PIPELINE_EVAL_TIMEOUT = 900
+
+
+def pipeline_seed(task, ledger, frontend: str, *, api_base: str | None = None,
+                  model: str | None = None) -> Path | None:
+    """``evograd seed a|b|d`` on the pack's declaration with the task's grant.
+    Only A calls a model, at ``api_base``. Returns the published seed, or
+    ``None`` (``<run>/seed.log`` says why)."""
+    from evograd.pipelines.shared.runner import evograd_env
+
+    seed_dir = ledger.root / "seed"
+    command = [sys.executable, "-m", "evograd.cli", "seed", frontend, "--op", task.op_name,
+               "--declaration", f"{task.root / 'declaration.py'}:op",
+               "--output-dir", str(seed_dir), "--eval-timeout", str(PIPELINE_EVAL_TIMEOUT)]
+    for name in task.allowed_primitives:
+        command += ["--allow-primitive", name]
+    if frontend == "a":
+        # The metered endpoint and its placeholder key; the proxy holds the real one.
+        command += ["--api-base", api_base, "--api-key", "adbench-local", "--model", model]
+    else:
+        command += ["--dtype", task.spec["workload"]["dtype"]]
+    if frontend == "d":
+        command += ["--static-shapes", "--no-autotune"]
+    with open(ledger.root / "seed.log", "w", encoding="utf-8") as log:
+        status = subprocess.run(command, stdout=log, stderr=subprocess.STDOUT,
+                                env=evograd_env()).returncode
+    seed = seed_dir / ("best" if frontend == "a" else "") / "initial_program_autograd_pair.py"
+    # D publishes its seed before the static rules and the oracle run, so a file
+    # alone does not mean the seed passed.
+    if status != 0 or not seed.is_file():
+        return None
+    ledger.log_evaluation({"kind": "seed_acceptance", "origin": frontend, "correct": True,
                            "program": str(seed)})
     return seed
 

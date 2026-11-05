@@ -18,7 +18,10 @@ budget. What differs is only what the frontend provides:
   unified seed with the task's grant: its library calls run through the
   granted primitives inside the evolve block, and no unified contract pins
   them. The statement's sentence on the starting program says so; nothing
-  else changes.
+  else changes. ``--initial a`` and ``--initial d`` start likewise from
+  pipeline A's or D's seed (``evograd seed a|d``) with the task's grant, under
+  the same sentence; A's synthesis requests count against the budget, and
+  evolution gets what is left.
 * ``--prompt statement`` (default) sets the system message to the task's full
   problem statement: evograd's system message verbatim, then the reference,
   configuration, deliverable and rules every external agent gets.
@@ -40,8 +43,8 @@ sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 import _common  # noqa: E402
 
 AGENT = "openevolve"
-#: The statement's sentence on the starting program (section 2), and what an
-#: --initial unified run reads there instead.
+#: The statement's sentence on the starting program (section 2), and what a
+#: run from a seed (--initial unified, a or d) reads there instead.
 SKELETON_START = ('There is no working starting program (at most an unimplemented skeleton):\n'
                   'where section 1 says "the code inside the EVOLVE-BLOCK", read "the module you\n'
                   'write" (section 3).')
@@ -57,14 +60,17 @@ def statement(task, initial: str) -> str:
     return task.statement.replace(SKELETON_START, UNIFIED_START)
 
 
-def write_config(task, args, path: Path, initial: str = "skeleton") -> str:
-    """Write the run's OpenEvolve configuration; return its system message."""
+def write_config(task, args, path: Path, initial: str = "skeleton",
+                 iterations: int | None = None) -> str:
+    """Write the run's OpenEvolve configuration (``iterations``: default the
+    budget); return its system message."""
     import yaml
 
     from evograd.evolve.run import render_config
 
     config = yaml.safe_load(render_config(
-        task.op(), iterations=args.budget, primary_model=args.model,
+        task.op(), iterations=args.budget if iterations is None else iterations,
+        primary_model=args.model,
         secondary_model=args.model, api_base=args.api_base))
     if args.prompt == "statement":
         config["prompt"]["system_message"] = statement(task, initial)
@@ -81,9 +87,9 @@ def write_config(task, args, path: Path, initial: str = "skeleton") -> str:
 def main(argv: list[str] | None = None) -> int:
     p = _common.parser(__doc__)
     p.add_argument("--prompt", choices=("statement", "evograd"), default="statement")
-    p.add_argument("--initial", choices=("skeleton", "unified"), default="skeleton",
-                   help="the initial program: the task's skeleton, or evograd's unified seed "
-                        "with the task's grant")
+    p.add_argument("--initial", choices=("skeleton", "unified", "a", "d"), default="skeleton",
+                   help="the initial program: the task's skeleton, or evograd's unified, "
+                        "A or D seed with the task's grant")
     args = p.parse_args(argv)
     task, ledger = _common.start(args, AGENT, {
         "frontend": None, "initial": args.initial, "prompt": args.prompt,
@@ -93,19 +99,28 @@ def main(argv: list[str] | None = None) -> int:
     from evograd.adbench_tools.artifact import package
     from evograd.evolve.run import run_evolve
 
-    config = ledger.root / "openevolve_config.yaml"
-    message = write_config(task, args, config, initial=args.initial)
     if args.initial == "skeleton":
         seed = ledger.root / "seed.py"
         seed.write_text(package(task, (task.root / "skeleton.py").read_text(encoding="utf-8"),
                                 origin="skeleton"), encoding="utf-8")
-    else:
+    elif args.initial == "unified":
         seed = _common.unified_seed(task, ledger, allowed_primitives=task.allowed_primitives)
-        if seed is None:
-            return _common.finish(args, task, ledger, None, status="seed_failed",
-                                  failure=str(ledger.root / "seed" / "failure.json"))
+        failure = ledger.root / "seed" / "failure.json"
+    else:
+        seed = _common.pipeline_seed(task, ledger, args.initial, api_base=args.api_base,
+                                     model=args.model)
+        failure = ledger.root / "seed.log"
+    if seed is None:
+        return _common.finish(args, task, ledger, None, status="seed_failed", failure=str(failure))
+    seed_requests = args._budget_proxy.calls_used
+    iterations = args.budget - seed_requests
     extra = {"seed_sha256": hashlib.sha256(seed.read_bytes()).hexdigest(),
-             "system_message_sha256": hashlib.sha256(message.encode()).hexdigest()}
+             "seed_requests": seed_requests, "iterations": iterations}
+    if iterations < 1:
+        return _common.finish(args, task, ledger, seed, **extra)
+    config = ledger.root / "openevolve_config.yaml"
+    message = write_config(task, args, config, initial=args.initial, iterations=iterations)
+    extra["system_message_sha256"] = hashlib.sha256(message.encode()).hexdigest()
 
     evolve_dir = ledger.root / "evolve"
     best = evolve_dir / "evolved_best_program.py"
@@ -113,7 +128,7 @@ def main(argv: list[str] | None = None) -> int:
     try:
         rc = run_evolve(
             task.op(), seed_path=seed, output_dir=evolve_dir, scoring=task.spec["scoring"],
-            iterations=args.budget, config_path=config, save_best_to=best,
+            iterations=iterations, config_path=config, save_best_to=best,
             primary_model=args.model, secondary_model=args.model, api_base=args.api_base,
             performance_baseline=task.spec["performance_baseline"], save_programs=True,
             extra_env={"EVOGRAD_ALLOWED_PRIMITIVES": ",".join(task.allowed_primitives)},

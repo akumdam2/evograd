@@ -424,8 +424,8 @@ def test_an_a_seed_spends_requests_that_evolution_then_does_not_get(
     driver = load_driver("evograd")
     skeleton = (task.root / "skeleton.py").read_text()
 
-    def seed(task_, ledger, args):
-        assert args.frontend == "a"
+    def seed(task_, ledger, frontend, **kwargs):
+        assert frontend == "a" and kwargs["model"] == "gpt-5.5"
         metered.instances[-1].calls_used = 3
         program = ledger.root / "a_seed.py"
         program.write_text(skeleton + "\n# a-seed\n")
@@ -437,7 +437,7 @@ def test_an_a_seed_spends_requests_that_evolution_then_does_not_get(
         metered.instances[-1].exhaust()
         raise RuntimeError("model request budget exhausted")
 
-    monkeypatch.setattr(driver, "pipeline_seed", seed)
+    monkeypatch.setattr(metered.common, "pipeline_seed", seed)
     monkeypatch.setattr(evolution, "run_evolve", evolve)
     run_dir = tmp_path / "evograd-a"
     assert driver.main(arguments(task, run_dir, "--frontend", "a")) == 0
@@ -454,7 +454,7 @@ def test_a_without_an_accepted_seed_falls_back_to_unified_only_when_asked(
     skeleton = (task.root / "skeleton.py").read_text()
     unified_calls = []
 
-    def a_seed(task_, ledger, args):
+    def a_seed(task_, ledger, frontend, **kwargs):
         metered.instances[-1].calls_used = 3
         (ledger.root / "seed").mkdir()
         (ledger.root / "seed" / "rejected.py").write_text("# a-seed\n")
@@ -472,7 +472,7 @@ def test_a_without_an_accepted_seed_falls_back_to_unified_only_when_asked(
         metered.instances[-1].exhaust()
         raise RuntimeError("model request budget exhausted")
 
-    monkeypatch.setattr(driver, "pipeline_seed", a_seed)
+    monkeypatch.setattr(metered.common, "pipeline_seed", a_seed)
     monkeypatch.setattr(metered.common, "unified_seed", unified_seed)
     monkeypatch.setattr(evolution, "run_evolve", evolve)
     run_dir = tmp_path / "evograd-a"
@@ -492,7 +492,7 @@ def test_a_without_an_accepted_seed_falls_back_to_unified_only_when_asked(
 @pytest.mark.parametrize("returncode", [0, 1])
 def test_a_pipeline_seed_counts_only_when_its_pipeline_exits_zero(
         task, tmp_path, monkeypatch, returncode):
-    driver = load_driver("evograd")
+    common = load_driver("evograd")._common
     events = []
     ledger = SimpleNamespace(root=tmp_path, log_evaluation=events.append)
     published = tmp_path / "seed" / "initial_program_autograd_pair.py"
@@ -503,8 +503,8 @@ def test_a_pipeline_seed_counts_only_when_its_pipeline_exits_zero(
         published.write_text("# D publishes its seed before the static rules and the oracle\n")
         return SimpleNamespace(returncode=returncode)
 
-    monkeypatch.setattr(driver.subprocess, "run", run)
-    seed = driver.pipeline_seed(task, ledger, SimpleNamespace(frontend="d"))
+    monkeypatch.setattr(common.subprocess, "run", run)
+    seed = common.pipeline_seed(task, ledger, "d")
     assert seed == (published if returncode == 0 else None)
     assert len(events) == (1 if returncode == 0 else 0)
 
@@ -567,6 +567,84 @@ def test_openevolve_arms_differ_only_in_the_initial_program_and_its_sentence(
     assert [record["config"]["initial"] for record in records] == ["skeleton", "unified"]
 
 
+@pytest.mark.parametrize("initial", ["a", "d"])
+def test_openevolve_from_an_a_or_d_seed_differs_from_unified_only_in_the_seed(
+        task, tmp_path, monkeypatch, metered, initial):
+    import yaml
+
+    from evograd.evolve import run as evolution
+
+    driver = load_driver("openevolve")
+    skeleton = (task.root / "skeleton.py").read_text()
+    requests = {"a": 3, "d": 0}[initial]
+    frontends, calls = [], []
+
+    def unified_seed(task_, ledger, **kwargs):
+        program = ledger.root / "seed" / "initial_program_autograd_pair.py"
+        program.parent.mkdir()
+        program.write_text(skeleton + "\n# unified-seed\n")
+        return program
+
+    def pipeline_seed(task_, ledger, frontend, **kwargs):
+        frontends.append((frontend, kwargs))
+        metered.instances[-1].calls_used = requests  # A's synthesis is metered
+        program = ledger.root / "seed" / "initial_program_autograd_pair.py"
+        program.parent.mkdir()
+        program.write_text(skeleton + f"\n# {frontend}-seed\n")
+        return program
+
+    def evolve(op, **kwargs):
+        calls.append(kwargs)
+        archive = kwargs["output_dir"] / "programs"
+        archive.mkdir(parents=True)
+        (archive / "child.py").write_text(skeleton + "\n# child\n")
+        (archive / "index.jsonl").write_text(json.dumps(
+            {"file": "child.py", "metrics": {"correct": True, "combined_score": 1.0}}) + "\n")
+        metered.instances[-1].exhaust()
+        raise RuntimeError("model request budget exhausted")
+
+    monkeypatch.setattr(metered.common, "unified_seed", unified_seed)
+    monkeypatch.setattr(metered.common, "pipeline_seed", pipeline_seed)
+    monkeypatch.setattr(evolution, "run_evolve", evolve)
+    records = []
+    for start in ("unified", initial):
+        run_dir = tmp_path / start
+        assert driver.main(arguments(task, run_dir, "--initial", start)) == 0
+        records.append(json.loads((run_dir / "run.json").read_text()))
+    assert frontends == [(initial, {"api_base": metered.instances[-1].base_url,
+                                    "model": "gpt-5.5"})]
+    configs = [yaml.safe_load(call["config_path"].read_text()) for call in calls]
+    assert configs[0]["prompt"]["system_message"] == configs[1]["prompt"]["system_message"]
+    assert configs[1]["max_iterations"] == calls[1]["iterations"] == 10 - requests
+    configs[1]["max_iterations"] = configs[0]["max_iterations"]
+    assert configs[0] == configs[1]
+    per_run = {"seed_path", "config_path", "output_dir", "save_best_to", "iterations"}
+    assert ({k: v for k, v in calls[0].items() if k not in per_run}
+            == {k: v for k, v in calls[1].items() if k not in per_run})
+    assert f"# {initial}-seed" in calls[1]["seed_path"].read_text()
+    assert [(r["seed_requests"], r["iterations"]) for r in records] == [(0, 10),
+                                                                       (requests, 10 - requests)]
+    assert records[1]["config"]["initial"] == initial
+
+
+def test_openevolve_ends_a_run_whose_d_seed_failed_without_a_fallback(
+        task, tmp_path, monkeypatch, metered):
+    from evograd.evolve import run as evolution
+
+    driver = load_driver("openevolve")
+    monkeypatch.setattr(metered.common, "pipeline_seed", lambda *args, **kwargs: None)
+    monkeypatch.setattr(metered.common, "unified_seed",
+                        lambda *args, **kwargs: pytest.fail("fell back to unified"))
+    monkeypatch.setattr(evolution, "run_evolve",
+                        lambda op, **kwargs: pytest.fail("evolved without a seed"))
+    run_dir = tmp_path / "d"
+    assert driver.main(arguments(task, run_dir, "--initial", "d")) == 1
+    record = json.loads((run_dir / "run.json").read_text())
+    assert (record["status"], record["best_program"]) == ("seed_failed", None)
+    assert record["failure"] == str(run_dir / "seed.log")
+    assert not (run_dir / "openevolve_config.yaml").exists()
+
+
 def test_openevolve_ends_a_run_whose_unified_seed_failed_without_a_fallback(
         task, tmp_path, monkeypatch, metered):
     from evograd.evolve import run as evolution
@@ -611,6 +689,43 @@ def test_the_seed_agent_submits_the_pinned_or_the_granted_unified_seed(
     assert driver.main(arguments(task, run_dir, *(["--grant"] if grant else []))) == 0
     assert grants == [task.allowed_primitives if grant else None]
     assert finished == [{"contract": None if grant else run_dir / "seed" / "unified_contract.json"}]
+
+
+def test_the_seed_agent_submits_the_d_seed_or_a_given_program_unchanged(
+        task, tmp_path, monkeypatch, metered):
+    import hashlib
+
+    driver = load_driver("seed")
+    frontends, finished = [], []
+
+    def pipeline_seed(task_, ledger, frontend, **kwargs):
+        frontends.append((frontend, kwargs))
+        program = ledger.root / "seed" / "initial_program_autograd_pair.py"
+        program.parent.mkdir()
+        program.write_text("# d-seed\n")
+        return program
+
+    def finish(args, task_, ledger, best, **kwargs):
+        finished.append((best.read_text(), kwargs))
+        return 0
+
+    monkeypatch.setattr(metered.common, "pipeline_seed", pipeline_seed)
+    monkeypatch.setattr(metered.common, "unified_seed",
+                        lambda *args, **kwargs: pytest.fail("synthesized the unified seed"))
+    monkeypatch.setattr(metered.common, "finish", finish)
+    assert driver.main(arguments(task, tmp_path / "d", "--frontend", "d")) == 0
+    given = tmp_path / "a_run" / "seed" / "best" / "initial_program_autograd_pair.py"
+    given.parent.mkdir(parents=True)
+    given.write_text("# a-seed\n")
+    assert driver.main(arguments(task, tmp_path / "given", "--program", str(given))) == 0
+    assert frontends == [("d", {})]
+    digest = hashlib.sha256(b"# a-seed\n").hexdigest()
+    assert finished == [("# d-seed\n", {"contract": None}),
+                        ("# a-seed\n", {"contract": None, "program_sha256": digest})]
+    record = json.loads((tmp_path / "given" / "run.json").read_text())
+    assert record["config"]["program"] == str(given)
+    with pytest.raises(SystemExit):
+        driver.main(arguments(task, tmp_path / "both", "--frontend", "d", "--program", str(given)))
 
 
 @pytest.mark.parametrize("agent", ["gepa", "claude_code"])
