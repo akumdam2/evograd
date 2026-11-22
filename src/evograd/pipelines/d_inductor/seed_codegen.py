@@ -442,8 +442,12 @@ def _conform_parameters(body: list[str], params: list[str]) -> list[str]:
     them. One case's calls need not share a layout (a ``chunk`` half at some
     sites, a dense tensor at others), and an upstream gradient arrives in the
     caller's layout, not in the one AOTAutograd traced. ``_conform_layout`` is a
-    no-op when the strides already match and otherwise copies into the captured
-    layout, so the seed is correct on every call; the search may drop it.
+    no-op when the strides already match and the data is 16-byte aligned, and
+    otherwise copies into the captured layout, so the seed is correct on every
+    call; the search may drop it. Inductor compiles its kernels for aligned inputs
+    and ``torch.compile`` copies a misaligned one at run time
+    (``copy_misaligned_inputs``), such as labels shifted by one (``labels[..., 1:]``);
+    the seed runs without that wrapper, so it does the same here.
     """
     out = []
     for line in body:
@@ -623,10 +627,12 @@ def _check_dtype(tensor):
 
 
 def _conform_layout(tensor, size, stride):
-    """``tensor`` in the layout the generated code was captured with: itself when
-    its strides match, else a copy laid out with exactly ``stride`` (gaps
-    allowed). One case's calls may hold different layouts; the code asserts one."""
-    if tuple(tensor.stride()) == tuple(stride):
+    """``tensor`` as the generated code was compiled for it: itself when its
+    strides match and its data is 16-byte aligned, else a copy laid out with
+    exactly ``stride`` (gaps allowed). One case's calls may hold different
+    layouts; the code asserts one. Inductor's kernels assume aligned inputs, and
+    torch.compile copies a misaligned one (a label slice ``labels[..., 1:]``)."""
+    if tuple(tensor.stride()) == tuple(stride) and tensor.data_ptr() % 16 == 0:
         return tensor
     out = torch.empty_strided(size, stride, dtype=tensor.dtype, device=tensor.device)
     out.copy_(tensor)

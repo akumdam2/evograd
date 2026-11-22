@@ -568,6 +568,15 @@ class TestConformLayout(unittest.TestCase):
         gapped = conform(half.contiguous(), (4, 4), (8, 1))
         self.assertEqual(gapped.stride(), (8, 1))
         self.assertTrue(torch.equal(gapped, half))
+        # Labels shifted by one: the right strides, but 8 bytes off the alignment
+        # Inductor compiled for. A copy, as torch.compile makes.
+        labels = torch.arange(9)[1:]
+        self.assertEqual(labels.data_ptr() % 16, 8)
+        aligned = conform(labels, (8,), (1,))
+        self.assertIsNot(aligned, labels)
+        self.assertEqual((aligned.data_ptr() % 16, aligned.stride()), (0, (1,)))
+        self.assertTrue(torch.equal(aligned, labels))
+        self.assertIs(conform(aligned, (8,), (1,)), aligned)
         self.assertIn("    primals_1 = _conform_layout(primals_1, (4, 4), (1, 4))\n"
                       "    assert_size_stride(primals_1, (4, 4), (1, 4))", text)
         # The helper is the block's own code: the static rules accept it.
