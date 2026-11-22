@@ -30,6 +30,13 @@ from the task pack's ``adbench_primitives`` (packaging strips the import).
 KernelAgent's own static bans (no ``torch.sigmoid`` etc.) are stricter than
 evograd's and stay on: they are part of the agent.
 
+With ``--initial-program SEED`` the seed takes the place of generation's result:
+stage 1 is skipped, ``initial_kernel`` is the seed artifact with ``kernel_function``
+appended inside its evolve block, the test judges ``kernel.py`` under the seed's
+contract (only the block may change; a comment at the top of the block says so,
+since the optimization stage sees no problem statement), and the whole budget
+goes to optimization: ``max(1, budget // 4)`` rounds.
+
 The shared proxy caps actual model requests, including concurrent workers and
 retries. Native stopping controls split the budget between stages:
 generation runs ``--gen-workers`` (default
@@ -149,7 +156,16 @@ def get_init_inputs():
 '''
 
 
-def render_test(task, run_dir: Path) -> str:
+#: The first lines of a seeded kernel's evolve block (comments do not change the contract).
+BLOCK_NOTE = """\
+# Only the code between EVOLVE-BLOCK-START and EVOLVE-BLOCK-END may change. The code before
+# the block (imports, compiler runtime names) and after it (the autograd deployment layer)
+# is fixed: the test rejects a kernel.py that changes it. Keep both markers and
+# kernel_function, which must stay the forward+backward step of the pair.
+"""
+
+
+def render_test(task, run_dir: Path, contract: Path | None = None) -> str:
     abi = task.spec["abi"]
     return f'''"""evograd's oracle for this KernelAgent run (adbench-tools). Do not edit.
 
@@ -163,10 +179,11 @@ import sys
 
 TASK = {str(task.root)!r}
 RUN = {str(run_dir)!r}
+CONTRACT = {["--contract", str(contract)] if contract else []!r}
 
 proc = subprocess.run(
     [sys.executable, "-m", "evograd.adbench_tools", "evaluate", "--task", TASK, "--run-dir", RUN,
-     "--correctness-only", "--origin", "kernelagent", "kernel.py"],
+     "--correctness-only", "--origin", "kernelagent", *CONTRACT, "kernel.py"],
     capture_output=True, text=True)
 try:
     report = json.loads(proc.stdout)
@@ -224,8 +241,9 @@ def main(argv: list[str] | None = None) -> int:
     p.add_argument("--test-timeout", type=int, default=1200)
     p.add_argument("--skip-optimization", action="store_true")
     args = p.parse_args(argv)
-    gen_rounds = max(1, math.ceil(args.budget / 2 / args.gen_workers))
-    opt_rounds = max(1, args.budget // 2 // 4)
+    seeded = args.initial_program is not None
+    gen_rounds = 0 if seeded else max(1, math.ceil(args.budget / 2 / args.gen_workers))
+    opt_rounds = max(1, (args.budget if seeded else args.budget // 2) // 4)
     task, ledger = _common.start(args, AGENT, {
         "kernelagent_commit": KERNELAGENT_COMMIT, "gen_workers": args.gen_workers,
         "gen_rounds": gen_rounds, "opt_strategy": args.opt_strategy, "opt_rounds": opt_rounds,
@@ -239,36 +257,45 @@ def main(argv: list[str] | None = None) -> int:
          os.environ.get("PYTHONPATH", "")]).rstrip(os.pathsep)
     register_model(args.model, args.api_base)
 
+    initial = _common.initial_program(args, task, ledger)
+    contract = initial.contract if initial is not None else None
     problem = ledger.root / "problem.py"
     problem.write_text(render_problem(task), encoding="utf-8")
-    test = render_test(task, ledger.root)
+    test = render_test(task, ledger.root, contract)
     (ledger.root / "test_adbench_tools.py").write_text(test, encoding="utf-8")
     description = problem_description(task)
     (ledger.root / "problem_description.md").write_text(description, encoding="utf-8")
 
-    from triton_kernel_agent import TritonKernelAgent
+    if initial is None:
+        from triton_kernel_agent import TritonKernelAgent
 
-    agent = TritonKernelAgent(num_workers=args.gen_workers, max_rounds=gen_rounds,
-                              log_dir=str(ledger.root / "generation"), model_name=args.model,
-                              test_timeout_s=args.test_timeout)
-    generated = {}
-    try:
-        generated = agent.generate_kernel(problem_description=description, test_code=test,
-                                          generate_default_test=False)
-    except Exception:
-        if not _common.budget_exhausted(args):
-            raise
-    finally:
-        agent.cleanup()
-    (ledger.root / "generation.json").write_text(
-        json.dumps({k: v for k, v in generated.items() if k != "kernel_code"}, indent=2,
-                   default=str), encoding="utf-8")
-    if not generated.get("success"):
-        if _common.budget_exhausted(args):
-            return _common.finish(args, task, ledger, _common.best_evaluated(ledger))
-        return _common.finish(args, task, ledger, None, status="generation_failed")
-    best = ledger.root / "generated_kernel.py"
-    best.write_text(generated["kernel_code"], encoding="utf-8")
+        agent = TritonKernelAgent(num_workers=args.gen_workers, max_rounds=gen_rounds,
+                                  log_dir=str(ledger.root / "generation"), model_name=args.model,
+                                  test_timeout_s=args.test_timeout)
+        generated = {}
+        try:
+            generated = agent.generate_kernel(problem_description=description, test_code=test,
+                                              generate_default_test=False)
+        except Exception:
+            if not _common.budget_exhausted(args):
+                raise
+        finally:
+            agent.cleanup()
+        (ledger.root / "generation.json").write_text(
+            json.dumps({k: v for k, v in generated.items() if k != "kernel_code"}, indent=2,
+                       default=str), encoding="utf-8")
+        if not generated.get("success"):
+            if _common.budget_exhausted(args):
+                return _common.finish(args, task, ledger, _common.best_evaluated(ledger))
+            return _common.finish(args, task, ledger, None, status="generation_failed")
+        kernel_code = generated["kernel_code"]
+        best = ledger.root / "generated_kernel.py"
+    else:
+        # The seed stands in for generation's result.
+        kernel_code = initial.artifact(
+            f"{BLOCK_NOTE}\n{initial.body()}\n\n{kernel_function_source(task)}")
+        best = ledger.root / "initial_kernel.py"
+    best.write_text(kernel_code, encoding="utf-8")
 
     if not args.skip_optimization:
         from triton_kernel_agent.opt_manager import OptimizationManager
@@ -280,7 +307,7 @@ def main(argv: list[str] | None = None) -> int:
             openai_model=args.model, gpu_name=args.gpu_name,
         )
         try:
-            optimized = manager.run_optimization(initial_kernel=generated["kernel_code"],
+            optimized = manager.run_optimization(initial_kernel=kernel_code,
                                                  problem_file=problem, test_code=[test])
         except Exception:
             if not _common.budget_exhausted(args):
@@ -292,7 +319,7 @@ def main(argv: list[str] | None = None) -> int:
         if optimized.get("success") and optimized.get("kernel_code"):
             best = ledger.root / "optimized_kernel.py"
             best.write_text(optimized["kernel_code"], encoding="utf-8")
-    return _common.finish(args, task, ledger, best)
+    return _common.finish(args, task, ledger, best, contract=contract)
 
 
 if __name__ == "__main__":

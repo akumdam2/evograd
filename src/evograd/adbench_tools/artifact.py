@@ -70,6 +70,26 @@ def unpackage(source: str) -> str:
     return body.strip("\n") + "\n"
 
 
+def block_body(source: str) -> str:
+    """The text between an artifact's evolve markers: any artifact's, a seed's included."""
+    if source.count(START) != 1 or source.count(END) != 1 or source.index(START) > source.index(END):
+        raise PackagingError("expected one EVOLVE-BLOCK-START followed by one EVOLVE-BLOCK-END")
+    return source.split(START, 1)[1].split(END, 1)[0].strip("\n") + "\n"
+
+
+def replace_block(artifact: str, body: str) -> str:
+    """``artifact`` with its evolve block's content replaced by ``body``.
+
+    The code outside the block stays the artifact's. ``body`` may itself be an
+    artifact; its block is what is taken.
+    """
+    if START in body or END in body:
+        body = block_body(body)
+    block_body(artifact)  # one ordered block, or PackagingError
+    head, rest = artifact.split(START, 1)
+    return f"{head}{START}\n{body.strip(chr(10))}\n{END}{rest.split(END, 1)[1]}"
+
+
 def _defined_names(tree: ast.Module) -> dict[str, int]:
     """Every name the module binds at any depth, with its first line."""
     found: dict[str, int] = {}

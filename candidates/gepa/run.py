@@ -12,7 +12,11 @@ dataset), with its own reflection prompt:
 * background -- the task's problem statement, verbatim (GEPA surfaces it to
   every proposal);
 * seed       -- none by default (GEPA's seedless mode: the reflection LM writes
-  the first module from objective + background), or ``--seed-from skeleton``;
+  the first module from objective + background), or ``--seed-from skeleton``.
+  With ``--initial-program SEED`` the candidate is the content of that seed
+  artifact's evolve block, starting from the seed's; what is judged and
+  delivered is the seed with the candidate as its block, under the seed's
+  contract, and the background gains the paragraph on the starting program;
 * evaluator  -- ``evograd.adbench_tools.evaluate.evaluate_source``: the same
   evaluator and the same feedback text evograd's OpenEvolve loop receives.
   ``score`` is ``combined_score`` when correct and 0 otherwise (GEPA needs a
@@ -37,9 +41,11 @@ AGENT = "gepa"
 GEPA_COMMIT = "8f287de942f41a6d1e0e7e5b2d576247c4bedee9"
 
 
-def objective(task) -> str:
+def objective(task, seeded: bool = False) -> str:
     abi = task.spec["abi"]
-    return (f"Return one self-contained Python module defining {abi['forward_fn']} and "
+    what = ("the content of the program's evolve block, defining" if seeded
+            else "one self-contained Python module defining")
+    return (f"Return {what} {abi['forward_fn']} and "
             f"{abi['backward_fn']} for `{task.op_name}` that passes every correctness check "
             "and maximizes combined_score (the evograd evaluator's speed_memory score).")
 
@@ -54,7 +60,8 @@ def main(argv: list[str] | None = None) -> int:
     p.add_argument("--eval-timeout", type=int, default=900)
     args = p.parse_args(argv)
     task, ledger = _common.start(args, AGENT, {
-        "gepa_commit": GEPA_COMMIT, "mode": "single-task", "seed_from": args.seed_from,
+        "gepa_commit": GEPA_COMMIT, "mode": "single-task",
+        "seed_from": "initial_program" if args.initial_program else args.seed_from,
         "max_evals": args.budget + 1, "reflection_prompt": "gepa default",
     })
 
@@ -65,14 +72,29 @@ def main(argv: list[str] | None = None) -> int:
     from evograd.adbench_tools.artifact import extract_code
     from evograd.adbench_tools.evaluate import evaluate_source
 
+    from evograd.adbench_tools.artifact import PackagingError
+
+    # With --initial-program GEPA's candidate is the seed's evolve block, and what is
+    # judged (and delivered) is the seed with that block, under the seed's contract.
+    initial = _common.initial_program(args, task, ledger)
+    contract = initial.contract if initial is not None else None
     best = {"score": -1.0, "source": None, "last_source": None}
 
+    def program(candidate: str) -> str:
+        source = extract_code(candidate, task)
+        if initial is None:
+            return source
+        try:
+            return initial.artifact(source)
+        except PackagingError:
+            return source  # judged as it is; the evaluator's feedback says why it fails
+
     def evaluator(candidate):
-        source = extract_code(candidate if isinstance(candidate, str)
-                              else next(iter(candidate.values())), task)
+        source = program(candidate if isinstance(candidate, str)
+                         else next(iter(candidate.values())))
         best["last_source"] = source
         record = evaluate_source(task, source, run_dir=ledger.root, origin=AGENT,
-                                 timeout=args.eval_timeout)
+                                 timeout=args.eval_timeout, contract=contract)
         score = record.agent_score()
         if record.correct and score > best["score"]:
             best.update(score=score, source=source)
@@ -85,8 +107,13 @@ def main(argv: list[str] | None = None) -> int:
     lm_kwargs = {"api_base": args.api_base, "max_tokens": args.max_tokens}
     if args.temperature is not None:
         lm_kwargs["temperature"] = args.temperature
-    seed = None
-    if args.seed_from == "skeleton":
+    seed, background = None, task.statement
+    if initial is not None:
+        seed = initial.body()
+        background = initial.statement(
+            task, where="The candidate is the content of the program's evolve block; the "
+                        "program around it is fixed and not shown. It")
+    elif args.seed_from == "skeleton":
         seed = (task.root / "skeleton.py").read_text(encoding="utf-8")
     config = OptimizeAnythingConfig(
         engine="gepa",
@@ -105,8 +132,9 @@ def main(argv: list[str] | None = None) -> int:
         },
     )
     try:
-        result = optimize_anything(seed, evaluator=evaluator, objective=objective(task),
-                                   background=task.statement, config=config)
+        result = optimize_anything(seed, evaluator=evaluator,
+                                   objective=objective(task, initial is not None),
+                                   background=background, config=config)
     except Exception:
         if not _common.budget_exhausted(args):
             raise
@@ -114,7 +142,7 @@ def main(argv: list[str] | None = None) -> int:
         final = ledger.root / "best.py" if source else None
         if final is not None:
             final.write_text(source, encoding="utf-8")
-        return _common.finish(args, task, ledger, final)
+        return _common.finish(args, task, ledger, final, contract=contract)
 
     chosen = result.best_candidate
     chosen = chosen if isinstance(chosen, str) else next(iter(chosen.values()))
@@ -126,11 +154,11 @@ def main(argv: list[str] | None = None) -> int:
     # GEPA's own choice is the deliverable; fall back to the best correct
     # candidate it evaluated only when its choice was never correct.
     final = ledger.root / "best.py"
-    source = extract_code(chosen, task)
+    source = program(chosen)
     final.write_text(source if result.best_score and result.best_score > 0
                      else (best["source"] or source), encoding="utf-8")
-    return _common.finish(args, task, ledger, final, gepa_total_evals=result.total_evals,
-                          gepa_metadata=metadata)
+    return _common.finish(args, task, ledger, final, contract=contract,
+                          gepa_total_evals=result.total_evals, gepa_metadata=metadata)
 
 
 if __name__ == "__main__":

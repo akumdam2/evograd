@@ -28,7 +28,8 @@ from pathlib import Path
 from typing import Any
 
 from evograd.adbench_tools import RESULT_SCHEMA
-from evograd.adbench_tools.evaluate import evaluate_source, fixed_code_intact, prepare_program
+from evograd.adbench_tools.evaluate import (evaluate_source, fixed_code_intact, pinned,
+                                            prepare_program)
 from evograd.adbench_tools.ledger import RunLedger
 from evograd.adbench_tools.task import load
 
@@ -63,6 +64,7 @@ def score(task_dir: str | Path, program: str | Path, *, run_dir: str | Path,
     # Rebuilt from the block body: whatever the agent's loop did outside the
     # block (OpenEvolve diffs may reach it) does not reach the final measurement.
     result["fixed_code_intact"] = fixed_code_intact(task, source)
+    contract = pinned(source, contract)
     try:
         packaged = prepare_program(task, source, run_dir / "final", origin=agent,
                                    repackage=True, contract=contract)

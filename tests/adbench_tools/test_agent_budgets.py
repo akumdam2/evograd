@@ -418,7 +418,8 @@ def test_evolution_exhaustion_recovers_archive_or_frontend_seed(
     monkeypatch.setattr(metered.common, "unified_seed", seed)
     monkeypatch.setattr(evolution, "run_evolve", evolve)
     run_dir = tmp_path / agent
-    assert driver.main(arguments(task, run_dir)) == 0
+    frontend = ("--frontend", "unified") if agent == "evograd" else ()
+    assert driver.main(arguments(task, run_dir, *frontend)) == 0
     chosen = {"correct": "best-archive", "none": "frontend-seed", "incorrect": "wrong-faster"}
     assert_submission(task, run_dir, agent, chosen[archive_kind])
     assert metered.instances[-1].closed
@@ -444,7 +445,7 @@ def test_an_a_seed_spends_requests_that_evolution_then_does_not_get(
         metered.instances[-1].exhaust()
         raise RuntimeError("model request budget exhausted")
 
-    monkeypatch.setattr(driver, "pipeline_seed", seed)
+    monkeypatch.setattr(metered.common, "pipeline_seed", seed)
     monkeypatch.setattr(evolution, "run_evolve", evolve)
     run_dir = tmp_path / "evograd-a"
     assert driver.main(arguments(task, run_dir, "--frontend", "a")) == 0
@@ -479,7 +480,7 @@ def test_a_without_an_accepted_seed_falls_back_to_unified_only_when_asked(
         metered.instances[-1].exhaust()
         raise RuntimeError("model request budget exhausted")
 
-    monkeypatch.setattr(driver, "pipeline_seed", a_seed)
+    monkeypatch.setattr(metered.common, "pipeline_seed", a_seed)
     monkeypatch.setattr(metered.common, "unified_seed", unified_seed)
     monkeypatch.setattr(evolution, "run_evolve", evolve)
     run_dir = tmp_path / "evograd-a"
@@ -512,8 +513,8 @@ def test_a_pipeline_seed_counts_only_when_its_pipeline_exits_zero(
                              "# EVOLVE-BLOCK-END\nDEPLOYMENT_ENTRY = pair\n")
         return SimpleNamespace(returncode=returncode)
 
-    monkeypatch.setattr(driver.subprocess, "run", run)
-    seed = driver.pipeline_seed(task, ledger, SimpleNamespace(frontend="d"))
+    monkeypatch.setattr(driver._common.subprocess, "run", run)
+    seed = driver._common.pipeline_seed(task, ledger, SimpleNamespace(frontend="d"))
     assert seed == (published if returncode == 0 else None)
     assert len(events) == (1 if returncode == 0 else 0)
     # An accepted seed is pinned as a unified one is, so it can be submitted as it is.

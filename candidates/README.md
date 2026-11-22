@@ -8,8 +8,8 @@ Each agent is judged on the same terms:
 
 | Agent | What runs | Directory |
 |---|---|---|
-| **seed** (reference point) | evograd's frontend alone, no LLM | `seed/` |
-| **evograd** (ours) | unified frontend (PyTorch forward → Triton seed), then OpenEvolve; `--frontend unified\|a\|b\|d` selects the seed frontend (default `unified`) | `evograd/` |
+| **seed** (reference point) | evograd's seed synthesizer alone, no LLM: frontend D by default (the compiler-derived seed), `--frontend b\|unified` for the ablations | `seed/` |
+| **evograd** (ours) | a seed frontend, then OpenEvolve; `--frontend d\|a\|b\|unified` selects the frontend (default `d`) | `evograd/` |
 | **OpenEvolve, raw** | the same OpenEvolve backend, without the frontend | `openevolve/` |
 | **GEPA** | `gepa.optimize_anything`, reflective Pareto search | `gepa/` |
 | **KernelAgent** (Meta) | `TritonKernelAgent` generation, then `OptimizationManager` | `kernelagent/` |
@@ -25,6 +25,45 @@ neither of them:
 - packaging an agent's code;
 - the evaluator every agent goes through;
 - the ledger and the final score.
+
+## The framework, end to end
+
+evograd's three modules are the seed synthesizer (`seed/`), an evolver (any other
+directory here) and the verifier and evaluator (`evograd evaluate`). One command
+runs them in order on a model and leaves the deployment manifest:
+
+```bash
+python candidates/bench.py optimize --model qwen3_0_6b --corpus CORPUS/manifest.json \
+                                    [--evolver gepa --budget 10]
+```
+
+1. task packs for the model's searched cases;
+2. `run --agent seed`: the compiler-derived seed of each case (frontend D), with the
+   contract that pins the code outside its evolve block, in `runs/seed/<case>/seed/`;
+3. `run --agent EVOLVER --initial-from seed`: the evolver started from those seeds
+   (`--evolver seed`, the default, searches nothing and submits the seeds);
+4. `evaluate --agent EVOLVER`: the gates, Tier 2, single-site Tier 3 and the
+   combination. `evaluation/EVOLVER/deployment.json` (`evograd-deployment/1`) is the
+   result: the selected kernels with their programs, model sites, verdicts and
+   training measurements, the combination's verdicts and training step, and for every
+   other Level-2 case the reason its site keeps the model's own computation.
+
+Every evolver driver takes `--initial-program SEED` (what `--initial-from` passes per
+case). The seed is an artifact: fixed code, one evolve block, fixed code. A search
+changes only the block, and every candidate is judged as the seed with that block
+under the seed's contract:
+
+| Evolver | How it starts from the seed |
+|---|---|
+| OpenEvolve (`openevolve/`) | the seed is the initial program; its diffs edit the evolve block |
+| GEPA | the candidate text is the block's content, starting from the seed's |
+| Codex, Claude Code | `candidate.py` starts as the seed artifact |
+| KernelAgent | the seed, with `kernel_function` appended in its block, replaces the generation stage; the whole budget goes to optimization |
+
+Their problem statement gains one section, "Starting program" (`_common.Initial.statement`).
+Without `--initial-program` each driver starts as before (skeleton, or its own
+generation), which is the unseeded arm of a comparison; the two arms of one evolver
+use two `--root`s. An evolver that finds nothing better delivers the seed.
 
 ## The benchmark run
 

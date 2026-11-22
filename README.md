@@ -5,11 +5,15 @@ PyTorch forward function.**
 
 Evograd turns an operator definition into a training-ready _autograd pair_: a
 forward function that chooses what to save and a backward function that consumes
-that saved state. It can generate the initial Triton implementation through
-the unified pipeline or four research baselines, verify it against PyTorch
-autograd, optimize it with
-[OpenEvolve](https://github.com/algorithmicsuperintelligence/openevolve), and
-measure its speed and saved-tensor memory.
+that saved state. It has three modules: a seed synthesizer that turns the
+compiler's forward and backward kernels, library calls and saved tensors into one
+editable program (pipeline D; A, B and the unified pipeline are ablations), an
+evolver that searches from that seed
+([OpenEvolve](https://github.com/algorithmicsuperintelligence/openevolve) or any
+agent under [`candidates/`](candidates/README.md)), and a verifier and evaluator
+that judge and time candidates in training and select the kernels to deploy.
+`python candidates/bench.py optimize --model MODEL --corpus CORPUS` runs the three
+on a model and writes its deployment manifest.
 
 ```text
 PyTorch forward reference + operator declaration

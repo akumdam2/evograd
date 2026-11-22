@@ -5,6 +5,14 @@
     python candidates/bench.py run       --model M --agent A [--budget N] [--case-id C ...] [-- agent flags]
     python candidates/bench.py evaluate  --model M --agent A --corpus MANIFEST [--deadline-min 50]
     python candidates/bench.py summarize --model M --agent A [A ...] [--out summary.md]
+    python candidates/bench.py optimize  --model M --corpus MANIFEST [--evolver A] [--budget N]
+
+``optimize`` is the framework end to end, the four steps above in order: the task
+packs, the seed synthesizer on each (``--agent seed``), the evolver started from
+those seeds (``run --agent A --initial-from seed``; ``--evolver seed``, the
+default, searches nothing), then the verifier and evaluator, whose
+``evaluation/<A>/deployment.json`` is the result: the selected kernels and the
+model sites they are bound to. It resumes like its steps do.
 
 Each searched case of the model (``evograd evaluate``'s unit: an observed
 configuration under the model's reference; which are searched is
@@ -49,7 +57,7 @@ if str(HERE) not in sys.path:
 if str(REPO / "src") not in sys.path:
     sys.path.insert(0, str(REPO / "src"))
 
-from _common import DEFAULT_BUDGET, METERED_AGENTS  # noqa: E402
+from _common import DEFAULT_BUDGET, METERED_AGENTS, SEED_FILE  # noqa: E402
 
 SUBMISSION = "submission.py"
 SUBMISSION_RECORD = "submission.json"
@@ -189,8 +197,20 @@ def cmd_run(args) -> int:
         run_dir = args.root / "runs" / args.agent / case_dir(cid)
         run_json = run_dir / "run.json"
         done = run_json.is_file() and json.loads(run_json.read_text()).get("status") != "running"
+        initial = None
+        if getattr(args, "initial_from", None):
+            # The seed synthesizer's output for this case: the artifact, its contract beside it.
+            initial = args.root / "runs" / args.initial_from / case_dir(cid) / "seed" / SEED_FILE
+            if not initial.is_file():
+                print(f"[{args.agent}] {cid}: {args.initial_from} left no seed at {initial}; "
+                      "not run", flush=True)
+                failures += 1
+                continue
         if done:
             config = json.loads(run_json.read_text()).get("config", {})
+            if bool(config.get("initial_program")) != bool(initial):
+                raise SystemExit(f"{run_dir} was {'' if config.get('initial_program') else 'not '}"
+                                 "started from a seed; use a fresh --root for the other arm")
             if args.agent in METERED_AGENTS and (
                     config.get("budget_unit") != "api_requests" or
                     config.get("budget") != args.budget):
@@ -207,7 +227,9 @@ def cmd_run(args) -> int:
                                  "and run the case again.")
             run_dir.parent.mkdir(parents=True, exist_ok=True)
             command = [sys.executable, str(driver), "--task", str(directory), "--run-dir",
-                       str(run_dir), "--budget", str(args.budget), "--no-score", *args.agent_args]
+                       str(run_dir), "--budget", str(args.budget), "--no-score",
+                       *(["--initial-program", str(initial)] if initial else []),
+                       *args.agent_args]
             print(f"[{args.agent}] {cid}: {' '.join(command)}", flush=True)
             with open(run_dir.with_suffix(".log"), "w", encoding="utf-8") as log:
                 env = {**os.environ, "PYTHONPATH": os.pathsep.join(
@@ -413,6 +435,36 @@ def cmd_summarize(args) -> int:
     return 0
 
 
+# ── optimize ─────────────────────────────────────────────────────────────────
+
+
+def cmd_optimize(args) -> int:
+    """Seed synthesizer, evolver, verifier and evaluator on one model, in order."""
+    def step(command, **values):
+        return command(argparse.Namespace(**{**vars(args), **values}))
+
+    status = step(cmd_tasks, searched=not args.case_id, library="auto")
+    if status:
+        return status
+    # A case without a seed (or without a submission) is reported by its step and
+    # stays native; the others go on.
+    step(cmd_run, agent="seed", initial_from=None, agent_args=[])
+    if args.evolver != "seed":
+        step(cmd_run, agent=args.evolver, initial_from="seed")
+    status = step(cmd_evaluate, agent=args.evolver)
+    if status == 3:  # suspended at a stage boundary: the same command continues
+        return status
+    step(cmd_summarize, agent=[args.evolver], out=None)
+    manifest = args.root / "evaluation" / args.evolver / "deployment.json"
+    if not manifest.is_file():
+        print(f"no deployment manifest: evaluate exited {status}", file=sys.stderr)
+        return status or 1
+    deployed = json.loads(manifest.read_text(encoding="utf-8"))
+    print(f"deployment ({deployed['status']}): {len(deployed['kernels'])} kernels, "
+          f"{len(deployed['native'])} Level-2 sites native -> {manifest}", flush=True)
+    return status
+
+
 def main(argv: list[str] | None = None) -> int:
     parser = argparse.ArgumentParser(description=__doc__,
                                      formatter_class=argparse.RawDescriptionHelpFormatter)
@@ -443,6 +495,9 @@ def main(argv: list[str] | None = None) -> int:
                         "optimization directions are max(2, N // 5))")
     p.add_argument("--case-id", nargs="*", default=None)
     p.add_argument("--time-limit", type=int, default=0, help="seconds per case, 0 = none")
+    p.add_argument("--initial-from", default=None, metavar="AGENT",
+                   help="start each case from the seed that agent's run of it left "
+                        "(runs/AGENT/<case>/seed/, i.e. `--agent seed`), as --initial-program")
     p.add_argument("agent_args", nargs=argparse.REMAINDER,
                    help="flags for the agent's run.py, after --")
     p.set_defaults(run=cmd_run)
@@ -458,6 +513,25 @@ def main(argv: list[str] | None = None) -> int:
                    help="stop after Tier 2 (no model gates, Tier 3 or combination; MegaFold's "
                         "need a 192 GiB host)")
     p.set_defaults(run=cmd_evaluate)
+
+    p = sub.add_parser("optimize", help="seeds, evolver, verification and evaluation: the "
+                                        "model's deployment manifest")
+    common(p)
+    p.add_argument("--corpus", type=Path, required=True, help="real-payload corpus manifest")
+    p.add_argument("--evolver", default="seed",
+                   help="a directory under candidates/ started from the seeds (default seed: "
+                        "the seeds themselves, no search)")
+    p.add_argument("--budget", type=int, default=DEFAULT_BUDGET,
+                   help="model API requests per case for the evolver")
+    p.add_argument("--case-id", nargs="*", default=None,
+                   help="default: the model's searched cases")
+    p.add_argument("--time-limit", type=int, default=0, help="seconds per case, 0 = none")
+    p.add_argument("--deadline-min", type=float, default=None)
+    p.add_argument("--tier3-blocks", type=int, default=10)
+    p.add_argument("--operator-level", action="store_true")
+    p.add_argument("agent_args", nargs=argparse.REMAINDER,
+                   help="flags for the evolver's run.py, after --")
+    p.set_defaults(run=cmd_optimize)
 
     p = sub.add_parser("summarize", help="per-level table over agents")
     common(p)

@@ -21,6 +21,7 @@ import argparse
 import atexit
 import json
 import os
+import subprocess
 import sys
 from pathlib import Path
 
@@ -36,6 +37,9 @@ DEFAULT_BUDGET = int(os.environ.get("ADBENCH_BUDGET", "10"))
 METERED_AGENTS = frozenset({"evograd", "openevolve", "gepa", "kernelagent", "codex", "claude_code"})
 # The agents that run the claude CLI, on Anthropic's API; GEAK is counted, not capped.
 ANTHROPIC_AGENTS = frozenset({"claude_code", "geak"})
+#: Seed frontends. D, the compiler-derived seed, is the framework's; the others are ablations.
+FRONTENDS = ("d", "a", "b", "unified")
+DEFAULT_FRONTEND = "d"
 
 
 def search_set():
@@ -64,6 +68,10 @@ def parser(description: str) -> argparse.ArgumentParser:
                         "and GEAK --backend claude, Anthropic's (default $ADBENCH_ANTHROPIC_API_BASE or "
                         "https://api.anthropic.com, key from $ANTHROPIC_API_KEY)")
     p.add_argument("--seed", type=int, default=0, help="the agent's own random seed")
+    p.add_argument("--initial-program", type=Path, default=None,
+                   help="start the search from this seed artifact (candidates/seed/run.py's "
+                        "<run>/seed/initial_program_autograd_pair.py, with its contract beside "
+                        "it) instead of the agent's own starting point")
     p.add_argument("--no-score", action="store_true",
                    help="skip the final measurement (run `python -m evograd.adbench_tools score` later)")
     return p
@@ -83,10 +91,11 @@ def start(args, agent: str, config: dict):
     if anthropic and not os.environ.get("ANTHROPIC_API_KEY"):
         raise SystemExit("ANTHROPIC_API_KEY is not set; the request proxy forwards with it")
     # A driver with its own budget unit (GEAK) overrides budget and budget_unit.
+    initial = getattr(args, "initial_program", None)
     config = {"budget": args.budget,
               "budget_unit": "api_requests" if agent in METERED_AGENTS else "none",
               "model": args.model, "api_base": args.api_base,
-              "seed": args.seed, **config}
+              "seed": args.seed, "initial_program": str(initial) if initial else None, **config}
     ledger = RunLedger(args.run_dir, agent=agent, task=task, config=config)
     if agent in METERED_AGENTS or anthropic or agent == "geak":
         from evograd.adbench_tools.llm_budget import LLMBudgetProxy
@@ -240,6 +249,129 @@ def unified_seed(task, ledger, *, eval_timeout: int = 180) -> Path | None:
     ledger.log_evaluation({"kind": "seed_acceptance", "origin": "unified", "correct": True,
                            "program": str(seed)})
     return seed
+
+
+#: Seed acceptance timeout for A, B and D: Gate 1 on real-size payloads.
+PIPELINE_EVAL_TIMEOUT = 900
+
+
+def pipeline_seed(task, ledger, args) -> Path | None:
+    """``evograd seed a|b|d --pack`` (``args.frontend``) with the task's grant.
+    Returns the published seed, or ``None`` (``<run>/seed.log`` says why)."""
+    from evograd.pipelines.shared.runner import evograd_env
+
+    seed_dir = ledger.root / "seed"
+    command = [sys.executable, "-m", "evograd.cli", "seed", args.frontend, "--pack", str(task.root),
+               "--output-dir", str(seed_dir), "--eval-timeout", str(PIPELINE_EVAL_TIMEOUT)]
+    for name in task.allowed_primitives:
+        command += ["--allow-primitive", name]
+    if args.frontend == "a":
+        # The metered endpoint and its placeholder key; the proxy holds the real one.
+        command += ["--api-base", args.api_base, "--api-key", "adbench-local", "--model", args.model]
+    if args.frontend == "d":
+        command += ["--static-shapes", "--no-autotune"]
+    with open(ledger.root / "seed.log", "w", encoding="utf-8") as log:
+        status = subprocess.run(command, stdout=log, stderr=subprocess.STDOUT,
+                                env=evograd_env()).returncode
+    seed = seed_dir / ("best" if args.frontend == "a" else "") / "initial_program_autograd_pair.py"
+    # D publishes its seed before the static rules and seed acceptance run, so a
+    # file alone does not mean the seed passed.
+    if status != 0 or not seed.is_file():
+        return None
+    # Pinned as a unified seed is: the code outside its block is the harness's, so the
+    # seed is submitted as it is only with this contract (adbench_tools.evaluate.check_unified).
+    from evograd.pipelines.unified.contract import CONTRACT_FILE, build_contract
+
+    (seed.parent / CONTRACT_FILE).write_text(
+        json.dumps(build_contract(seed.read_text(encoding="utf-8")), indent=2, sort_keys=True)
+        + "\n", encoding="utf-8")
+    ledger.log_evaluation({"kind": "seed_acceptance", "origin": args.frontend, "correct": True,
+                           "program": str(seed)})
+    return seed
+
+
+SEED_FILE = "initial_program_autograd_pair.py"
+
+
+class Initial:
+    """The seed an evolver starts from, in the run's own ``seed/`` directory.
+
+    ``seed`` is the artifact: fixed code, one evolve block, fixed code. ``contract``
+    pins the code outside the block, so an evaluation with it accepts a candidate
+    only when just the block differs (``adbench_tools.evaluate.check_unified``).
+    """
+
+    def __init__(self, seed: Path, contract: Path):
+        self.seed, self.contract = seed, contract
+        self.text = seed.read_text(encoding="utf-8")
+
+    def body(self) -> str:
+        from evograd.adbench_tools.artifact import block_body
+
+        return block_body(self.text)
+
+    def artifact(self, candidate: str) -> str:
+        """The seed with its block replaced by ``candidate``: a block body, or an
+        artifact whose block is taken (``PackagingError`` for a malformed one)."""
+        from evograd.adbench_tools.artifact import replace_block
+
+        return replace_block(self.text, candidate)
+
+    def statement(self, task, *, where: str) -> str:
+        """The task's problem statement, then what the seed changes about it.
+        ``where`` names what the agent edits (a file, or "the candidate")."""
+        return f"""{task.statement.rstrip()}
+
+## Starting program
+
+You do not start from nothing. {where} holds a correct implementation of this task that the \
+PyTorch compiler derived: AOTAutograd differentiated the reference, its min-cut partitioner chose \
+which tensors the forward saves for the backward, and TorchInductor generated the Triton kernels \
+of both passes. Library calls the compiler kept run through the granted primitives.
+
+- Only the code between `# EVOLVE-BLOCK-START` and `# EVOLVE-BLOCK-END` is yours to change. The \
+code before the block (imports and the compiler runtime names the kernels use, such as \
+`triton_helpers`, `triton_heuristics` and `assert_size_stride`) and the code after it (the \
+autograd deployment layer) are fixed: a candidate that changes them is rejected.
+- Inside the block everything may change: the kernels, their launch code, where kernels are \
+fused or split, and which tensors the forward saves and which the backward recomputes. The \
+saved-tensor contract is private to the two pair functions.
+- The rules above apply to the block exactly as they apply to a module written from scratch. \
+This replaces the deliverable's "one self-contained module": what is measured is this program \
+with your block.
+"""
+
+
+def initial_program(args, task, ledger) -> Initial | None:
+    """``--initial-program`` copied into ``<run>/seed/`` with its contract, or ``None``.
+
+    The seed must be the artifact its contract pins under this pack's grant; it
+    was accepted by Gate 1 when it was synthesized, so the run's ledger records
+    it as a correct program a search that finds nothing better falls back to.
+    """
+    import shutil
+
+    if getattr(args, "initial_program", None) is None:
+        return None
+    from evograd.adbench_tools.artifact import PackagingError
+    from evograd.adbench_tools.evaluate import check_unified
+    from evograd.pipelines.unified.contract import CONTRACT_FILE
+
+    source = args.initial_program.resolve()
+    contract = source.parent / CONTRACT_FILE
+    if not source.is_file() or not contract.is_file():
+        raise SystemExit(f"--initial-program needs {source} and {contract}")
+    try:
+        check_unified(task, source.read_text(encoding="utf-8"), contract)
+    except PackagingError as exc:
+        raise SystemExit(f"--initial-program {source}: {exc}") from exc
+    seed_dir = ledger.root / "seed"
+    seed_dir.mkdir(parents=True, exist_ok=True)
+    shutil.copy2(source, seed_dir / SEED_FILE)
+    shutil.copy2(contract, seed_dir / CONTRACT_FILE)
+    ledger.log_evaluation({"kind": "seed_acceptance", "origin": "initial_program",
+                           "correct": True, "program": str(seed_dir / SEED_FILE)})
+    return Initial(seed_dir / SEED_FILE, seed_dir / CONTRACT_FILE)
 
 
 def import_evaluations_from_archive(ledger, archive: Path, origin: str) -> int:

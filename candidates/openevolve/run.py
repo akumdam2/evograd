@@ -20,6 +20,11 @@ budget. What differs is only what the frontend provides:
   ``--prompt evograd`` keeps evograd's system message alone -- the strict
   ablation, in which the rules arrive only as evaluator feedback.
 
+With ``--initial-program SEED`` the initial program is that seed artifact instead
+(``candidates/seed/run.py``'s): the code outside its evolve block is pinned by the
+seed's contract, and the statement gains the paragraph on the starting program
+(``_common.Initial.statement``). Nothing else changes.
+
 The shared proxy caps actual model requests, including retries; native
 ``iterations = budget`` remains an additional stopping limit, as for evograd.
 """
@@ -36,7 +41,7 @@ import _common  # noqa: E402
 AGENT = "openevolve"
 
 
-def write_config(task, args, path: Path) -> None:
+def write_config(task, args, path: Path, initial=None) -> None:
     import yaml
 
     from evograd.evolve.run import render_config
@@ -45,7 +50,9 @@ def write_config(task, args, path: Path) -> None:
         task.op(), iterations=args.budget, primary_model=args.model,
         secondary_model=args.model, api_base=args.api_base))
     if args.prompt == "statement":
-        config["prompt"]["system_message"] = task.statement
+        config["prompt"]["system_message"] = (
+            task.statement if initial is None
+            else initial.statement(task, where="The program you are evolving"))
     config["random_seed"] = args.seed
     if os.environ.get("ADBENCH_GPU_LOCK"):
         # This watchdog includes waiting in our evaluator. The isolated GPU
@@ -60,21 +67,28 @@ def main(argv: list[str] | None = None) -> int:
     p.add_argument("--prompt", choices=("statement", "evograd"), default="statement")
     args = p.parse_args(argv)
     task, ledger = _common.start(args, AGENT, {
-        "frontend": None, "seed": "skeleton", "prompt": args.prompt,
-        "iterations": args.budget,
+        "frontend": None, "seed": "initial_program" if args.initial_program else "skeleton",
+        "prompt": args.prompt, "iterations": args.budget,
     })
 
     from evograd.adbench_tools.artifact import package
     from evograd.evolve.run import run_evolve
+    from evograd.pipelines.unified.contract import CONTRACT_FILE
 
-    seed = ledger.root / "seed.py"
-    seed.write_text(package(task, (task.root / "skeleton.py").read_text(encoding="utf-8"),
-                            origin="skeleton"), encoding="utf-8")
+    initial = _common.initial_program(args, task, ledger)
+    if initial is None:
+        seed = ledger.root / "seed.py"
+        seed.write_text(package(task, (task.root / "skeleton.py").read_text(encoding="utf-8"),
+                                origin="skeleton"), encoding="utf-8")
+    else:
+        seed = initial.seed
     config = ledger.root / "openevolve_config.yaml"
-    write_config(task, args, config)
+    write_config(task, args, config, initial)
 
     evolve_dir = ledger.root / "evolve"
     best = evolve_dir / "evolved_best_program.py"
+    # run_evolve copies a seed's contract into the evolve directory and judges under it.
+    contract = evolve_dir / CONTRACT_FILE if initial is not None else None
     rc = 1
     try:
         rc = run_evolve(
@@ -83,6 +97,7 @@ def main(argv: list[str] | None = None) -> int:
             primary_model=args.model, secondary_model=args.model, api_base=args.api_base,
             performance_baseline=task.spec["performance_baseline"], save_programs=True,
             extra_env={"EVOGRAD_ALLOWED_PRIMITIVES": ",".join(task.allowed_primitives)},
+            pin_fixed_code=initial is not None,
         )
     except Exception:
         if not _common.budget_exhausted(args):
@@ -91,10 +106,10 @@ def main(argv: list[str] | None = None) -> int:
         _common.import_evaluations_from_archive(ledger, evolve_dir / "programs", "openevolve")
     if _common.budget_exhausted(args):
         return _common.finish(args, task, ledger, _common.best_evaluated(ledger,
-                              best if best.is_file() else None))
+                              best if best.is_file() else None), contract=contract)
     if rc != 0 or not best.is_file():
         return _common.finish(args, task, ledger, None, status="evolve_failed")
-    return _common.finish(args, task, ledger, best)
+    return _common.finish(args, task, ledger, best, contract=contract)
 
 
 if __name__ == "__main__":

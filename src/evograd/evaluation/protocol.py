@@ -68,6 +68,7 @@ from evograd.verification.integrations.gates import (
     deployment_for,
     open_run,
     verify_cases,
+    site_for_case,
     verify_combination,
 )
 
@@ -104,6 +105,10 @@ COMBINATION_RULE = ("every accepted Level-2 candidate whose single-site Tier 3 s
                     "eagerly launched step's speedup (T3)")
 #: Baselines included in the per-level aggregate; every T2 baseline uses autograd.
 ENGINE_BASELINES = ("eager", "torch_compile")
+#: The deployment manifest ``evaluate`` writes next to ``evaluation.json``.
+DEPLOYMENT = "evograd-deployment/1"
+#: A case's verdicts, in the order the gates run.
+GATES = ("gate1_payloads", "gate2_operator", "gate2_model", "gate3")
 
 
 class NotExecutable(Exception):
@@ -711,6 +716,8 @@ def evaluate(model, candidates: Mapping[str, str], corpus_path: str | Path, out:
         chosen = [cid for cid in level2 if _positive(result["cases"][cid], execution)]
         configure()
         combination = verify_combination(run, chosen, single=result["cases"])
+        for cid in chosen:
+            result["cases"][cid]["site"] = site_for_case(run.workload.site_registry, run.cases[cid])
         result["settings"]["timing"] = timing_mode()
         if len(chosen) == 1:
             # One candidate alone is its single site: its Tier 3 measurement stands.
@@ -748,7 +755,94 @@ def evaluate(model, candidates: Mapping[str, str], corpus_path: str | Path, out:
         pass
     result["summary"] = summarize([result])
     _write(run.out / "evaluation.json", result)
+    _write(run.out / "deployment.json", deployment(result))
     return result
+
+
+# ── deployment ───────────────────────────────────────────────────────────────
+
+
+def _why_native(case: Mapping[str, Any], execution: str) -> str:
+    """Why a Level-2 case's site keeps the model's own computation."""
+    if not case.get("submitted"):
+        return "no submission"
+    if case.get("violation"):
+        return "static rule violation"
+    if not case.get("accepted"):
+        failed = [gate for gate in GATES if case.get(gate) not in (None, "passed", "not_applicable")]
+        return f"rejected by {failed[0]}" if failed else "not accepted"
+    timed = _primary(case.get("tier3_single_site") or {}, execution)
+    if not timed.get("ok"):
+        return "no single-site training measurement"
+    low = (timed.get("ci95") or {}).get("low")
+    return (f"no supported training speedup (single-site {timed.get('speedup'):.3f}x, "
+            f"95% lower bound {low:.3f})") if _finite(low) and _finite(timed.get("speedup")) \
+        else "no supported training speedup"
+
+
+def deployment(result: Mapping[str, Any]) -> dict[str, Any]:
+    """What the evaluator returns for the model: the selected kernels and their bindings.
+
+    Read from an evaluation alone. ``kernels`` are the combination's members, each
+    with its program, the model site it is bound to, its verdicts and its
+    single-site training measurement; ``combination`` holds their joint verdicts
+    and training step; ``native`` says, for every other Level-2 benchmark case,
+    why its site keeps the model's own computation. ``status``:
+
+    * ``deployable``: the combination passed its gates;
+    * ``rejected``: it was selected and its gates refused it;
+    * ``empty``: no candidate was selected, every site stays native;
+    * ``not_applicable``: the model has no model-scope gates;
+    * ``not_evaluated``: the evaluation did not reach the combination.
+    """
+    tier3 = result.get("tier3") or {}
+    combination = tier3.get("combination")
+    manifest: dict[str, Any] = {
+        "schema": DEPLOYMENT, "protocol": result.get("protocol"), "model": result.get("model"),
+        "workload": result.get("workload"), "corpus": result.get("corpus"),
+        "environment": result.get("environment"),
+        "combination_rule": (result.get("settings") or {}).get("combination_rule"),
+        "status": "not_evaluated", "kernels": [], "combination": None, "native": {},
+    }
+    if combination is None:
+        return manifest
+    execution = primary_execution(tier3.get("baselines") or {})
+    cases = result.get("cases") or {}
+    members = list(combination.get("cases") or ())
+    for cid in members:
+        case = cases[cid]
+        timed = _primary(case.get("tier3_single_site") or {}, execution)
+        manifest["kernels"].append({
+            "case_id": cid, "task": case.get("task"), "site": case.get("site"),
+            "calls_per_step": case.get("frequency"), "program": case.get("program"),
+            "program_sha256": case.get("program_sha256"),
+            "gates": {gate: case.get(gate) for gate in GATES},
+            "tier2_speedup": ((case.get("tier2") or {}).get(REFERENCE) or {}).get("speedup"),
+            "tier3_single_site": {k: timed.get(k) for k in ("speedup", "ci95", "step_ms")}
+                                 | {"peak_memory_ratio":
+                                    (case.get("tier3_single_site") or {}).get("peak_memory_ratio")},
+        })
+    from evograd.benchmark.search_set import benchmark_row
+
+    manifest["native"] = {cid: _why_native(case, execution) for cid, case in sorted(cases.items())
+                          if case.get("level") == 2 and benchmark_row(case) and cid not in members}
+    own = combination.get("tier3") or {}
+    timed = _primary(own, execution)
+    manifest["combination"] = {
+        "accepted": bool(combination.get("accepted")),
+        "patch_set": combination.get("patch_set"),
+        **{gate: combination.get(gate) for gate in ("gate2_model", "gate3")},
+        "execution": execution, "step_ms": timed.get("step_ms"),
+        "speedup": timed.get("speedup"), "ci95": timed.get("ci95"),
+        "peak_memory_ratio": own.get("peak_memory_ratio"),
+        "speedup_vs_torch_compile": combination.get(
+            "cuda_graph_speedup_vs_torch_compile" if execution == "cuda_graph"
+            else "speedup_vs_torch_compile"),
+    }
+    manifest["status"] = ("empty" if combination.get("empty") else
+                          "not_applicable" if combination.get("not_applicable") else
+                          "deployable" if combination.get("accepted") else "rejected")
+    return manifest
 
 
 # ── summary ──────────────────────────────────────────────────────────────────
