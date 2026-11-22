@@ -588,10 +588,22 @@ def _scalar_inactive(op: OpDecl) -> list[Inactive]:
     return list(op.scalar_inactive_args())
 
 
+def _dtype_guard(op: OpDecl, dtype: str) -> tuple[str, str]:
+    """The tensor argument the seed checks, and the dtype it must have: the first
+    argument whose dtype the declaration leaves to the case. One declared with its
+    own dtype (MegaFold's float32 LayerNorm input in a bfloat16 case) says nothing
+    about the case dtype the kernels were compiled for."""
+    tensors = [a for a in op.args if getattr(a, "shape", None) is not None]
+    for arg in tensors:
+        if arg.dtype is None or "|" in arg.dtype:
+            return arg.name, dtype
+    return tensors[0].name, tensors[0].dtype
+
+
 def _render_wrapper(op: OpDecl, dtype: str, captured: CapturedPair) -> str:
     tensor_names = _tensor_args(op)
     scalars = _scalar_inactive(op)
-    guard_on = tensor_names[0]
+    guard_on, guard_dtype = _dtype_guard(op, dtype)
 
     scalar_sig = "".join(
         f", {c.name}" + (f"={format_default(c.default)}" if c.default is not None else "")
@@ -621,7 +633,7 @@ def _render_wrapper(op: OpDecl, dtype: str, captured: CapturedPair) -> str:
 
     return f'''
 
-_SEED_DTYPE = torch.{dtype}
+_SEED_DTYPE = torch.{guard_dtype}
 
 # How to build the backward's argument list: ("s", i) takes saved[i], ("t", i)
 # takes tangent i. AOTAutograd orders the backward's placeholders with symbolic

@@ -218,6 +218,16 @@ class TestSeedAssembly(unittest.TestCase):
         self.assertIn("_SEED_DTYPE = torch.bfloat16", seed)
         self.assertIn("_check_dtype(x)", seed)
 
+    def test_the_guard_checks_an_argument_of_the_case_dtype(self):
+        # MegaFold's mixed precision: x is declared float32 in a bfloat16 case (its
+        # LayerNorm runs in float32), so x says nothing about the case dtype.
+        x, *rest = self.op.args
+        op = replace(self.op, args=(replace(x, dtype="float32"), *rest))
+        seed = generate_inductor_seed(op, "bfloat16", capture_for(op))
+        self.assertIn("_SEED_DTYPE = torch.bfloat16", seed)
+        self.assertIn("_check_dtype(weight)", seed)
+        self.assertNotIn("_check_dtype(x)", seed)
+
     def test_backward_arg_spec_is_carried_into_the_seed(self):
         # Symbolic sizes come first in the backward but last out of the
         # forward, so the permutation has to reach the generated file.
