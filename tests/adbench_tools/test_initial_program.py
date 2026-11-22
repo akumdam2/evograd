@@ -92,9 +92,27 @@ def test_a_view_without_the_fixed_tail_turns_back_into_the_artifact():
     assert restore_tail(view, SEED, tail) == SEED
     edited = replace_block(view, BODY)
     assert restore_tail(edited, SEED, tail) == replace_block(SEED, BODY)
-    # Code after the block is not the view's to change: it would be dropped, so it is refused.
-    with pytest.raises(PackagingError, match="fixed"):
-        restore_tail(edited + "def helper():\n    pass\n", SEED, tail)
+
+    # Agents rewrite the whole file. Whatever is not the seed's fixed code goes into the
+    # block, in order, and the seed's code around the block is kept.
+    helper = "def helper():\n    return 0\n"
+    hoisted = tail + edited.replace(tail, "") + helper
+    folded = restore_tail(hoisted, SEED, tail)
+    assert folded == replace_block(SEED, BODY + "\n" + helper)
+    assert folded.split("# EVOLVE-BLOCK-END")[1] == SEED.split("# EVOLVE-BLOCK-END")[1]
+    # Without markers the whole module is the block, less the seed's fixed statements.
+    module = "import torch\n" + tail + helper + BODY
+    # A narrower import of names the fixed code already imports is the fixed code's too.
+    narrowed = SEED.replace("import torch\n", "import torch\nfrom torch import nn, cuda as tc\n", 1)
+    assert restore_tail("from torch import cuda as tc\n" + module, narrowed, tail) == \
+        replace_block(narrowed, helper + BODY)
+    assert "import nn as tc" in block_body(restore_tail("from torch import nn as tc\n" + module,
+                                                        narrowed, tail))
+    assert block_body(restore_tail(module, SEED, tail)) == helper + BODY
+    for broken, why in ((tail, "no code"), ("from __future__ import annotations\n" + BODY, "__future__"),
+                        ("def pair(:\n", "SyntaxError"), (view + "# EVOLVE-BLOCK-END\n", "EVOLVE-BLOCK")):
+        with pytest.raises(PackagingError, match=why):
+            restore_tail(broken, SEED, tail)
 
 
 def test_a_contract_applies_only_to_the_artifact_lineage_it_pins(tmp_path):

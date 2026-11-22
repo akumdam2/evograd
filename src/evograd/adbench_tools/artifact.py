@@ -97,14 +97,68 @@ def strip_tail(artifact: str, tail: str) -> str:
 
 
 def restore_tail(view: str, artifact: str, tail: str) -> str:
-    """The artifact a ``strip_tail`` view stands for: ``view`` through its evolve block, then
-    ``artifact``'s code after its block. ``view`` must end with exactly ``tail``."""
-    block_body(view)
+    """The artifact a ``strip_tail`` view stands for, after an agent rewrote the view.
+
+    Agents return whole files: they hoist the import that ends the view, add code
+    after the block, or drop the markers. So every top-level statement of the view
+    that is not one of ``artifact``'s statements before its block, or one of
+    ``tail``'s, goes into ``artifact``'s evolve block in order, where the static
+    rules see it; ``artifact``'s own code before and after its block is kept. An
+    import that only rebinds names those statements import, to the same objects,
+    is theirs too. Without markers, the whole view is the block.
+    """
     block_body(artifact)
-    head, rest = view.split(END, 1)
-    if rest.strip() != tail.strip():
-        raise PackagingError(f"the code after {END} is fixed and must be exactly:\n{tail}")
-    return f"{head}{END}{artifact.split(END, 1)[1]}"
+    if START not in view and END not in view:
+        before, inside, after = "", view, ""
+    else:
+        block_body(view)
+        before, rest = view.split(START, 1)
+        inside, after = rest.split(END, 1)
+    fixed = set()
+    for node in _statements(artifact.split(START, 1)[0] + "\n" + tail):
+        fixed.add(ast.dump(node))
+        fixed.update(_bindings(node))
+    parts = [_without(before, fixed), _without(inside, fixed), _without(after, fixed)]
+    # Comments the fixed code left behind outside the block are not the agent's code.
+    parts[0], parts[2] = (part if _statements(part) else "" for part in (parts[0], parts[2]))
+    if not any(_statements(part) for part in parts):
+        raise PackagingError("kernel.py has no code of its own; the evolve block would be empty")
+    block = (parts[1] if not (parts[0] or parts[2])
+             else "\n\n".join(part.strip("\n") for part in parts if part.strip()))
+    block = ("" if block.startswith("\n") else "\n") + block + ("" if block.endswith("\n") else "\n")
+    return f"{artifact.split(START, 1)[0]}{START}{block}{END}{artifact.split(END, 1)[1]}"
+
+
+def _statements(source: str) -> list[ast.stmt]:
+    try:
+        return ast.parse(source).body
+    except SyntaxError as exc:
+        raise PackagingError(f"SyntaxError at line {exc.lineno}: {exc.msg}") from exc
+
+
+def _bindings(node: ast.stmt) -> list[str]:
+    """What each name an import binds stands for (``from m import a as b`` -> ``m.a as b``)."""
+    if isinstance(node, ast.Import):
+        return [f"{a.name} as {a.asname or a.name.split('.')[0]}" for a in node.names]
+    if isinstance(node, ast.ImportFrom) and not node.level and node.module != "__future__":
+        return [f"{node.module}.{a.name} as {a.asname or a.name}" for a in node.names]
+    return []
+
+
+def _without(source: str, fixed: set[str]) -> str:
+    """``source`` without its top-level statements in ``fixed``: their ``ast.dump``, or for an
+    import, every name it binds (:func:`_bindings`)."""
+    lines = source.splitlines(keepends=True)
+    drop: set[int] = set()
+    for node in _statements(source):
+        bound = _bindings(node)
+        if ast.dump(node) in fixed or (bound and set(bound) <= fixed):
+            first = min([node.lineno, *(d.lineno for d in getattr(node, "decorator_list", ()))])
+            drop.update(range(first - 1, node.end_lineno))
+        elif isinstance(node, ast.ImportFrom) and node.module == "__future__":
+            raise PackagingError(f"`{ast.unparse(node)}` cannot move into the evolve block; "
+                                 "remove it")
+    return "".join(line for i, line in enumerate(lines) if i not in drop)
 
 
 def _defined_names(tree: ast.Module) -> dict[str, int]:

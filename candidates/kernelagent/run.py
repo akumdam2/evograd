@@ -170,11 +170,11 @@ def get_init_inputs():
 
 #: The first lines of a seeded kernel's evolve block (comments do not change the contract).
 BLOCK_NOTE = """\
-# Only the code between EVOLVE-BLOCK-START and EVOLVE-BLOCK-END may change. The code before
-# the block (imports, compiler runtime names) and after it (the granted primitives' import)
-# is fixed: the test rejects a kernel.py that changes it, and appends the fixed autograd
-# deployment layer itself. Keep both markers and kernel_function, which must stay the
-# forward+backward step of the pair.
+# Only the code between EVOLVE-BLOCK-START and EVOLVE-BLOCK-END is yours. The code before
+# the block (imports, compiler runtime names) and the granted primitives' import after it
+# are fixed: the test keeps the seed's version of both, moves any other code outside the
+# block into it, and appends the fixed autograd deployment layer. Keep kernel_function,
+# which must stay the forward+backward step of the pair.
 """
 
 
