@@ -522,6 +522,51 @@ class TestLaunchCodeLegalization(unittest.TestCase):
             ],
         )
 
+    def test_float32_efficient_attention_runs_through_vendor_sdpa(self):
+        from evograd.pipelines.d_inductor.seed_codegen import _conform_parameters
+
+        tag = "'torch.ops.aten._scaled_dot_product_efficient_attention.default'"
+        forward = [
+            "        buf1 = torch.ops.aten._scaled_dot_product_efficient_attention.default("
+            "reinterpret_tensor(buf0, (2, 6, 4, 8), (96, 8, 24, 1), 0), "
+            "reinterpret_tensor(buf0, (2, 6, 4, 8), (96, 8, 24, 1), 48), "
+            "reinterpret_tensor(buf0, (2, 6, 4, 8), (96, 8, 24, 1), 96), None, True)",
+            "        buf2 = buf1[0]",
+            f"        assert_size_stride(buf2, (2, 6, 4, 8), (192, 8, 48, 1), {tag})",
+            "        buf3 = buf1[1]",
+            f"        assert_size_stride(buf3, (2, 6, 4), (24, 4, 1), {tag})",
+            "        buf4 = buf1[2]",
+            f"        assert_size_stride(buf4, (), (), {tag})",
+        ]
+        self.assertEqual(_legalize_launch_code(forward, ("vendor_sdpa",), "forward"), [
+            "        buf1 = vendor_sdpa_forward(reinterpret_tensor(buf0, (2, 6, 4, 8), (96, 8, 24, 1), 0), "
+            "reinterpret_tensor(buf0, (2, 6, 4, 8), (96, 8, 24, 1), 48), "
+            "reinterpret_tensor(buf0, (2, 6, 4, 8), (96, 8, 24, 1), 96), is_causal=False, scale=None)",
+            "        buf2 = buf1[0]",
+            f"        assert_size_stride(buf2, (2, 6, 4, 8), (192, 8, 48, 1), {tag})",
+            "        buf3 = buf1[1]",
+            "        buf4 = None  # backend rng/sequence state; unused without dropout",
+        ])
+        # The backward's attn_bias sits between v and out. The saved logsumexp and rng
+        # state are the backend's: neither their asserts nor a copy into the captured
+        # layout survive (the rng state is None), while dout is still conformed.
+        backward = [
+            "        assert_size_stride(getitem_4, (2, 6, 4), (24, 4, 1))",
+            "        assert_size_stride(getitem_5, (), ())",
+            "        assert_size_stride(dout, (2, 6, 4, 8), (192, 8, 48, 1))",
+            "        buf5 = torch.ops.aten._scaled_dot_product_efficient_attention_backward.default("
+            "dout, q, k, v, None, out, getitem_4, getitem_5, getitem_6, 0.0, [True, True, True, False])",
+        ]
+        conformed = _conform_parameters(backward, ["getitem_4", "getitem_5", "dout"])
+        self.assertEqual(_legalize_launch_code(conformed, ("vendor_sdpa",), "backward"), [
+            "        dout = _conform_layout(dout, (2, 6, 4, 8), (192, 8, 48, 1))",
+            "        assert_size_stride(dout, (2, 6, 4, 8), (192, 8, 48, 1))",
+            "        buf5 = vendor_sdpa_backward(dout, q, k, v, out, getitem_4, is_causal=False, scale=None)",
+        ])
+        with self.assertRaisesRegex(RuntimeError, "bias"):
+            _legalize_launch_code([backward[-1].replace("v, None, out", "v, bias, out")],
+                                  ("vendor_sdpa",), "backward")
+
     def test_attention_needs_its_grant_and_no_dropout(self):
         call = ("        buf0 = torch.ops.aten._scaled_dot_product_flash_attention.default("
                 "q, k, v, 0.1, True, scale=0.125)")
@@ -533,7 +578,7 @@ class TestLaunchCodeLegalization(unittest.TestCase):
     def test_any_other_library_call_is_an_error(self):
         for line in (
             "        extern_kernels.baddbmm(c, a, b, out=buf0)",
-            "        buf0 = torch.ops.aten._scaled_dot_product_efficient_attention.default(q, k, v, None, True)",
+            "        buf0 = torch.ops.aten._scaled_dot_product_fused_attention_overrideable.default(q, k, v)",
             "        buf0 = aten.mm.default(a, b)",
         ):
             with self.subTest(line=line), self.assertRaisesRegex(RuntimeError, "no granted primitive"):

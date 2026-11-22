@@ -353,14 +353,21 @@ def _named_parameters(body: list[str], side: str) -> tuple[list[str], list[str]]
 #: operands: a plain, a biased (``addmm(bias, a, b)``) and a batched GEMM.
 _EXTERN_GEMM = {"mm": "vendor_gemm", "addmm": "vendor_addmm", "bmm": "vendor_bmm"}
 _EXTERN_MM = re.compile(rf"^(\s*)extern_kernels\.({'|'.join(_EXTERN_GEMM)})\((.*), out=(\w+)\)$")
-#: Inductor's fused-attention externs: the granted primitive that runs the same
-#: kernel, how many leading tensors it takes, and where dropout_p, is_causal and
-#: attn_bias sit among the captured call's positional arguments.
+#: Inductor's fused-attention externs (cuDNN and flash, and the efficient kernel
+#: float32 runs): the granted primitive that runs the same kernel, the positions of
+#: the tensors it takes, and where dropout_p, is_causal and attn_bias sit among the
+#: captured call's positional arguments. A backward's last tensor is the logsumexp;
+#: from there on its arguments are backend state handed back from the forward.
 _ATTENTION = {
-    "_scaled_dot_product_cudnn_attention": ("vendor_sdpa_forward", 3, 5, 6, 3),
-    "_scaled_dot_product_flash_attention": ("vendor_sdpa_forward", 3, 3, 4, None),
-    "_scaled_dot_product_cudnn_attention_backward": ("vendor_sdpa_backward", 6, 13, 14, 8),
-    "_scaled_dot_product_flash_attention_backward": ("vendor_sdpa_backward", 6, 10, 11, None),
+    "_scaled_dot_product_cudnn_attention": ("vendor_sdpa_forward", (0, 1, 2), 5, 6, 3),
+    "_scaled_dot_product_efficient_attention": ("vendor_sdpa_forward", (0, 1, 2), 5, 6, 3),
+    "_scaled_dot_product_flash_attention": ("vendor_sdpa_forward", (0, 1, 2), 3, 4, None),
+    "_scaled_dot_product_cudnn_attention_backward":
+        ("vendor_sdpa_backward", (0, 1, 2, 3, 4, 5), 13, 14, 8),
+    "_scaled_dot_product_efficient_attention_backward":
+        ("vendor_sdpa_backward", (0, 1, 2, 3, 5, 6), 9, 11, 4),
+    "_scaled_dot_product_flash_attention_backward":
+        ("vendor_sdpa_backward", (0, 1, 2, 3, 4, 5), 10, 11, None),
 }
 _ATTENTION_CALL = re.compile(
     rf"^(\s*)(\w+) = torch\.ops\.aten\.({'|'.join(_ATTENTION)})\.default\((.*)\)$"
@@ -371,6 +378,8 @@ _EXTERN_CONV = re.compile(r"^(\s*)(\w+) = extern_kernels\.convolution\((.*)\)$")
 _CONV_BACKWARD = re.compile(
     r"^(\s*)(\w+) = torch\.ops\.aten\.convolution_backward\.default\((.*)\)$")
 _ASSERT_ON = re.compile(r"^\s*assert_(?:size_stride|alignment)\((\w+),")
+#: The copy into the captured layout that ``_conform_parameters`` puts before an assert.
+_CONFORM_ON = re.compile(r"^\s*(\w+) = _conform_layout\(\1,")
 #: A library entry point left in launch code once the granted calls are routed.
 _LIBRARY_CALL = re.compile(r"\b(?:extern_kernels|aten|inductor_ops|torch\.ops)\.")
 
@@ -476,8 +485,9 @@ def _legalize_launch_code(body: list[str], allowed: tuple[str, ...], side: str) 
     ``vendor_sdpa_forward``/``vendor_sdpa_backward`` with the save-set kept:
     the primitive returns ``(out, logsumexp)`` and runs flash under
     deterministic algorithms, whose logsumexp layout is not cuDNN's, so the
-    asserts on that backend state are dropped and the rng state (no dropout)
-    is ``None``. Any other library call is an error.
+    asserts on that backend state, and the copies into its captured layout, are
+    dropped, and the rng state (no dropout) is ``None``. Any other library call
+    is an error.
     """
     out: list[str] = []
     state: set[str] = set()
@@ -527,11 +537,11 @@ def _legalize_launch_code(body: list[str], allowed: tuple[str, ...], side: str) 
                 raise RuntimeError(f"{side}: aten.{kernel} with dropout or a bias has no granted primitive")
             causal = args[causal_at] if len(args) > causal_at else "False"
             out.append(f"{indent}{name} = {primitive}("
-                       f"{', '.join(args[:tensors])}, is_causal={causal}, scale={scale})")
+                       f"{', '.join(args[i] for i in tensors)}, is_causal={causal}, scale={scale})")
             if primitive == "vendor_sdpa_forward":
                 result = name
             else:  # logsumexp and the rng state, handed back from the forward
-                state.update(args[5:])
+                state.update(args[tensors[-1]:])
             continue
         if result and (item := re.match(rf"^(\s*)(\w+) = {result}\[(\d+)\]$", line)):
             indent, name, index = item.groups()
@@ -542,7 +552,8 @@ def _legalize_launch_code(body: list[str], allowed: tuple[str, ...], side: str) 
         if _LIBRARY_CALL.search(re.sub(r"'[^']*'|#.*", "", line)):
             raise RuntimeError(f"{side}: no granted primitive runs {line.strip()!r}")
         out.append(line)
-    return [ln for ln in out if not ((m := _ASSERT_ON.match(ln)) and m.group(1) in state)]
+    return [ln for ln in out
+            if not ((m := _ASSERT_ON.match(ln) or _CONFORM_ON.match(ln)) and m.group(1) in state)]
 
 
 def _dedent(lines: list[str], amount: int) -> list[str]:
