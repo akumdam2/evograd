@@ -769,8 +769,13 @@ def _why_native(case: Mapping[str, Any], execution: str) -> str:
     if case.get("violation"):
         return "static rule violation"
     if not case.get("accepted"):
-        failed = [gate for gate in GATES if case.get(gate) not in (None, "passed", "not_applicable")]
-        return f"rejected by {failed[0]}" if failed else "not accepted"
+        # A gate that failed refused the candidate; one left incomplete (missing
+        # evidence: an error, no reference) has not judged it.
+        for verdict in ("failed", "incomplete"):
+            gates = [gate for gate in GATES if case.get(gate) == verdict]
+            if gates:
+                return f"rejected by {gates[0]}" if verdict == "failed" else f"{gates[0]} incomplete"
+        return "not accepted"
     timed = _primary(case.get("tier3_single_site") or {}, execution)
     if not timed.get("ok"):
         return "no single-site training measurement"

@@ -60,6 +60,16 @@ def test_the_manifest_lists_the_combination_and_why_the_other_sites_stay_native(
     assert manifest["native"]["loss/a"] == "no submission"
 
 
+def test_an_incomplete_gate_is_not_reported_as_a_rejection():
+    cases = {"mlp/a": _case(accepted=False, gate2_model="incomplete", gate3="skipped"),
+             "attn/a": _case(accepted=False, gate2_model="incomplete", gate3="failed")}
+    manifest = deployment(_evaluation(cases, {"cases": [], "accepted": False,
+                                              "empty": "no Level-2 candidate was selected"}))
+    assert manifest["native"]["mlp/a"] == "gate2_model incomplete"
+    # A failure outranks incompleteness.
+    assert manifest["native"]["attn/a"] == "rejected by gate3"
+
+
 def test_the_manifests_status_follows_the_combination():
     cases = {"mlp/a": _case(single=_row(1.2, 1.15))}
     selected = {"cases": ["mlp/a"], "tier3": {**_row(0.9, 0.89), "cuda_graph": _row(1.2, 1.15)}}
