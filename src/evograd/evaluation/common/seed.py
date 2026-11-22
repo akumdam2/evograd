@@ -27,7 +27,8 @@ import torch
 
 from evograd.evaluation.tier2.runner import candidate_module
 from evograd.opdecl.activity import bind_shape
-from evograd.opdecl.inputs import arg_dtype_name, as_output_tuple, resolve_dtype, upstream_grad_values
+from evograd.opdecl.inputs import (arg_dtype_name, as_output_tuple, clone_keeping_layout,
+                                   resolve_dtype, upstream_grad_values)
 
 
 def _require_tensor(name, actual, shape, dtype):
@@ -64,7 +65,9 @@ def _check_gradients(op, grads, values):
 
 
 def _deployment_smoke(op, module, values, workload):
-    activations = [a.detach().clone().requires_grad_(True) for a in module.activations(values)]
+    # The payload's own memory layout, as the model would hand it over.
+    activations = [clone_keeping_layout(a).requires_grad_(True)
+                   for a in module.activations(values)]
     module.zero_grad(set_to_none=True)
     output = module(*activations)
     _check_outputs(op, output, workload)

@@ -559,6 +559,32 @@ class TestCaptureInputs(unittest.TestCase):
         self.assertEqual(dense.stride(), (8, 1))
         self.assertFalse(dense.requires_grad)
 
+    def test_seed_acceptance_deploys_on_the_payloads_own_layout(self):
+        import torch
+
+        from evograd.evaluation.common import seed as acceptance
+
+        half = torch.arange(32, dtype=torch.float32).reshape(4, 8).chunk(2, dim=-1)[0]
+        seen = []
+
+        class Module:
+            _activation_names, _parameter_names = ("x",), ()
+
+            def activations(self, values):
+                return [values["x"]]
+
+            def zero_grad(self, set_to_none=True):
+                pass
+
+            def __call__(self, x):
+                seen.append(x.stride())
+                return x * 2
+
+        op = get_task("gelu")  # x: [rows, hidden] -> out
+        workload = Workload(dims={"rows": 4, "hidden": 4}, dtype="float32")
+        acceptance._deployment_smoke(op, Module(), {"x": half, "dout": torch.ones(4, 4)}, workload)
+        self.assertEqual(seen, [(8, 1)])
+
 
 class TestSplitTopLevel(unittest.TestCase):
     def test_ignores_commas_inside_nesting_and_quotes(self):

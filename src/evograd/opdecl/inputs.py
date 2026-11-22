@@ -67,6 +67,18 @@ def with_strides(tensor: torch.Tensor, stride) -> torch.Tensor:
     return out
 
 
+def clone_keeping_layout(tensor: torch.Tensor) -> torch.Tensor:
+    """A detached copy with its own storage and exactly ``tensor``'s strides.
+
+    ``clone`` keeps a dense layout only: a view with gaps (one half of a
+    ``chunk``, a slice of a wider tensor) comes back contiguous. Code that
+    asserts or indexes by its inputs' strides -- Inductor's generated kernels --
+    must be handed the layout the model holds, not a packed stand-in.
+    """
+    out = tensor.detach().clone()
+    return out if out.stride() == tensor.stride() else with_strides(out, tensor.stride())
+
+
 def apply_recorded_strides(op: OpDecl, workload: Workload, values: dict) -> dict:
     """Re-lay out every argument the workload's provenance gives strides for."""
     provenance = getattr(workload, "provenance", None)

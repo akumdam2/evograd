@@ -220,19 +220,12 @@ def _describe_saved(nodes: list[Any]) -> tuple[SavedTensor, ...]:
 
 
 def _example_tensor(value, active: bool):
-    """A fresh leaf with ``value``'s data and memory layout.
+    """A fresh leaf with ``value``'s data and memory layout: the capture must see
+    the layout the workload declares, because Inductor's generated code asserts
+    its inputs' strides and indexes by them (``clone_keeping_layout``)."""
+    from evograd.opdecl.inputs import clone_keeping_layout
 
-    ``clone`` keeps a dense layout only: a view with gaps (one half of a
-    ``chunk``, a slice of a wider tensor) comes back contiguous. The capture must
-    see the layout the workload declares, because Inductor's generated code
-    asserts its inputs' strides and indexes by them; a seed captured on a
-    contiguous stand-in fails on the model's real calls.
-    """
-    from evograd.opdecl.inputs import with_strides
-
-    tensor = value.detach().clone()
-    if tensor.stride() != value.stride():
-        tensor = with_strides(tensor, value.stride()).detach()
+    tensor = clone_keeping_layout(value)
     if active:
         tensor.requires_grad_(True)
     return tensor
