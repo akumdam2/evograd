@@ -247,6 +247,19 @@ sys.exit(0)
 '''
 
 
+def importable(task, ledger, root: Path) -> None:
+    """Make evograd, the task pack (``adbench_primitives``) and KernelAgent importable
+    in KernelAgent's subprocesses. The test and the benchmark read ``PYTHONPATH``; the
+    NCU profiler hands its subprocess the worker's ``sys.path`` instead, which a
+    spawned worker inherits from this process, so the pack goes there too (last, so
+    it shadows nothing)."""
+    os.environ["PYTHONPATH"] = os.pathsep.join(
+        [str(_common.REPO / "src"), str(task.root), str(ledger.root), str(root),
+         os.environ.get("PYTHONPATH", "")]).rstrip(os.pathsep)
+    if str(task.root) not in sys.path:
+        sys.path.append(str(task.root))
+
+
 def register_model(model: str, api_base: str) -> None:
     """Route ``model`` to KernelAgent's OpenAI provider at ``api_base``."""
     from utils.providers import models
@@ -281,9 +294,7 @@ def main(argv: list[str] | None = None) -> int:
 
     root = args.kernelagent_root.resolve()
     sys.path.insert(0, str(root))
-    os.environ["PYTHONPATH"] = os.pathsep.join(
-        [str(_common.REPO / "src"), str(task.root), str(ledger.root), str(root),
-         os.environ.get("PYTHONPATH", "")]).rstrip(os.pathsep)
+    importable(task, ledger, root)
     register_model(args.model, args.api_base)
 
     initial = _common.initial_program(args, task, ledger)

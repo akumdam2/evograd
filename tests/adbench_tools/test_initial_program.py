@@ -6,6 +6,7 @@ from __future__ import annotations
 import argparse
 import importlib.util
 import json
+import os
 import sys
 from pathlib import Path
 from types import SimpleNamespace
@@ -187,6 +188,19 @@ def test_kernelagent_edits_a_seeded_kernel_without_the_fixed_tail(small_task, se
     view = strip_tail(seeded, tail)
     assert "DEPLOYMENT_ENTRY" not in view
     assert restore_tail(view, initial.text, tail) == seeded
+
+
+def test_kernelagents_profiler_can_import_the_granted_primitives(tmp_path, monkeypatch):
+    kernelagent = _candidates("kernelagent/run")
+    task, ledger = SimpleNamespace(root=tmp_path / "pack"), SimpleNamespace(root=tmp_path / "run")
+    monkeypatch.setattr(sys, "path", list(sys.path))
+    monkeypatch.setenv("PYTHONPATH", "")
+    kernelagent.importable(task, ledger, tmp_path / "KernelAgent")
+    assert str(task.root) in os.environ["PYTHONPATH"].split(os.pathsep)
+    # NCU's subprocess gets the worker's sys.path, inherited from the driver.
+    assert sys.path[-1] == str(task.root)
+    kernelagent.importable(task, ledger, tmp_path / "KernelAgent")
+    assert sys.path.count(str(task.root)) == 1
 
 
 # ── bench.py ─────────────────────────────────────────────────────────────────
