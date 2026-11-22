@@ -12,7 +12,13 @@ from types import SimpleNamespace
 
 import pytest
 
-from evograd.adbench_tools.artifact import PackagingError, block_body, replace_block
+from evograd.adbench_tools.artifact import (
+    PackagingError,
+    block_body,
+    replace_block,
+    restore_tail,
+    strip_tail,
+)
 from evograd.adbench_tools.evaluate import pinned
 from evograd.adbench_tools.ledger import EVALUATIONS_FILE, RunLedger, read_lines
 from evograd.pipelines.unified.contract import CONTRACT_FILE, build_contract
@@ -75,6 +81,19 @@ def test_an_artifacts_block_is_read_and_replaced_with_the_code_around_it_kept():
     for malformed in ("x = 1\n", SEED + "# EVOLVE-BLOCK-END\n"):
         with pytest.raises(PackagingError, match="EVOLVE-BLOCK"):
             block_body(malformed)
+
+
+def test_a_view_without_the_fixed_tail_turns_back_into_the_artifact():
+    tail = "from adbench_primitives import vendor_gemm\n"
+    view = strip_tail(SEED, tail)
+    assert view.split("# EVOLVE-BLOCK-END")[0] == SEED.split("# EVOLVE-BLOCK-END")[0]
+    assert "DEPLOYMENT_ENTRY" not in view and view.endswith(tail)
+    assert restore_tail(view, SEED, tail) == SEED
+    edited = replace_block(view, BODY)
+    assert restore_tail(edited, SEED, tail) == replace_block(SEED, BODY)
+    # Code after the block is not the view's to change: it would be dropped, so it is refused.
+    with pytest.raises(PackagingError, match="fixed"):
+        restore_tail(edited + "def helper():\n    pass\n", SEED, tail)
 
 
 def test_a_contract_applies_only_to_the_artifact_lineage_it_pins(tmp_path):
@@ -148,14 +167,26 @@ def test_a_coding_agents_edited_block_is_its_deliverable(small_task, seed, tmp_p
     assert best == ledger.root / "workspace" / "candidate.py" and extra["deliverable"] == "final"
 
 
-def test_kernelagents_test_judges_a_seeded_kernel_under_the_seeds_contract(small_task, tmp_path):
+def test_kernelagent_edits_a_seeded_kernel_without_the_fixed_tail(small_task, seed, tmp_path):
     kernelagent = _candidates("kernelagent/run")
-    contract = tmp_path / CONTRACT_FILE
-    assert f"'--contract', {str(contract)!r}" in kernelagent.render_test(small_task, tmp_path, contract)
-    assert "CONTRACT = []" in kernelagent.render_test(small_task, tmp_path)
+    common = _candidates("_common")
+    ledger = RunLedger(tmp_path / "run", agent="kernelagent", task=small_task, config={})
+    initial = common.initial_program(argparse.Namespace(initial_program=seed), small_task, ledger)
+    test = kernelagent.render_test(small_task, tmp_path, initial)
+    compile(test, "test", "exec")
+    assert f"'--contract', {str(initial.contract)!r}" in test and "'kernel_artifact.py'" in test
+    assert str(initial.seed) in test and "restore_tail" in test
+    unseeded = kernelagent.render_test(small_task, tmp_path)
+    assert "CONTRACT = []" in unseeded and "'kernel.py'" in unseeded and "restore_tail" not in unseeded
     # The note at the top of a seeded kernel's block is comments only: the contract ignores it.
-    seeded = replace_block(SEED, f"{kernelagent.BLOCK_NOTE}\n{block_body(SEED)}")
+    seeded = initial.artifact(f"{kernelagent.BLOCK_NOTE}\n{initial.body()}")
     assert build_contract(seeded) == build_contract(SEED)
+    # KernelAgent's bans scan the whole file; the seed's tail (here the deployment entry) is not
+    # in the kernel it edits, and comes back unchanged.
+    tail = kernelagent.primitive_import(small_task)
+    view = strip_tail(seeded, tail)
+    assert "DEPLOYMENT_ENTRY" not in view
+    assert restore_tail(view, initial.text, tail) == seeded
 
 
 # ── bench.py ─────────────────────────────────────────────────────────────────

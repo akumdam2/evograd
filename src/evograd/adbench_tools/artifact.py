@@ -90,6 +90,23 @@ def replace_block(artifact: str, body: str) -> str:
     return f"{head}{START}\n{body.strip(chr(10))}\n{END}{rest.split(END, 1)[1]}"
 
 
+def strip_tail(artifact: str, tail: str) -> str:
+    """``artifact`` through its evolve block, with ``tail`` in place of the fixed code after it."""
+    block_body(artifact)
+    return f"{artifact.split(END, 1)[0]}{END}\n{tail}"
+
+
+def restore_tail(view: str, artifact: str, tail: str) -> str:
+    """The artifact a ``strip_tail`` view stands for: ``view`` through its evolve block, then
+    ``artifact``'s code after its block. ``view`` must end with exactly ``tail``."""
+    block_body(view)
+    block_body(artifact)
+    head, rest = view.split(END, 1)
+    if rest.strip() != tail.strip():
+        raise PackagingError(f"the code after {END} is fixed and must be exactly:\n{tail}")
+    return f"{head}{END}{artifact.split(END, 1)[1]}"
+
+
 def _defined_names(tree: ast.Module) -> dict[str, int]:
     """Every name the module binds at any depth, with its first line."""
     found: dict[str, int] = {}

@@ -32,10 +32,16 @@ evograd's and stay on: they are part of the agent.
 
 With ``--initial-program SEED`` the seed takes the place of generation's result:
 stage 1 is skipped, ``initial_kernel`` is the seed artifact with ``kernel_function``
-appended inside its evolve block, the test judges ``kernel.py`` under the seed's
-contract (only the block may change; a comment at the top of the block says so,
-since the optimization stage sees no problem statement), and the whole budget
-goes to optimization: ``max(1, budget // 4)`` rounds.
+appended inside its evolve block, the test judges it under the seed's contract
+(only the block may change; a comment at the top of the block says so, since the
+optimization stage sees no problem statement), and the whole budget goes to
+optimization: ``max(1, budget // 4)`` rounds. KernelAgent's bans scan the whole
+``kernel.py``, and the seed's fixed code after the block is not the agent's
+(``torch.mm`` in a granted primitive, ``torch.nn.Module`` in the deployment
+layer), so ``kernel.py`` ends at the block and imports the granted primitives
+from ``adbench_primitives``, as without a seed; the test, and the driver for the
+deliverable, put the seed's code after the block back (``restore_tail``) before
+the evaluator judges it.
 
 The shared proxy caps actual model requests, including concurrent workers and
 retries. Native stopping controls split the budget between stages:
@@ -82,10 +88,16 @@ def kernel_function_source(task) -> str:
 '''
 
 
+def primitive_import(task) -> str:
+    """The import line that makes the task's granted primitives callable from ``kernel.py``."""
+    granted = task.allowed_primitives
+    return f"from adbench_primitives import {', '.join(granted)}\n" if granted else ""
+
+
 def problem_description(task) -> str:
     granted = task.allowed_primitives
-    primitives = (f"\n- Import granted primitives as `from adbench_primitives import "
-                  f"{', '.join(granted)}`.") if granted else ""
+    primitives = (f"\n- Import granted primitives as `{primitive_import(task).strip()}`."
+                  if granted else "")
     return f"""{task.statement}
 
 ## KernelAgent harness requirements
@@ -159,14 +171,31 @@ def get_init_inputs():
 #: The first lines of a seeded kernel's evolve block (comments do not change the contract).
 BLOCK_NOTE = """\
 # Only the code between EVOLVE-BLOCK-START and EVOLVE-BLOCK-END may change. The code before
-# the block (imports, compiler runtime names) and after it (the autograd deployment layer)
-# is fixed: the test rejects a kernel.py that changes it. Keep both markers and
-# kernel_function, which must stay the forward+backward step of the pair.
+# the block (imports, compiler runtime names) and after it (the granted primitives' import)
+# is fixed: the test rejects a kernel.py that changes it, and appends the fixed autograd
+# deployment layer itself. Keep both markers and kernel_function, which must stay the
+# forward+backward step of the pair.
 """
 
 
-def render_test(task, run_dir: Path, contract: Path | None = None) -> str:
+def render_test(task, run_dir: Path, initial: "_common.Initial | None" = None) -> str:
+    """With a seed, the test evaluates ``kernel.py`` with the seed's code after the block put
+    back (``kernel_artifact.py``), under the seed's contract."""
     abi = task.spec["abi"]
+    contract = ["--contract", str(initial.contract)] if initial is not None else []
+    restore = "" if initial is None else f'''
+from evograd.adbench_tools.artifact import PackagingError, restore_tail
+from pathlib import Path
+
+try:
+    artifact = restore_tail(Path("kernel.py").read_text(), Path({str(initial.seed)!r}).read_text(),
+                            {primitive_import(task)!r})
+except PackagingError as error:
+    print(f"FAIL: {{error}}")
+    sys.exit(1)
+Path("kernel_artifact.py").write_text(artifact)
+'''
+    judged = "kernel.py" if initial is None else "kernel_artifact.py"
     return f'''"""evograd's oracle for this KernelAgent run (adbench-tools). Do not edit.
 
 1. The evograd evaluator's correctness gate on kernel.py (static rules, every
@@ -179,11 +208,11 @@ import sys
 
 TASK = {str(task.root)!r}
 RUN = {str(run_dir)!r}
-CONTRACT = {["--contract", str(contract)] if contract else []!r}
-
+CONTRACT = {contract!r}
+{restore}
 proc = subprocess.run(
     [sys.executable, "-m", "evograd.adbench_tools", "evaluate", "--task", TASK, "--run-dir", RUN,
-     "--correctness-only", "--origin", "kernelagent", *CONTRACT, "kernel.py"],
+     "--correctness-only", "--origin", "kernelagent", *CONTRACT, {judged!r}],
     capture_output=True, text=True)
 try:
     report = json.loads(proc.stdout)
@@ -261,7 +290,7 @@ def main(argv: list[str] | None = None) -> int:
     contract = initial.contract if initial is not None else None
     problem = ledger.root / "problem.py"
     problem.write_text(render_problem(task), encoding="utf-8")
-    test = render_test(task, ledger.root, contract)
+    test = render_test(task, ledger.root, initial)
     (ledger.root / "test_adbench_tools.py").write_text(test, encoding="utf-8")
     description = problem_description(task)
     (ledger.root / "problem_description.md").write_text(description, encoding="utf-8")
@@ -291,11 +320,14 @@ def main(argv: list[str] | None = None) -> int:
         kernel_code = generated["kernel_code"]
         best = ledger.root / "generated_kernel.py"
     else:
-        # The seed stands in for generation's result.
-        kernel_code = initial.artifact(
+        # The seed stands in for generation's result; KernelAgent edits it without its tail.
+        from evograd.adbench_tools.artifact import restore_tail, strip_tail
+
+        seeded_kernel = initial.artifact(
             f"{BLOCK_NOTE}\n{initial.body()}\n\n{kernel_function_source(task)}")
+        kernel_code = strip_tail(seeded_kernel, primitive_import(task))
         best = ledger.root / "initial_kernel.py"
-    best.write_text(kernel_code, encoding="utf-8")
+    best.write_text(kernel_code if initial is None else seeded_kernel, encoding="utf-8")
 
     if not args.skip_optimization:
         from triton_kernel_agent.opt_manager import OptimizationManager
@@ -318,7 +350,10 @@ def main(argv: list[str] | None = None) -> int:
                        default=str), encoding="utf-8")
         if optimized.get("success") and optimized.get("kernel_code"):
             best = ledger.root / "optimized_kernel.py"
-            best.write_text(optimized["kernel_code"], encoding="utf-8")
+            code = optimized["kernel_code"]
+            if initial is not None:
+                code = restore_tail(code, initial.text, primitive_import(task))
+            best.write_text(code, encoding="utf-8")
     return _common.finish(args, task, ledger, best, contract=contract)
 
 
