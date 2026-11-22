@@ -318,28 +318,11 @@ class Initial:
         return replace_block(self.text, candidate)
 
     def statement(self, task, *, where: str) -> str:
-        """The task's problem statement, then what the seed changes about it.
+        """The task's problem statement as an agent that starts from the seed gets it.
         ``where`` names what the agent edits (a file, or "the candidate")."""
-        return f"""{task.statement.rstrip()}
+        from evograd.adbench_tools.statement import with_starting_program
 
-## Starting program
-
-You do not start from nothing. {where} holds a correct implementation of this task that the \
-PyTorch compiler derived: AOTAutograd differentiated the reference, its min-cut partitioner chose \
-which tensors the forward saves for the backward, and TorchInductor generated the Triton kernels \
-of both passes. Library calls the compiler kept run through the granted primitives.
-
-- Only the code between `# EVOLVE-BLOCK-START` and `# EVOLVE-BLOCK-END` is yours to change. The \
-code before the block (imports and the compiler runtime names the kernels use, such as \
-`triton_helpers`, `triton_heuristics` and `assert_size_stride`) and the code after it (the \
-autograd deployment layer) are fixed: a candidate that changes them is rejected.
-- Inside the block everything may change: the kernels, their launch code, where kernels are \
-fused or split, and which tensors the forward saves and which the backward recomputes. The \
-saved-tensor contract is private to the two pair functions.
-- The rules above apply to the block exactly as they apply to a module written from scratch. \
-This replaces the deliverable's "one self-contained module": what is measured is this program \
-with your block.
-"""
+        return with_starting_program(task.statement, where)
 
 
 def initial_program(args, task, ledger) -> Initial | None:

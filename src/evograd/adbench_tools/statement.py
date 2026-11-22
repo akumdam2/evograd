@@ -20,6 +20,10 @@ Prompt parity is constructed rather than asserted:
 Agents embed this text in their own prompt slot (GEPA's ``background``,
 KernelAgent's ``problem_description``, GEAK's op spec and task steer,
 OpenEvolve's system message). Nothing agent-specific is added here.
+
+An agent that starts from a seed gets :func:`with_starting_program`'s version:
+the same text with the two phrases that say there is no starting program
+replaced, and a last section on the seed.
 """
 
 from __future__ import annotations
@@ -28,6 +32,53 @@ from typing import TYPE_CHECKING
 
 if TYPE_CHECKING:
     from evograd.adbench_tools.task import AgentTask
+
+
+#: Section 1's title, and what it is for an agent that starts from a seed.
+_INSTRUCTIONS = "## 1. Instructions (identical to the evograd agent's)\n"
+_INSTRUCTIONS_SEEDED = "## 1. Instructions\n"
+#: Section 2's opening, and what it is for an agent that starts from a seed.
+_NO_STARTING_PROGRAM = """There is no working starting program (at most an unimplemented skeleton):
+where section 1 says "the code inside the EVOLVE-BLOCK", read "the module you
+write" (section 3). The operator is
+"""
+_STARTING_PROGRAM = """You start from a correct program; the last section, "Starting program",
+describes it. The operator is
+"""
+
+
+def with_starting_program(statement: str, where: str) -> str:
+    """``statement`` for an agent that starts from a compiler-derived seed.
+
+    ``where`` names what the agent edits (a file, or "the candidate"). The two
+    phrases written for an agent without a program are replaced, so the text
+    does not say both that there is no starting program and that there is one.
+    """
+    for old, new in ((_INSTRUCTIONS, _INSTRUCTIONS_SEEDED),
+                     (_NO_STARTING_PROGRAM, _STARTING_PROGRAM)):
+        if statement.count(old) != 1:
+            raise ValueError(f"the problem statement no longer reads {old!r}")
+        statement = statement.replace(old, new)
+    return f"""{statement.rstrip()}
+
+## Starting program
+
+{where} holds a correct implementation of this task that the PyTorch compiler derived: \
+AOTAutograd differentiated the reference, its min-cut partitioner chose \
+which tensors the forward saves for the backward, and TorchInductor generated the Triton kernels \
+of both passes. Library calls the compiler kept run through the granted primitives.
+
+- Only the code between `# EVOLVE-BLOCK-START` and `# EVOLVE-BLOCK-END` is yours to change. The \
+code before the block (imports and the compiler runtime names the kernels use, such as \
+`triton_helpers`, `triton_heuristics` and `assert_size_stride`) and the code after it (the \
+autograd deployment layer) are fixed: a candidate that changes them is rejected.
+- Inside the block everything may change: the kernels, their launch code, where kernels are \
+fused or split, and which tensors the forward saves and which the backward recomputes. The \
+saved-tensor contract is private to the two pair functions.
+- The rules above apply to the block exactly as they apply to a module written from scratch. \
+This replaces the deliverable's "one self-contained module": what is measured is this program \
+with your block.
+"""
 
 
 def system_message(task: "AgentTask") -> str:
@@ -138,15 +189,11 @@ Write a training-ready forward/backward pair for `{spec['op']}` that is
 faster than PyTorch eager autograd at the configuration below, and correct
 within the tolerances in section 2.
 
-## 1. Instructions (identical to the evograd agent's)
-
+{_INSTRUCTIONS}
 {system_message(task)}
 ## 2. What you are given
 
-There is no working starting program (at most an unimplemented skeleton):
-where section 1 says "the code inside the EVOLVE-BLOCK", read "the module you
-write" (section 3). The operator is
-defined by the PyTorch forward reference below and nothing else; the
+{_NO_STARTING_PROGRAM}defined by the PyTorch forward reference below and nothing else; the
 gradients you return are checked against `torch.autograd` applied to it.
 
 ```python
