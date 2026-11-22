@@ -260,6 +260,40 @@ def importable(task, ledger, root: Path) -> None:
         sys.path.append(str(task.root))
 
 
+#: KernelAgent's optimization prompt asks for one function; the evaluator deploys the pair.
+_SINGLE_FUNCTION_RULES = {
+    "3. Main function must be named 'kernel_function' wrapping the Triton kernel":
+        "3. Keep {pair} (the evaluator deploys them as the forward and backward of an "
+        "autograd.Function) and 'kernel_function', one forward+backward step through them",
+    "Include only: imports, Triton kernel (@triton.jit), wrapper function (kernel_function).":
+        "Include only: imports, Triton kernels (@triton.jit), {pair} with their helpers, and "
+        "kernel_function.",
+}
+
+
+def optimization_templates(task, directory: Path, root: Path) -> dict[str, str]:
+    """KernelAgent's optimization prompt with its one-function rules widened to the pair.
+
+    The bundled ``kernel_optimization.j2`` says "Include only: imports, Triton
+    kernel, wrapper function (kernel_function)", and models do as told: every
+    first-round reply of the 2026-11-22 runs, seeded and unseeded, dropped the
+    pair and failed evaluation. KernelAgent's ``templates`` setting replaces the
+    template; only those two lines change.
+    """
+    abi = task.spec["abi"]
+    pair = f"`{abi['forward_fn']}` and `{abi['backward_fn']}`"
+    template = (root / "triton_kernel_agent" / "templates" / "kernel_optimization.j2").read_text()
+    for old, new in _SINGLE_FUNCTION_RULES.items():
+        if template.count(old) != 1:
+            raise RuntimeError(f"KernelAgent's kernel_optimization.j2 no longer reads {old!r}; "
+                               "update _SINGLE_FUNCTION_RULES")
+        template = template.replace(old, new.format(pair=pair))
+    directory.mkdir(parents=True, exist_ok=True)
+    path = directory / "kernel_optimization.j2"
+    path.write_text(template, encoding="utf-8")
+    return {"kernel_optimization": str(path)}
+
+
 def optimization_test_timeout(seconds: int) -> None:
     """Give optimization's test runs generation's timeout (``--test-timeout``).
 
@@ -369,6 +403,7 @@ def main(argv: list[str] | None = None) -> int:
             config=str(config), max_rounds=opt_rounds, log_dir=ledger.root / "optimization",
             database_path=ledger.root / "optimization" / "program_db.json",
             openai_model=args.model, gpu_name=args.gpu_name,
+            templates=optimization_templates(task, ledger.root / "optimization", root),
         )
         try:
             optimized = manager.run_optimization(initial_kernel=kernel_code,

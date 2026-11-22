@@ -234,6 +234,25 @@ def test_kernelagents_optimization_tests_get_the_generation_timeout(monkeypatch)
     assert inspect.signature(init).parameters["max_rounds"].default == 10
 
 
+def test_kernelagents_optimization_prompt_asks_for_the_pair(small_task, tmp_path):
+    kernelagent = _candidates("kernelagent/run")
+    prompts = pytest.importorskip("triton_kernel_agent.prompt_manager",
+                                  reason="KernelAgent is not installed")
+    root = Path(prompts.__file__).resolve().parents[1]
+    abi = small_task.spec["abi"]
+    overrides = kernelagent.optimization_templates(small_task, tmp_path / "opt", root)
+    template = Path(overrides["kernel_optimization"]).read_text()
+    assert f"`{abi['forward_fn']}` and `{abi['backward_fn']}` with their helpers" in template
+    assert "wrapper function (kernel_function)" not in template
+    manager = prompts.PromptManager(template_overrides=overrides)
+    assert manager.templates["kernel_optimization"].render is not None
+    stale = tmp_path / "stale" / "triton_kernel_agent" / "templates"
+    stale.mkdir(parents=True)
+    (stale / "kernel_optimization.j2").write_text("Output the kernel.\n")
+    with pytest.raises(RuntimeError, match="no longer reads"):
+        kernelagent.optimization_templates(small_task, tmp_path / "opt2", tmp_path / "stale")
+
+
 # ── bench.py ─────────────────────────────────────────────────────────────────
 
 
