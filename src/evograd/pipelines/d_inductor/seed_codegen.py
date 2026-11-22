@@ -432,6 +432,28 @@ def _vendor_conv(line: str, side: str) -> str | None:
     return None
 
 
+_ASSERT_LAYOUT = re.compile(r"^(\s*)assert_size_stride\((\w+), (\(.*\)), (\(.*\))\)$")
+
+
+def _conform_parameters(body: list[str], params: list[str]) -> list[str]:
+    """Bring each parameter to the layout Inductor captured, before it is asserted.
+
+    The generated code asserts its inputs' sizes and strides and indexes by
+    them. One case's calls need not share a layout (a ``chunk`` half at some
+    sites, a dense tensor at others), and an upstream gradient arrives in the
+    caller's layout, not in the one AOTAutograd traced. ``_conform_layout`` is a
+    no-op when the strides already match and otherwise copies into the captured
+    layout, so the seed is correct on every call; the search may drop it.
+    """
+    out = []
+    for line in body:
+        if (m := _ASSERT_LAYOUT.match(line)) and m.group(2) in params:
+            indent, name, size, stride = m.groups()
+            out.append(f"{indent}{name} = _conform_layout({name}, {size}, {stride})")
+        out.append(line)
+    return out
+
+
 def _legalize_launch_code(body: list[str], allowed: tuple[str, ...], side: str) -> list[str]:
     """Make a generated call body legal inside the evolve block.
 
@@ -561,9 +583,8 @@ def _render_wrapper(op: OpDecl, dtype: str, captured: CapturedPair) -> str:
         for c in scalars
     )
     forward_sig = ", ".join(tensor_names) + scalar_sig
-    # Inputs keep the strides they were captured with: the generated code
-    # asserts them, and a declared non-contiguous input (attention's q, k, v)
-    # is part of the case, not something to normalize away.
+    # Inputs reach the generated code as they are; _fwd_call brings one whose
+    # layout differs from the captured one to that layout (_conform_layout).
     fwd_args = ", ".join(tensor_names)
     # One upstream gradient per declared output; several arrive as one tuple.
     upstream = op.upstream_grad_parameter
@@ -601,15 +622,25 @@ def _check_dtype(tensor):
         )
 
 
+def _conform_layout(tensor, size, stride):
+    """``tensor`` in the layout the generated code was captured with: itself when
+    its strides match, else a copy laid out with exactly ``stride`` (gaps
+    allowed). One case's calls may hold different layouts; the code asserts one."""
+    if tuple(tensor.stride()) == tuple(stride):
+        return tensor
+    out = torch.empty_strided(size, stride, dtype=tensor.dtype, device=tensor.device)
+    out.copy_(tensor)
+    return out
+
+
 def _build_backward_args(spec, saved, tangents):
     """Assemble the backward's argument list.
 
     Saved values pass through untouched: they came from this file's forward, so
-    they already carry the exact strides the generated code asserts. Forcing
-    them contiguous would break saved transposed views. Tangents arrive from the
-    caller, so those are normalized.
+    they already carry the exact strides the generated code asserts. Tangents
+    arrive in the caller's layout; _bwd_call brings them to the captured one.
     """
-    return [saved[i] if kind == "s" else tangents[i].contiguous() for kind, i in spec]
+    return [saved[i] if kind == "s" else tangents[i] for kind, i in spec]
 
 
 def {op.forward_fn_name}({forward_sig}):
@@ -699,8 +730,10 @@ def generate_inductor_seed(
     bwd_kernels = _prefix_symbols("\n".join(bwd_lines), bwd.symbols, "bwd_")
     fwd_params, fwd_rest = _named_parameters(fwd.call_body, "forward")
     bwd_params, bwd_rest = _named_parameters(bwd.call_body, "backward")
-    fwd_rest = _legalize_launch_code(fwd_rest, allowed_primitives, "forward")
-    bwd_rest = _legalize_launch_code(bwd_rest, allowed_primitives, "backward")
+    fwd_rest = _legalize_launch_code(_conform_parameters(fwd_rest, fwd_params),
+                                     allowed_primitives, "forward")
+    bwd_rest = _legalize_launch_code(_conform_parameters(bwd_rest, bwd_params),
+                                     allowed_primitives, "backward")
     fwd_body = _prefix_symbols("\n".join(_dedent(fwd_rest, 4)), fwd.symbols, "fwd_")
     bwd_body = _prefix_symbols("\n".join(_dedent(bwd_rest, 4)), bwd.symbols, "bwd_")
 

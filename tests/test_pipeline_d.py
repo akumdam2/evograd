@@ -540,6 +540,41 @@ class TestLaunchCodeLegalization(unittest.TestCase):
                 _legalize_launch_code([line], ("vendor_gemm", "vendor_sdpa"), "forward")
 
 
+class TestConformLayout(unittest.TestCase):
+    def test_each_parameter_is_brought_to_the_captured_layout_before_its_assert(self):
+        from evograd.pipelines.d_inductor.seed_codegen import _conform_parameters
+
+        body = ["    assert_size_stride(primals_1, (4, 4), (8, 1))",
+                "    assert_size_stride(buf0, (4, 4), (4, 1))",
+                "    return (buf0, )"]
+        self.assertEqual(_conform_parameters(body, ["primals_1"]), [
+            "    primals_1 = _conform_layout(primals_1, (4, 4), (8, 1))", *body])
+
+    def test_conform_layout_copies_only_a_tensor_in_another_layout(self):
+        import torch
+
+        seed = TestScopedCaseSeed("test_extern_gemm_runs_through_the_granted_primitive")
+        seed.setUp()
+        text = seed.seed
+        namespace = {"torch": torch}
+        exec(text[text.index("def _conform_layout"):text.index("def _build_backward_args")], namespace)
+        conform = namespace["_conform_layout"]
+        wide = torch.arange(32.0).reshape(4, 8)
+        half = wide[:, :4]
+        self.assertIs(conform(half, (4, 4), (8, 1)), half)
+        dense = conform(half, (4, 4), (4, 1))
+        self.assertEqual(dense.stride(), (4, 1))
+        self.assertTrue(torch.equal(dense, half))
+        gapped = conform(half.contiguous(), (4, 4), (8, 1))
+        self.assertEqual(gapped.stride(), (8, 1))
+        self.assertTrue(torch.equal(gapped, half))
+        self.assertIn("    primals_1 = _conform_layout(primals_1, (4, 4), (1, 4))\n"
+                      "    assert_size_stride(primals_1, (4, 4), (1, 4))", text)
+        # The helper is the block's own code: the static rules accept it.
+        check_source(text, allowed=("vendor_gemm",))
+        self.assertLess(text.index("def _conform_layout"), text.index("# EVOLVE-BLOCK-END"))
+
+
 class TestCaptureInputs(unittest.TestCase):
     def test_the_capture_sees_the_declared_layout_not_a_contiguous_copy(self):
         import torch
