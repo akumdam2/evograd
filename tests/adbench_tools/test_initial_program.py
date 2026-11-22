@@ -203,6 +203,19 @@ def test_kernelagents_profiler_can_import_the_granted_primitives(tmp_path, monke
     assert sys.path.count(str(task.root)) == 1
 
 
+def test_kernelagents_optimization_tests_get_the_generation_timeout(monkeypatch):
+    kernelagent = _candidates("kernelagent/run")
+    worker = pytest.importorskip("triton_kernel_agent.worker",
+                                 reason="KernelAgent is not installed")
+    init = worker.VerificationWorker.__init__
+    monkeypatch.setattr(init, "__defaults__", init.__defaults__)
+    kernelagent.optimization_test_timeout(1200)
+    import inspect
+
+    assert inspect.signature(init).parameters["test_timeout_s"].default == 1200
+    assert inspect.signature(init).parameters["max_rounds"].default == 10
+
+
 # ── bench.py ─────────────────────────────────────────────────────────────────
 
 

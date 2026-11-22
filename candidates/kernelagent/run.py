@@ -260,6 +260,26 @@ def importable(task, ledger, root: Path) -> None:
         sys.path.append(str(task.root))
 
 
+def optimization_test_timeout(seconds: int) -> None:
+    """Give optimization's test runs generation's timeout (``--test-timeout``).
+
+    KernelAgent's optimization stage builds every ``VerificationWorker`` (the
+    initial kernel's check and each worker's) with the 30 s default and has no
+    setting for it. The test runs evograd's evaluator -- a fresh interpreter, the
+    kernels' compilation, every payload -- which outlasts 30 s on a node whose
+    compile cache is cold. Workers fork from this process, so they inherit it.
+    """
+    import inspect
+
+    from triton_kernel_agent.worker import VerificationWorker
+
+    init = VerificationWorker.__init__
+    names = list(inspect.signature(init).parameters)
+    defaults = list(init.__defaults__)
+    defaults[names.index("test_timeout_s") - (len(names) - len(defaults))] = seconds
+    init.__defaults__ = tuple(defaults)
+
+
 def register_model(model: str, api_base: str) -> None:
     """Route ``model`` to KernelAgent's OpenAI provider at ``api_base``."""
     from utils.providers import models
@@ -343,6 +363,7 @@ def main(argv: list[str] | None = None) -> int:
     if not args.skip_optimization:
         from triton_kernel_agent.opt_manager import OptimizationManager
 
+        optimization_test_timeout(args.test_timeout)
         config = root / "examples" / "configs" / f"{args.opt_strategy}.yaml"
         manager = OptimizationManager(
             config=str(config), max_rounds=opt_rounds, log_dir=ledger.root / "optimization",
