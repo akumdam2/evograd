@@ -22,6 +22,7 @@ from evograd.pipelines.d_inductor.seed_codegen import (
     dtype_tag,
     generate_inductor_seed,
 )
+from evograd.pipelines.d_inductor import synthesize
 from evograd.pipelines.d_inductor.synthesize import (
     _dims_are_distinct,
     _with_distinct_dims,
@@ -752,3 +753,45 @@ class TestDtypeTag(unittest.TestCase):
 
 if __name__ == "__main__":
     unittest.main()
+
+
+class TestAcceptanceGetsTheGpu(unittest.TestCase):
+    """The capture's cached GPU memory goes back before the acceptance subprocess.
+
+    A MegaFold SwiGLU capture (4,645,248 x 256 rows) left 27 GiB reserved in the
+    seed process, and Gate 1 in the subprocess ran out of memory beside it.
+    """
+
+    def test_cached_memory_is_released_before_verification(self):
+        import tempfile
+        from pathlib import Path
+        from unittest import mock
+
+        import evograd.pipelines.d_inductor.capture as capture
+        import evograd.pipelines.d_inductor.seed_codegen as codegen
+
+        events = []
+        captured = CapturedPair(
+            forward_source="", backward_source="", saved=(), grad_indices=(),
+            backward_arg_spec=(), kernel_configs={}, device="cuda", dynamic=True,
+        )
+        op = get_task("gelu")
+        with tempfile.TemporaryDirectory() as tmp, \
+                mock.patch.object(capture, "capture_inductor_pair", return_value=captured), \
+                mock.patch.object(codegen, "generate_inductor_seed", return_value="seed"), \
+                mock.patch.object(synthesize, "check_source"), \
+                mock.patch.object(synthesize, "verify_candidate",
+                                  side_effect=lambda **_: events.append("verify") or {}), \
+                mock.patch.object(synthesize, "report_passed", return_value=True), \
+                mock.patch.object(synthesize, "acceptance_cases", return_value=(1, 1)), \
+                mock.patch("torch.cuda.is_initialized", return_value=True), \
+                mock.patch("torch.cuda.empty_cache",
+                           side_effect=lambda: events.append("empty_cache")):
+            config = synthesize.InductorSeedConfig(
+                op=op, forward="f", output_dir=Path(tmp), dtypes=("float32",),
+                python="python", pack=Path(tmp),
+            )
+            workload = Workload(dims={"rows": 4, "hidden": 4}, dtype="float32")
+            rc, _ = synthesize._emit_one(config, "float32", workload, Path(tmp))
+        self.assertEqual(rc, 0)
+        self.assertEqual(events, ["empty_cache", "verify"])
