@@ -540,6 +540,26 @@ class TestLaunchCodeLegalization(unittest.TestCase):
                 _legalize_launch_code([line], ("vendor_gemm", "vendor_sdpa"), "forward")
 
 
+class TestCaptureInputs(unittest.TestCase):
+    def test_the_capture_sees_the_declared_layout_not_a_contiguous_copy(self):
+        import torch
+
+        from evograd.pipelines.d_inductor.capture import _example_tensor
+
+        wide = torch.arange(32, dtype=torch.float32).reshape(4, 8)
+        half = wide.chunk(2, dim=-1)[1]  # [4, 4] with strides (8, 1): a view with gaps
+        self.assertEqual(half.clone().stride(), (4, 1))  # what clone alone would hand over
+        example = _example_tensor(half, active=True)
+        self.assertEqual(example.stride(), (8, 1))
+        self.assertTrue(torch.equal(example, half))
+        self.assertTrue(example.is_leaf and example.requires_grad)
+        example.data.zero_()
+        self.assertEqual(float(wide.sum()), 496.0)  # its own storage
+        dense = _example_tensor(wide, active=False)
+        self.assertEqual(dense.stride(), (8, 1))
+        self.assertFalse(dense.requires_grad)
+
+
 class TestSplitTopLevel(unittest.TestCase):
     def test_ignores_commas_inside_nesting_and_quotes(self):
         parts = _split_top_level("a={'x': 1, 'y': 2}, b=[3, 4], c='s, t', d=5")

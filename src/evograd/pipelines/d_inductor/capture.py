@@ -219,6 +219,25 @@ def _describe_saved(nodes: list[Any]) -> tuple[SavedTensor, ...]:
     return tuple(saved)
 
 
+def _example_tensor(value, active: bool):
+    """A fresh leaf with ``value``'s data and memory layout.
+
+    ``clone`` keeps a dense layout only: a view with gaps (one half of a
+    ``chunk``, a slice of a wider tensor) comes back contiguous. The capture must
+    see the layout the workload declares, because Inductor's generated code
+    asserts its inputs' strides and indexes by them; a seed captured on a
+    contiguous stand-in fails on the model's real calls.
+    """
+    from evograd.opdecl.inputs import with_strides
+
+    tensor = value.detach().clone()
+    if tensor.stride() != value.stride():
+        tensor = with_strides(tensor, value.stride()).detach()
+    if active:
+        tensor.requires_grad_(True)
+    return tensor
+
+
 def capture_inductor_pair(
     op: OpDecl,
     workload: Workload,
@@ -267,12 +286,7 @@ def capture_inductor_pair(
         if getattr(a, "shape", None) is None
     }
 
-    tensors = []
-    for name in tensor_names:
-        tensor = values[name].detach().clone()
-        if name in active_names:
-            tensor.requires_grad_(True)
-        tensors.append(tensor)
+    tensors = [_example_tensor(values[name], name in active_names) for name in tensor_names]
 
     def traced(*args):
         bound = dict(zip(tensor_names, args))
