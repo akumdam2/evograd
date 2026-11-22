@@ -266,7 +266,13 @@ def test_kernelagent_and_geak_time_the_same_step_as_the_pair(small_task, tmp_pat
         sys.path.remove(str(REPO / "candidates"))
     from evograd.opdecl.inputs import make_case_inputs
 
-    (tmp_path / "problem.py").write_text(kernelagent.render_problem(small_task))
+    # The optimization stage's problem description is problem.py's text: it leads with
+    # the statement and the harness requirements, as comments, and still imports.
+    description = kernelagent.problem_description(small_task)
+    rendered = kernelagent.render_problem(small_task, description)
+    assert small_task.statement in description and "kernel_function" in description
+    assert all(f"# {line}".rstrip() in rendered for line in description.rstrip().splitlines())
+    (tmp_path / "problem.py").write_text(rendered)
     compile(kernelagent.render_test(small_task, tmp_path), "test", "exec")
     problem = _module(tmp_path / "problem.py", "adbench_tools_problem")
     namespace: dict = {}

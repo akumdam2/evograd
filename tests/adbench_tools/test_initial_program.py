@@ -22,6 +22,7 @@ from evograd.adbench_tools.artifact import (
 )
 from evograd.adbench_tools.evaluate import pinned
 from evograd.adbench_tools.ledger import EVALUATIONS_FILE, RunLedger, read_lines
+from evograd.adbench_tools.statement import with_starting_program
 from evograd.pipelines.unified.contract import CONTRACT_FILE, build_contract
 from tests.adbench_tools.test_adbench_tools import (
     SMALL_CASE,
@@ -135,9 +136,17 @@ def test_initial_program_copies_the_seed_and_its_contract_into_the_run(small_tas
     (entry,) = read_lines(ledger.root / EVALUATIONS_FILE)
     assert entry["correct"] and entry["program"] == str(initial.seed)
     assert common.best_evaluated(ledger) == initial.seed
+    # A seeded agent's statement never says there is no starting program.
     statement = initial.statement(small_task, where="`candidate.py`")
-    assert statement.startswith(small_task.statement.rstrip())
+    plain = small_task.statement
+    assert "There is no working starting program" in plain and "identical to" in plain
+    assert "no working starting program" not in statement and "identical to" not in statement
+    assert "You start from a correct program" in statement
     assert "## Starting program" in statement and "`candidate.py` holds a correct" in statement
+    head, tail = statement.split("## 2. What you are given"), plain.split("## 2. What you are given")
+    assert head[1].split("defined by", 1)[1].startswith(tail[1].split("defined by", 1)[1].rstrip())
+    with pytest.raises(ValueError, match="no longer reads"):
+        with_starting_program(plain.replace("There is no working", "There is not a working"), "x")
 
 
 def test_initial_program_refuses_a_seed_its_contract_does_not_pin(small_task, seed, tmp_path):
@@ -196,6 +205,10 @@ def test_kernelagent_edits_a_seeded_kernel_without_the_fixed_tail(small_task, se
     assert f"'--contract', {str(initial.contract)!r}" in test and "'kernel_artifact.py'" in test
     assert str(initial.seed) in test and "restore_tail" in test
     unseeded = kernelagent.render_test(small_task, tmp_path)
+    # Its prompts describe the seeded task: a starting program in kernel.py.
+    description = kernelagent.problem_description(small_task, initial)
+    assert "`kernel.py` holds a correct implementation" in description
+    assert "no working starting program" not in description and "kernel_function" in description
     assert "CONTRACT = []" in unseeded and "'kernel.py'" in unseeded and "restore_tail" not in unseeded
     # The note at the top of a seeded kernel's block is comments only: the contract ignores it.
     seeded = initial.artifact(f"{kernelagent.BLOCK_NOTE}\n{initial.body()}")

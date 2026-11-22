@@ -22,6 +22,10 @@ only oracle:
    the arguments and upstream gradients, return outputs and input gradients
    (eager autograd on the reference), and ``kernel_function`` does the same
    with the pair. That is the forward+backward step evograd's score weighs.
+   The optimization prompts carry no problem statement of their own: their
+   "problem description" is the text of ``problem.py``. So ``problem.py`` opens
+   with the description generation gets, as comments, and every prompt of this
+   stage states the rules and tolerances the test enforces.
 
 Glue KernelAgent needs and the other agents do not: its harness calls
 ``kernel_function``, so the module must define it (verbatim, below), and
@@ -33,9 +37,8 @@ evograd's and stay on: they are part of the agent.
 With ``--initial-program SEED`` the seed takes the place of generation's result:
 stage 1 is skipped, ``initial_kernel`` is the seed artifact with ``kernel_function``
 appended inside its evolve block, the test judges it under the seed's contract
-(only the block may change; a comment at the top of the block says so, since the
-optimization stage sees no problem statement), and the whole budget goes to
-optimization: ``max(1, budget // 4)`` rounds. KernelAgent's bans scan the whole
+(only the block may change; a comment at the top of the block says so), and the
+whole budget goes to optimization: ``max(1, budget // 4)`` rounds. KernelAgent's bans scan the whole
 ``kernel.py``, and the seed's fixed code after the block is not the agent's
 (``torch.mm`` in a granted primitive, ``torch.nn.Module`` in the deployment
 layer), so ``kernel.py`` ends at the block and imports the granted primitives
@@ -94,11 +97,13 @@ def primitive_import(task) -> str:
     return f"from adbench_primitives import {', '.join(granted)}\n" if granted else ""
 
 
-def problem_description(task) -> str:
+def problem_description(task, initial: "_common.Initial | None" = None) -> str:
     granted = task.allowed_primitives
     primitives = (f"\n- Import granted primitives as `{primitive_import(task).strip()}`."
                   if granted else "")
-    return f"""{task.statement}
+    statement = (task.statement if initial is None
+                 else initial.statement(task, where="`kernel.py`"))
+    return f"""{statement}
 
 ## KernelAgent harness requirements
 
@@ -113,16 +118,27 @@ def problem_description(task) -> str:
 """
 
 
-def render_problem(task) -> str:
-    """KernelBench-style problem: Model = one eager autograd step of the reference."""
+def render_problem(task, description: str) -> str:
+    """KernelBench-style problem: Model = one eager autograd step of the reference.
+
+    KernelAgent's optimization stage reads this file as its problem description,
+    so ``description`` (:func:`problem_description`) leads it, as comments.
+    """
     abi = task.spec["abi"]
+    commented = "\n".join(f"# {line}".rstrip() for line in description.rstrip().splitlines())
     return f'''"""One forward+backward step of {task.op_name}, KernelBench style (adbench-tools).
 
 Model(*inputs) takes the declared arguments then the upstream gradients and
 returns outputs and input gradients, flattened to one float32 vector, computed
 by eager PyTorch autograd on the runtime reference. Inputs are the evaluator's
 own inputs at the task's configuration. Generated; do not edit.
+
+The comments below are the task: what kernel.py must define, the rules it is
+checked against and how it is judged. The code after them is only the PyTorch
+baseline this harness times kernel_function against.
 """
+{commented}
+
 import sys
 
 sys.path.insert(0, {str(_common.REPO / "src")!r})
@@ -353,11 +369,11 @@ def main(argv: list[str] | None = None) -> int:
 
     initial = _common.initial_program(args, task, ledger)
     contract = initial.contract if initial is not None else None
+    description = problem_description(task, initial)
     problem = ledger.root / "problem.py"
-    problem.write_text(render_problem(task), encoding="utf-8")
+    problem.write_text(render_problem(task, description), encoding="utf-8")
     test = render_test(task, ledger.root, initial)
     (ledger.root / "test_adbench_tools.py").write_text(test, encoding="utf-8")
-    description = problem_description(task)
     (ledger.root / "problem_description.md").write_text(description, encoding="utf-8")
 
     if initial is None:
