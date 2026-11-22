@@ -423,6 +423,55 @@ class TestLaunchCodeLegalization(unittest.TestCase):
             ],
         )
 
+    def test_biased_and_batched_gemms_run_through_their_granted_primitives(self):
+        body = [
+            "        buf0 = empty_strided_cuda((8, 4), (4, 1), torch.bfloat16)",
+            "        extern_kernels.addmm(bias, a, reinterpret_tensor(w, (4, 4), (1, 4), 0), "
+            "alpha=1, beta=1, out=buf0)",
+            "        buf1 = empty_strided_cuda((2, 4, 4), (16, 4, 1), torch.float32)",
+            "        extern_kernels.bmm(x, reinterpret_tensor(x, (2, 4, 4), (16, 1, 4), 0), out=buf1)",
+        ]
+        self.assertEqual(
+            _legalize_launch_code(body, ("vendor_addmm", "vendor_bmm"), "forward"),
+            [
+                "        buf0 = vendor_addmm(bias, a, reinterpret_tensor(w, (4, 4), (1, 4), 0))",
+                "        buf1 = vendor_bmm(x, reinterpret_tensor(x, (2, 4, 4), (16, 1, 4), 0))",
+            ],
+        )
+        # Each needs its own grant, and addmm only as bias + a @ b.
+        with self.assertRaisesRegex(RuntimeError, "vendor_addmm"):
+            _legalize_launch_code(body[:2], ("vendor_gemm",), "forward")
+        scaled = [body[0], body[1].replace("alpha=1", "alpha=2")]
+        with self.assertRaisesRegex(RuntimeError, "no granted primitive runs"):
+            _legalize_launch_code(scaled, ("vendor_addmm",), "forward")
+
+    def test_a_plain_convolution_runs_through_vendor_conv(self):
+        forward = ("        buf0 = extern_kernels.convolution(x, reinterpret_tensor(w, (8, 1, 7, 7), "
+                   "(49, 1, 7, 1), 0), stride=(1, 1), padding=(3, 3), dilation=(1, 1), "
+                   "transposed=False, output_padding=(0, 0), groups=8, bias=None)")
+        backward = ("        buf3 = torch.ops.aten.convolution_backward.default(g, x, w, [8], [1, 1], "
+                    "[3, 3], [1, 1], False, [0, 0], 8, [True, True, False])")
+        kept = ["        buf4 = buf3[0]",
+                "        assert_size_stride(buf4, (2, 8, 4, 4), (128, 1, 32, 8), "
+                "'torch.ops.aten.convolution_backward.default')"]
+        self.assertEqual(
+            _legalize_launch_code([forward, backward, *kept], ("vendor_conv",), "forward"),
+            ["        buf0 = vendor_conv_forward(x, reinterpret_tensor(w, (8, 1, 7, 7), (49, 1, 7, 1), 0), "
+             "stride=(1, 1), padding=(3, 3), groups=8)",
+             "        buf3 = vendor_conv_backward(g, x, w, stride=[1, 1], padding=[3, 3], groups=8, "
+             "input_grad=True, weight_grad=True)", *kept],
+        )
+        with self.assertRaisesRegex(RuntimeError, "vendor_conv grant"):
+            _legalize_launch_code([forward], ("vendor_gemm",), "forward")
+        # A bias, a bias gradient, dilation or a transposed convolution is not the primitive's.
+        for line in (forward.replace("bias=None", "bias=b"),
+                     forward.replace("dilation=(1, 1)", "dilation=(2, 2)"),
+                     forward.replace("transposed=False", "transposed=True"),
+                     backward.replace("[True, True, False]", "[True, True, True]"),
+                     backward.replace("[1, 1], False", "[2, 2], False")):
+            with self.subTest(line=line), self.assertRaisesRegex(RuntimeError, "no granted primitive"):
+                _legalize_launch_code([line], ("vendor_conv",), "backward")
+
     def test_gemm_into_a_live_buffer_is_refused(self):
         body = ["        triton_poi_0.run(x, buf0, 4)", "        extern_kernels.mm(a, b, out=buf0)"]
         with self.assertRaisesRegex(RuntimeError, "aliases a live buffer"):
@@ -483,7 +532,7 @@ class TestLaunchCodeLegalization(unittest.TestCase):
 
     def test_any_other_library_call_is_an_error(self):
         for line in (
-            "        extern_kernels.bmm(a, b, out=buf0)",
+            "        extern_kernels.baddbmm(c, a, b, out=buf0)",
             "        buf0 = torch.ops.aten._scaled_dot_product_efficient_attention.default(q, k, v, None, True)",
             "        buf0 = aten.mm.default(a, b)",
         ):

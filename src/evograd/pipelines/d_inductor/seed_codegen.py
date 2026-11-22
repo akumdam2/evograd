@@ -21,6 +21,7 @@ trusted primitives, and the generated deployment layer follows the block.
 
 from __future__ import annotations
 
+import ast
 import re
 from dataclasses import dataclass
 from typing import Any
@@ -348,7 +349,10 @@ def _named_parameters(body: list[str], side: str) -> tuple[list[str], list[str]]
     return names, rest
 
 
-_EXTERN_MM = re.compile(r"^(\s*)extern_kernels\.mm\((.*), out=(\w+)\)$")
+#: Inductor's GEMM externs and the granted primitive that runs each on the same
+#: operands: a plain, a biased (``addmm(bias, a, b)``) and a batched GEMM.
+_EXTERN_GEMM = {"mm": "vendor_gemm", "addmm": "vendor_addmm", "bmm": "vendor_bmm"}
+_EXTERN_MM = re.compile(rf"^(\s*)extern_kernels\.({'|'.join(_EXTERN_GEMM)})\((.*), out=(\w+)\)$")
 #: Inductor's fused-attention externs: the granted primitive that runs the same
 #: kernel, how many leading tensors it takes, and where dropout_p, is_causal and
 #: attn_bias sit among the captured call's positional arguments.
@@ -361,6 +365,11 @@ _ATTENTION = {
 _ATTENTION_CALL = re.compile(
     rf"^(\s*)(\w+) = torch\.ops\.aten\.({'|'.join(_ATTENTION)})\.default\((.*)\)$"
 )
+#: Inductor's convolution externs: the forward (``extern_kernels.convolution``) and
+#: the backward it leaves to ATen, both run by the ``vendor_conv`` primitive.
+_EXTERN_CONV = re.compile(r"^(\s*)(\w+) = extern_kernels\.convolution\((.*)\)$")
+_CONV_BACKWARD = re.compile(
+    r"^(\s*)(\w+) = torch\.ops\.aten\.convolution_backward\.default\((.*)\)$")
 _ASSERT_ON = re.compile(r"^\s*assert_(?:size_stride|alignment)\((\w+),")
 #: A library entry point left in launch code once the granted calls are routed.
 _LIBRARY_CALL = re.compile(r"\b(?:extern_kernels|aten|inductor_ops|torch\.ops)\.")
@@ -374,6 +383,55 @@ def _require(allowed: tuple[str, ...], primitive: str, side: str, line: str) -> 
         )
 
 
+def _all(text: str | None, value) -> bool:
+    """Whether a captured argument is a sequence of ``value`` (``(1, 1)``, ``[0, 0]``)."""
+    try:
+        items = ast.literal_eval(text or "")
+    except (SyntaxError, ValueError):
+        return False
+    return isinstance(items, (list, tuple)) and all(item == value for item in items)
+
+
+def _vendor_conv(line: str, side: str) -> str | None:
+    """A captured convolution call as the ``vendor_conv`` primitive's, or ``None``.
+
+    The primitive is the plain case: no bias (and no bias gradient), no
+    dilation, not transposed. Anything else has no granted primitive.
+    """
+    unsupported = RuntimeError(f"{side}: no granted primitive runs {line.strip()!r}")
+    if conv := _EXTERN_CONV.match(line):
+        indent, name, text = conv.groups()
+        parts = [part.strip() for part in _split_top_level(text)]
+        keywords = dict(part.split("=", 1) for part in parts if re.match(r"^\w+=", part))
+        operands = [part for part in parts if not re.match(r"^\w+=", part)]
+        if not (len(operands) == 2 and keywords.get("bias") == "None"
+                and keywords.get("transposed") == "False" and _all(keywords.get("dilation"), 1)
+                and _all(keywords.get("output_padding"), 0)
+                and {"stride", "padding", "groups"} <= set(keywords)):
+            raise unsupported
+        return (f"{indent}{name} = vendor_conv_forward({operands[0]}, {operands[1]}, "
+                f"stride={keywords['stride']}, padding={keywords['padding']}, "
+                f"groups={keywords['groups']})")
+    if back := _CONV_BACKWARD.match(line):
+        indent, name, text = back.groups()
+        args = [part.strip() for part in _split_top_level(text)]
+        if len(args) != 11:
+            raise unsupported
+        # dout, x, weight, bias_sizes, stride, padding, dilation, transposed,
+        # output_padding, groups, output_mask
+        try:
+            mask = ast.literal_eval(args[10])
+        except (SyntaxError, ValueError):
+            raise unsupported from None
+        if not (_all(args[6], 1) and args[7] == "False" and _all(args[8], 0)
+                and isinstance(mask, (list, tuple)) and len(mask) == 3 and not mask[2]):
+            raise unsupported
+        return (f"{indent}{name} = vendor_conv_backward({args[0]}, {args[1]}, {args[2]}, "
+                f"stride={args[4]}, padding={args[5]}, groups={args[9]}, "
+                f"input_grad={bool(mask[0])}, weight_grad={bool(mask[1])})")
+    return None
+
+
 def _legalize_launch_code(body: list[str], allowed: tuple[str, ...], side: str) -> list[str]:
     """Make a generated call body legal inside the evolve block.
 
@@ -382,7 +440,13 @@ def _legalize_launch_code(body: list[str], allowed: tuple[str, ...], side: str) 
     granted trusted primitives: ``extern_kernels.mm(a, b, out=buf)`` becomes
     ``buf = vendor_gemm(a, b)`` -- cuBLAS through ``torch.mm`` -- and the line
     that planned ``buf`` (a fresh allocation, or a dead buffer reused) goes, as
-    nothing writes into it any more. Fused attention becomes
+    nothing writes into it any more; ``extern_kernels.addmm(bias, a, b, alpha=1,
+    beta=1, out=buf)`` and ``extern_kernels.bmm(a, b, out=buf)`` become
+    ``vendor_addmm`` and ``vendor_bmm`` the same way. A plain convolution
+    (``extern_kernels.convolution`` and ATen's ``convolution_backward``: no bias,
+    no dilation, not transposed) becomes ``vendor_conv_forward`` and
+    ``vendor_conv_backward``, whose ``(dx, dweight)`` the generated code indexes
+    as it did ATen's result. Fused attention becomes
     ``vendor_sdpa_forward``/``vendor_sdpa_backward`` with the save-set kept:
     the primitive returns ``(out, logsumexp)`` and runs flash under
     deterministic algorithms, whose logsumexp layout is not cuDNN's, so the
@@ -395,8 +459,9 @@ def _legalize_launch_code(body: list[str], allowed: tuple[str, ...], side: str) 
     for line in body:
         line = line.replace("torch.cuda._DeviceGuard(", "torch.cuda.device(")
         if mm := _EXTERN_MM.match(line):
-            indent, args, buf = mm.groups()
-            _require(allowed, "vendor_gemm", side, line)
+            indent, kernel, args, buf = mm.groups()
+            primitive = _EXTERN_GEMM[kernel]
+            _require(allowed, primitive, side, line)
             at = max((i for i, ln in enumerate(out)
                       if re.search(rf"\b{buf}\b", ln) and not ln.lstrip().startswith("#")),
                      default=None)
@@ -405,15 +470,24 @@ def _legalize_launch_code(body: list[str], allowed: tuple[str, ...], side: str) 
             )
             if not planned:
                 raise RuntimeError(
-                    f"{side}: extern mm writes into {buf}, which aliases a live "
-                    "buffer; vendor_gemm returns a fresh tensor"
+                    f"{side}: extern {kernel} writes into {buf}, which aliases a live "
+                    f"buffer; {primitive} returns a fresh tensor"
                 )
             if planned.group(2):
                 out[at] = planned.group(1) + planned.group(2)
             else:
                 del out[at]
-            a, b = (part.strip() for part in _split_top_level(args))
-            out.append(f"{indent}{buf} = vendor_gemm({a}, {b})")
+            parts = [part.strip() for part in _split_top_level(args)]
+            keywords = dict(part.split("=", 1) for part in parts if re.match(r"^\w+=", part))
+            if any(value != "1" for value in keywords.values()):
+                # addmm's alpha and beta: the primitive computes bias + a @ b.
+                raise RuntimeError(f"{side}: no granted primitive runs {line.strip()!r}")
+            operands = [part for part in parts if not re.match(r"^\w+=", part)]
+            out.append(f"{indent}{buf} = {primitive}({', '.join(operands)})")
+            continue
+        if _EXTERN_CONV.match(line) or _CONV_BACKWARD.match(line):
+            _require(allowed, "vendor_conv", side, line)
+            out.append(_vendor_conv(line, side))
             continue
         if call := _ATTENTION_CALL.match(line):
             indent, name, kernel, text = call.groups()
