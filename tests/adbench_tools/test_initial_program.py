@@ -136,15 +136,17 @@ def test_initial_program_copies_the_seed_and_its_contract_into_the_run(small_tas
     (entry,) = read_lines(ledger.root / EVALUATIONS_FILE)
     assert entry["correct"] and entry["program"] == str(initial.seed)
     assert common.best_evaluated(ledger) == initial.seed
-    # A seeded agent's statement never says there is no starting program.
+    # A seeded agent's statement is everyone's statement except for one paragraph:
+    # section 2's opening describes the seed instead of saying there is no program.
     statement = initial.statement(small_task, where="`candidate.py`")
     plain = small_task.statement
-    assert "There is no working starting program" in plain and "identical to" in plain
-    assert "no working starting program" not in statement and "identical to" not in statement
-    assert "You start from a correct program" in statement
-    assert "## Starting program" in statement and "`candidate.py` holds a correct" in statement
-    head, tail = statement.split("## 2. What you are given"), plain.split("## 2. What you are given")
-    assert head[1].split("defined by", 1)[1].startswith(tail[1].split("defined by", 1)[1].rstrip())
+    opening = "There is no working starting program"
+    before, rest = plain.split(opening)
+    assert statement.startswith(before) and opening not in statement
+    assert statement[len(before):].startswith("You start from a correct program. `candidate.py` holds")
+    after = rest[rest.index("The operator is\n"):]
+    assert statement.endswith(after) and statement.count(after) == 1
+    assert "EVOLVE-BLOCK-START" in statement[len(before):-len(after)]
     with pytest.raises(ValueError, match="no longer reads"):
         with_starting_program(plain.replace("There is no working", "There is not a working"), "x")
 
@@ -169,8 +171,9 @@ def test_a_coding_agent_starts_from_the_seed_and_falls_back_to_it(small_task, se
     assert (workspace.root / "candidate.py").read_text() == SEED
     assert workspace.evaluator.contract == ledger.root / "seed" / CONTRACT_FILE
     prompt = (ledger.root / shared.PROMPT).read_text()
-    assert "It starts as a correct program" in prompt and "## Starting program" in prompt
-    assert "## Starting program" in (workspace.root / "TASK.md").read_text()
+    assert "It starts as a correct program (see section 2)" in prompt
+    assert "You start from a correct program. `candidate.py` holds" in prompt
+    assert "You start from a correct program" in (workspace.root / "TASK.md").read_text()
     # Untouched, the seed is no deliverable of the agent's: the run delivers the seed itself.
     best, extra = workspace.collect()
     assert best == ledger.root / "seed" / "initial_program_autograd_pair.py"
@@ -207,7 +210,7 @@ def test_kernelagent_edits_a_seeded_kernel_without_the_fixed_tail(small_task, se
     unseeded = kernelagent.render_test(small_task, tmp_path)
     # Its prompts describe the seeded task: a starting program in kernel.py.
     description = kernelagent.problem_description(small_task, initial)
-    assert "`kernel.py` holds a correct implementation" in description
+    assert "You start from a correct program. `kernel.py` holds" in description
     assert "no working starting program" not in description and "kernel_function" in description
     assert "CONTRACT = []" in unseeded and "'kernel.py'" in unseeded and "restore_tail" not in unseeded
     # The note at the top of a seeded kernel's block is comments only: the contract ignores it.

@@ -60,7 +60,7 @@ under the seed's contract:
 | Codex, Claude Code | `candidate.py` starts as the seed artifact |
 | KernelAgent | the seed, with `kernel_function` appended in its block, replaces the generation stage; the whole budget goes to optimization |
 
-Their problem statement gains one section, "Starting program" (`_common.Initial.statement`).
+Their problem statement differs in one place: section 2 opens with the description of the starting program instead of saying there is none (`statement.with_starting_program`).
 Without `--initial-program` each driver starts as before (skeleton, or its own
 generation), which is the unseeded arm of a comparison; the two arms of one evolver
 use two `--root`s. An evolver that finds nothing better delivers the seed.

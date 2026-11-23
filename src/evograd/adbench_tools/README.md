@@ -394,9 +394,9 @@ can't drift from what evograd uses or enforces.
 2. **What you are given.** This replaces what evograd's seed carries. It
    starts with "There is no working starting program…", so references to "the
    EVOLVE-BLOCK" read as "the module you write". An agent that starts from a
-   seed (`--initial-program`) gets "You start from a correct program…" there
-   instead, a plain "Instructions" title, and a last section, "Starting
-   program" (`statement.with_starting_program`). Then:
+   seed (`--initial-program`) gets the description of that program there
+   instead ("You start from a correct program…"); this opening is the only
+   place its statement differs (`statement.with_starting_program`). Then:
    - the reference source in a ```` ```python ```` block;
    - the fixed configuration;
    - each argument and output with its shape, dtype and gradient role;

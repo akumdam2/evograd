@@ -22,8 +22,8 @@ KernelAgent's ``problem_description``, GEAK's op spec and task steer,
 OpenEvolve's system message). Nothing agent-specific is added here.
 
 An agent that starts from a seed gets :func:`with_starting_program`'s version:
-the same text with the two phrases that say there is no starting program
-replaced, and a last section on the seed.
+the same text, except that section 2's opening describes the seed instead of
+saying there is no starting program.
 """
 
 from __future__ import annotations
@@ -34,51 +34,46 @@ if TYPE_CHECKING:
     from evograd.adbench_tools.task import AgentTask
 
 
-#: Section 1's title, and what it is for an agent that starts from a seed.
-_INSTRUCTIONS = "## 1. Instructions (identical to the evograd agent's)\n"
-_INSTRUCTIONS_SEEDED = "## 1. Instructions\n"
-#: Section 2's opening, and what it is for an agent that starts from a seed.
+#: Section 2's opening: the one place where the statement of an agent that starts
+#: from a seed differs from everyone else's (:func:`with_starting_program`).
 _NO_STARTING_PROGRAM = """There is no working starting program (at most an unimplemented skeleton):
 where section 1 says "the code inside the EVOLVE-BLOCK", read "the module you
 write" (section 3). The operator is
-"""
-_STARTING_PROGRAM = """You start from a correct program; the last section, "Starting program",
-describes it. The operator is
 """
 
 
 def with_starting_program(statement: str, where: str) -> str:
     """``statement`` for an agent that starts from a compiler-derived seed.
 
-    ``where`` names what the agent edits (a file, or "the candidate"). The two
-    phrases written for an agent without a program are replaced, so the text
-    does not say both that there is no starting program and that there is one.
+    ``where`` names what the agent edits (a file, or "the candidate"). The
+    statement is the same text as every other agent's except in one place:
+    section 2's opening, which says there is no starting program, becomes the
+    description of the one there is. Nothing is added anywhere else, so a seeded
+    and an unseeded run differ in this paragraph and in the program they start from.
     """
-    for old, new in ((_INSTRUCTIONS, _INSTRUCTIONS_SEEDED),
-                     (_NO_STARTING_PROGRAM, _STARTING_PROGRAM)):
-        if statement.count(old) != 1:
-            raise ValueError(f"the problem statement no longer reads {old!r}")
-        statement = statement.replace(old, new)
-    return f"""{statement.rstrip()}
+    if statement.count(_NO_STARTING_PROGRAM) != 1:
+        raise ValueError(f"the problem statement no longer reads {_NO_STARTING_PROGRAM!r}")
+    return statement.replace(_NO_STARTING_PROGRAM, f"""\
+You start from a correct program. {where} holds an implementation of this task that the
+PyTorch compiler derived: AOTAutograd differentiated the reference, its min-cut
+partitioner chose which tensors the forward saves for the backward, and TorchInductor
+generated the Triton kernels of both passes. Library calls the compiler kept run through
+the granted primitives.
 
-## Starting program
+- Only the code between `# EVOLVE-BLOCK-START` and `# EVOLVE-BLOCK-END` is yours to
+  change. The code before the block (imports and the compiler runtime names the kernels
+  use, such as `triton_helpers`, `triton_heuristics` and `assert_size_stride`) and the
+  code after it (the autograd deployment layer) are fixed: a candidate that changes them
+  is rejected.
+- Inside the block everything may change: the kernels, their launch code, where kernels
+  are fused or split, and which tensors the forward saves and which the backward
+  recomputes. The saved-tensor contract is private to the two pair functions.
+- The rules of section 3 apply to the block exactly as they apply to a module written
+  from scratch; where section 3 says "one self-contained module", what is measured is
+  this program with your block.
 
-{where} holds a correct implementation of this task that the PyTorch compiler derived: \
-AOTAutograd differentiated the reference, its min-cut partitioner chose \
-which tensors the forward saves for the backward, and TorchInductor generated the Triton kernels \
-of both passes. Library calls the compiler kept run through the granted primitives.
-
-- Only the code between `# EVOLVE-BLOCK-START` and `# EVOLVE-BLOCK-END` is yours to change. The \
-code before the block (imports and the compiler runtime names the kernels use, such as \
-`triton_helpers`, `triton_heuristics` and `assert_size_stride`) and the code after it (the \
-autograd deployment layer) are fixed: a candidate that changes them is rejected.
-- Inside the block everything may change: the kernels, their launch code, where kernels are \
-fused or split, and which tensors the forward saves and which the backward recomputes. The \
-saved-tensor contract is private to the two pair functions.
-- The rules above apply to the block exactly as they apply to a module written from scratch. \
-This replaces the deliverable's "one self-contained module": what is measured is this program \
-with your block.
-"""
+The operator is
+""")
 
 
 def system_message(task: "AgentTask") -> str:
@@ -189,7 +184,8 @@ Write a training-ready forward/backward pair for `{spec['op']}` that is
 faster than PyTorch eager autograd at the configuration below, and correct
 within the tolerances in section 2.
 
-{_INSTRUCTIONS}
+## 1. Instructions (identical to the evograd agent's)
+
 {system_message(task)}
 ## 2. What you are given
 
