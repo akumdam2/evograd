@@ -584,16 +584,34 @@ class TestLaunchCodeLegalization(unittest.TestCase):
         ])
 
     def test_a_masked_cudnn_attention_passes_its_mask_on(self):
+        # Under deterministic algorithms the masked call runs memory-efficient
+        # attention, which lays its results out differently from the cuDNN call
+        # that was captured: each result is brought to the layout the code asserts.
+        tag = "'torch.ops.aten._scaled_dot_product_cudnn_attention.default'"
         forward = ["        buf2 = torch.ops.aten._scaled_dot_product_cudnn_attention.default("
-                   "q, k, v, buf1, True, 0.0, False, scale=0.125)"]
+                   "q, k, v, buf1, True, 0.0, False, scale=0.125)",
+                   "        buf3 = buf2[0]",
+                   f"        assert_size_stride(buf3, (1, 2, 4, 8), (64, 8, 16, 1), {tag})",
+                   "        buf4 = buf2[1]",
+                   f"        assert_size_stride(buf4, (1, 2, 4, 1), (8, 4, 1, 1), {tag})"]
         self.assertEqual(_legalize_launch_code(forward, ("vendor_sdpa",), "forward"), [
-            "        buf2 = vendor_sdpa_forward(q, k, v, is_causal=False, scale=0.125, attn_bias=buf1)"])
+            "        buf2 = vendor_sdpa_forward(q, k, v, is_causal=False, scale=0.125, attn_bias=buf1)",
+            "        buf3 = buf2[0]",
+            "        buf3 = _conform_layout(buf3, (1, 2, 4, 8), (64, 8, 16, 1))",
+            forward[2],
+            "        buf4 = buf2[1]"])
+        tag = tag.replace("attention", "attention_backward")
         backward = ["        buf3 = torch.ops.aten._scaled_dot_product_cudnn_attention_backward.default("
                     "dout, q, k, v, out, getitem_1, getitem_6, getitem_7, where, None, None, 4, 4, "
-                    "0.0, False, scale=0.125)"]
+                    "0.0, False, scale=0.125)",
+                    "        buf4 = buf3[0]",
+                    f"        assert_size_stride(buf4, (1, 2, 4, 8), (64, 8, 16, 1), {tag})"]
         self.assertEqual(_legalize_launch_code(backward, ("vendor_sdpa",), "backward"), [
             "        buf3 = vendor_sdpa_backward(dout, q, k, v, out, getitem_1, is_causal=False, "
-            "scale=0.125, attn_bias=where)"])
+            "scale=0.125, attn_bias=where)",
+            "        buf4 = buf3[0]",
+            "        buf4 = _conform_layout(buf4, (1, 2, 4, 8), (64, 8, 16, 1))",
+            backward[2]])
 
     def test_atens_sort_becomes_the_public_sort(self):
         tag = "'torch.ops.aten.sort.stable'"
@@ -604,6 +622,20 @@ class TestLaunchCodeLegalization(unittest.TestCase):
         self.assertEqual(_legalize_launch_code(body, (), "forward"), [
             "        buf0 = torch.sort(reinterpret_tensor(primals_4, (32768, ), (1, ), 0), "
             "stable=False, dim=0, descending=False)", *body[1:]])
+        self.assertEqual(
+            _legalize_launch_code(["        buf5 = torch.ops.aten.histc.default(buf4, 64, 0, 63)"],
+                                  (), "forward"),
+            ["        buf5 = torch.histc(buf4, 64, 0, 63)"])
+
+    def test_a_grouped_gemm_runs_through_vendor_grouped_mm(self):
+        line = "        buf5 = extern_kernels._grouped_mm(buf2, permute_4, cumsum, out_dtype=None)"
+        self.assertEqual(_legalize_launch_code([line], ("vendor_grouped_mm",), "forward"),
+                         ["        buf5 = vendor_grouped_mm(buf2, permute_4, cumsum)"])
+        with self.assertRaisesRegex(RuntimeError, "vendor_grouped_mm grant"):
+            _legalize_launch_code([line], ("vendor_gemm",), "forward")
+        with self.assertRaisesRegex(RuntimeError, "no granted primitive"):
+            _legalize_launch_code([line.replace("out_dtype=None", "out_dtype=torch.float32")],
+                                  ("vendor_grouped_mm",), "forward")
 
     def test_attention_needs_its_grant_and_no_dropout(self):
         call = ("        buf0 = torch.ops.aten._scaled_dot_product_flash_attention.default("

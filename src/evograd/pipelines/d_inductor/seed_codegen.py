@@ -377,8 +377,14 @@ _ATTENTION_CALL = re.compile(
 _EXTERN_CONV = re.compile(r"^(\s*)(\w+) = extern_kernels\.convolution\((.*)\)$")
 _CONV_BACKWARD = re.compile(
     r"^(\s*)(\w+) = torch\.ops\.aten\.convolution_backward\.default\((.*)\)$")
-#: Inductor's fallback to ATen's sort (it generates its own only below 32767 elements).
-_SORT_CALL = re.compile(r"^(\s*\w+ = )torch\.ops\.aten\.sort\.(?:stable|default)\((.*)\)$")
+#: Inductor's fallbacks to ATen's own kernels that are public tensor operations the
+#: rules allow in the block (it generates its own sort only below 32767 elements).
+_PUBLIC_FALLBACK = re.compile(r"^(\s*\w+ = )torch\.ops\.aten\.(sort|histc)\.\w+\((.*)\)$")
+#: A mixture of experts' grouped GEMM, run by the ``vendor_grouped_mm`` primitive.
+_GROUPED_MM = re.compile(r"^(\s*\w+ = )extern_kernels\._grouped_mm\((.*)\)$")
+#: A layout assert on a library call's result (Inductor tags it with the call's name).
+_ASSERT_RESULT = re.compile(
+    r"^(\s*)assert_size_stride\((\w+), (\([^()]*\)), (\([^()]*\)), '[^']*'\)$")
 _ASSERT_ON = re.compile(r"^\s*assert_(?:size_stride|alignment)\((\w+),")
 #: The copy into the captured layout that ``_conform_parameters`` puts before an assert.
 _CONFORM_ON = re.compile(r"^\s*(\w+) = _conform_layout\(\1,")
@@ -489,12 +495,16 @@ def _legalize_launch_code(body: list[str], allowed: tuple[str, ...], side: str) 
     deterministic algorithms, whose logsumexp layout is not cuDNN's, so the
     asserts on that backend state, and the copies into its captured layout, are
     dropped, and the rng state (no dropout) is ``None``; a mask (``attn_bias``)
-    is passed on. ATen's sort becomes the public ``torch.sort``. Any other
-    library call is an error.
+    is passed on, and the results of a masked call are brought to the captured
+    layout (the deterministic backend lays them out differently). A mixture of
+    experts' ``extern_kernels._grouped_mm`` becomes ``vendor_grouped_mm``. ATen's
+    sort and histc become the public ``torch.sort`` and ``torch.histc``. Any
+    other library call is an error.
     """
     out: list[str] = []
     state: set[str] = set()
     result = None  # the forward attention call's result tuple
+    masked: set[str] = set()  # result tuples of masked attention calls, and their items
     for line in body:
         line = line.replace("torch.cuda._DeviceGuard(", "torch.cuda.device(")
         if mm := _EXTERN_MM.match(line):
@@ -547,11 +557,28 @@ def _legalize_launch_code(body: list[str], allowed: tuple[str, ...], side: str) 
                 result = name
             else:  # logsumexp and the rng state, handed back from the forward
                 state.update(set(args[tensors[-1]:]) - {bias})
+            if mask:
+                masked.add(name)
             continue
-        if sort := _SORT_CALL.match(line):
-            # ATen's own sort, which Inductor falls back to past 32766 elements: the
-            # same kernel under its public name, which the rules allow in the block.
-            line = f"{sort.group(1)}torch.sort({sort.group(2)})"
+        if grouped := _GROUPED_MM.match(line):
+            _require(allowed, "vendor_grouped_mm", side, line)
+            parts = [part.strip() for part in _split_top_level(grouped.group(2))]
+            keywords = dict(part.split("=", 1) for part in parts if re.match(r"^\w+=", part))
+            if keywords.pop("out_dtype", "None") != "None" or set(keywords) - {"offs"}:
+                raise RuntimeError(f"{side}: no granted primitive runs {line.strip()!r}")
+            operands = [part for part in parts if not re.match(r"^\w+=", part)]
+            operands += [f"offs={keywords['offs']}"] if "offs" in keywords else []
+            out.append(f"{grouped.group(1)}vendor_grouped_mm({', '.join(operands)})")
+            continue
+        if public := _PUBLIC_FALLBACK.match(line):
+            line = f"{public.group(1)}torch.{public.group(2)}({public.group(3)})"
+        if (item := re.match(r"^\s*(\w+) = (\w+)\[\d+\]$", line)) and item.group(2) in masked:
+            masked.add(item.group(1))
+        if (laid := _ASSERT_RESULT.match(line)) and laid.group(2) in masked:
+            # Under deterministic algorithms a masked call runs memory-efficient
+            # attention, whose results are laid out differently from cuDNN's.
+            indent, name, size, stride = laid.groups()
+            out.append(f"{indent}{name} = _conform_layout({name}, {size}, {stride})")
         if result and (item := re.match(rf"^(\s*)(\w+) = {result}\[(\d+)\]$", line)):
             indent, name, index = item.groups()
             if index != "0":
