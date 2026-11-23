@@ -377,6 +377,8 @@ _ATTENTION_CALL = re.compile(
 _EXTERN_CONV = re.compile(r"^(\s*)(\w+) = extern_kernels\.convolution\((.*)\)$")
 _CONV_BACKWARD = re.compile(
     r"^(\s*)(\w+) = torch\.ops\.aten\.convolution_backward\.default\((.*)\)$")
+#: Inductor's fallback to ATen's sort (it generates its own only below 32767 elements).
+_SORT_CALL = re.compile(r"^(\s*\w+ = )torch\.ops\.aten\.sort\.(?:stable|default)\((.*)\)$")
 _ASSERT_ON = re.compile(r"^\s*assert_(?:size_stride|alignment)\((\w+),")
 #: The copy into the captured layout that ``_conform_parameters`` puts before an assert.
 _CONFORM_ON = re.compile(r"^\s*(\w+) = _conform_layout\(\1,")
@@ -486,8 +488,9 @@ def _legalize_launch_code(body: list[str], allowed: tuple[str, ...], side: str) 
     the primitive returns ``(out, logsumexp)`` and runs flash under
     deterministic algorithms, whose logsumexp layout is not cuDNN's, so the
     asserts on that backend state, and the copies into its captured layout, are
-    dropped, and the rng state (no dropout) is ``None``. Any other library call
-    is an error.
+    dropped, and the rng state (no dropout) is ``None``; a mask (``attn_bias``)
+    is passed on. ATen's sort becomes the public ``torch.sort``. Any other
+    library call is an error.
     """
     out: list[str] = []
     state: set[str] = set()
@@ -533,16 +536,22 @@ def _legalize_launch_code(body: list[str], allowed: tuple[str, ...], side: str) 
             args = [part for part in parts if not re.match(r"^\w+=", part)]
             scale = next((p.split("=", 1)[1] for p in parts if p.startswith("scale=")), "None")
             dropout = args[dropout_at] if len(args) > dropout_at else "0.0"
-            if float(dropout) != 0.0 or (bias_at is not None and args[bias_at] != "None"):
-                raise RuntimeError(f"{side}: aten.{kernel} with dropout or a bias has no granted primitive")
+            if float(dropout) != 0.0:
+                raise RuntimeError(f"{side}: aten.{kernel} with dropout has no granted primitive")
             causal = args[causal_at] if len(args) > causal_at else "False"
+            bias = args[bias_at] if bias_at is not None else "None"
+            mask = "" if bias == "None" else f", attn_bias={bias}"
             out.append(f"{indent}{name} = {primitive}("
-                       f"{', '.join(args[i] for i in tensors)}, is_causal={causal}, scale={scale})")
+                       f"{', '.join(args[i] for i in tensors)}, is_causal={causal}, scale={scale}{mask})")
             if primitive == "vendor_sdpa_forward":
                 result = name
             else:  # logsumexp and the rng state, handed back from the forward
-                state.update(args[tensors[-1]:])
+                state.update(set(args[tensors[-1]:]) - {bias})
             continue
+        if sort := _SORT_CALL.match(line):
+            # ATen's own sort, which Inductor falls back to past 32766 elements: the
+            # same kernel under its public name, which the rules allow in the block.
+            line = f"{sort.group(1)}torch.sort({sort.group(2)})"
         if result and (item := re.match(rf"^(\s*)(\w+) = {result}\[(\d+)\]$", line)):
             indent, name, index = item.groups()
             if index != "0":

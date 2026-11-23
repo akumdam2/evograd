@@ -127,7 +127,9 @@ two is what the frontend contributes.
   and the `vendor_sdpa_forward` / `vendor_sdpa_backward` pair for
   `scaled_dot_product_attention`. Each runs the kernel eager runs for its
   inputs: cuDNN attention in training and flash under deterministic algorithms
-  for half precision, memory-efficient attention for float32; the convolution
+  for half precision (memory-efficient attention there when the call passes a
+  mask, `attn_bias`, which flash does not take), memory-efficient attention for
+  float32; the convolution
   eager's dispatcher picks (cuDNN, or PyTorch's own depthwise kernels). evograd's
   unified seed is refused when it would keep a library call no granted primitive
   runs (`check_preserved`), so it never uses a kernel the other agents may not

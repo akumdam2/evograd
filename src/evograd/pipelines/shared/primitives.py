@@ -286,65 +286,82 @@ VENDOR_SDPA_SOURCE = '''
 # evograd.pipelines.shared.primitives. Evolution may call it; it may not
 # change it. The fused-attention kernel eager PyTorch itself runs, chosen the
 # way its dispatcher chooses it. Half precision: cuDNN in a training
-# configuration, flash under torch.use_deterministic_algorithms (cuDNN's
-# backward is not reproducible, so the deterministic dispatcher excludes it).
-# Verification runs deterministic and compares flash with flash; timing runs as
-# training does and compares cuDNN with cuDNN. float32, which neither flash nor
+# configuration; under torch.use_deterministic_algorithms (cuDNN's backward is
+# not reproducible, so the deterministic dispatcher excludes it) flash, or
+# memory-efficient attention when there is a mask, which flash does not take.
+# Verification runs deterministic and timing runs as training does; each
+# compares the same backend on both sides. float32, which neither flash nor
 # cuDNN takes: memory-efficient attention in both modes (its backward has a
 # deterministic mode of its own).
 
-def _vendor_sdpa_backend(q):
+def _vendor_sdpa_backend(q, k=None, attn_bias=None):
+    """The backend, and the mask as that backend takes it: memory-efficient
+    attention wants it the way eager hands it over, expanded to [B, HQ, T, S]
+    with 16-element-aligned rows."""
     if q.dtype == torch.float32:
-        return "efficient"
-    return "flash" if torch.are_deterministic_algorithms_enabled() else "cudnn"
+        backend = "efficient"
+    elif torch.are_deterministic_algorithms_enabled():
+        backend = "flash" if attn_bias is None else "efficient"
+    else:
+        backend = "cudnn"
+    if attn_bias is not None and backend == "efficient":
+        attn_bias = attn_bias.expand(q.shape[0], q.shape[1], q.shape[2], k.shape[2])
+        if attn_bias.stride(-1) != 1 or attn_bias.stride(-2) % 16:
+            size = attn_bias.shape[-1]
+            attn_bias = torch.nn.functional.pad(attn_bias, (0, -size % 16))[..., :size]
+    return backend, attn_bias
 
 
-def vendor_sdpa_forward(q, k, v, is_causal=True, scale=None):
+def vendor_sdpa_forward(q, k, v, is_causal=True, scale=None, attn_bias=None):
     """Fused scaled-dot-product attention, forward.
 
-    ``q`` is ``[B, HQ, T, D]``; ``k`` and ``v`` are ``[B, HK, T, D]`` with
-    ``HK`` dividing ``HQ`` (grouped-query attention is the kernel's own; float32
-    needs ``HK == HQ``). No mask, no dropout. Returns ``(out, logsumexp)``;
-    ``logsumexp`` is what the backward needs and is the caller's to save (its
-    layout is the backend's; pass it back unchanged). ``no_grad`` because the
-    pair differentiates itself.
+    ``q`` is ``[B, HQ, T, D]``; ``k`` and ``v`` are ``[B, HK, S, D]`` with
+    ``HK`` dividing ``HQ`` (grouped-query attention is the kernel's own;
+    memory-efficient attention needs ``HK == HQ``). ``attn_bias`` is None or an
+    additive mask of ``q``'s dtype, broadcastable to ``[B, HQ, T, S]`` (0 keeps,
+    -inf masks). No dropout. Returns ``(out, logsumexp)``; ``logsumexp`` is what
+    the backward needs and is the caller's to save (its layout is the
+    backend's; pass it back unchanged). ``no_grad`` because the pair
+    differentiates itself.
     """
     if q.dim() != 4 or k.dim() != 4 or v.dim() != 4:
         raise ValueError("vendor_sdpa_forward takes [B, H, T, D] tensors")
-    backend = _vendor_sdpa_backend(q)
+    backend, bias = _vendor_sdpa_backend(q, k, attn_bias)
     if backend == "efficient" and not q.shape[1] == k.shape[1] == v.shape[1]:
-        raise ValueError("vendor_sdpa_forward: float32 attention needs as many key/value "
+        raise ValueError("vendor_sdpa_forward: memory-efficient attention (float32, or a "
+                         "mask under deterministic algorithms) needs as many key/value "
                          "heads as query heads")
     with torch.no_grad():
         if backend == "efficient":
             out, logsumexp, *_ = torch.ops.aten._scaled_dot_product_efficient_attention(
-                q, k, v, None, True, 0.0, bool(is_causal), scale=scale)
+                q, k, v, bias, True, 0.0, bool(is_causal), scale=scale)
         elif backend == "flash":
             out, logsumexp, *_ = torch.ops.aten._scaled_dot_product_flash_attention(
                 q, k, v, 0.0, bool(is_causal), False, scale=scale)
         else:
             out, logsumexp, *_ = torch.ops.aten._scaled_dot_product_cudnn_attention(
-                q, k, v, None, True, 0.0, bool(is_causal), False, scale=scale)
+                q, k, v, bias, True, 0.0, bool(is_causal), False, scale=scale)
     return out, logsumexp
 
 
-def vendor_sdpa_backward(dout, q, k, v, out, logsumexp, is_causal=True, scale=None):
+def vendor_sdpa_backward(dout, q, k, v, out, logsumexp, is_causal=True, scale=None,
+                         attn_bias=None):
     """Fused scaled-dot-product attention, backward.
 
-    Takes the forward's inputs and both of its results, from the same mode
-    (deterministic or not) as the forward; returns ``(dq, dk, dv)`` with the
-    shapes of ``q``, ``k`` and ``v``.
+    Takes the forward's inputs (``attn_bias`` included) and both of its
+    results, from the same mode (deterministic or not) as the forward; returns
+    ``(dq, dk, dv)`` with the shapes of ``q``, ``k`` and ``v``.
     """
     if dout.shape != out.shape:
         raise ValueError(f"vendor_sdpa_backward: dout {tuple(dout.shape)} vs out {tuple(out.shape)}")
-    # No dropout, no mask, dense [B, H, T, D] inputs: philox state, attn_bias
-    # and the nested-layout cum_seq tensors stay undefined (None). A defined
-    # cum_seq tensor would select the ragged layout.
-    backend = _vendor_sdpa_backend(q)
+    # No dropout, dense [B, H, T, D] inputs: philox state and the nested-layout
+    # cum_seq tensors stay undefined (None). A defined cum_seq tensor would
+    # select the ragged layout.
+    backend, bias = _vendor_sdpa_backend(q, k, attn_bias)
     with torch.no_grad():
         if backend == "efficient":
             dq, dk, dv, _ = torch.ops.aten._scaled_dot_product_efficient_attention_backward(
-                dout, q, k, v, None, out, logsumexp, None, None, 0.0, [True, True, True, False],
+                dout, q, k, v, bias, out, logsumexp, None, None, 0.0, [True, True, True, False],
                 bool(is_causal), scale=scale)
         elif backend == "flash":
             dq, dk, dv = torch.ops.aten._scaled_dot_product_flash_attention_backward(
@@ -352,7 +369,7 @@ def vendor_sdpa_backward(dout, q, k, v, out, logsumexp, is_causal=True, scale=No
                 bool(is_causal), None, None, scale=scale)
         else:
             dq, dk, dv = torch.ops.aten._scaled_dot_product_cudnn_attention_backward(
-                dout, q, k, v, out, logsumexp, None, None, None, None, None,
+                dout, q, k, v, out, logsumexp, None, None, bias, None, None,
                 q.shape[2], k.shape[2], 0.0, bool(is_causal), scale=scale)
     return dq, dk, dv
 '''
@@ -453,10 +470,11 @@ REGISTRY: dict[str, TrustedPrimitive] = {
         name="vendor_sdpa",
         symbols=("_vendor_sdpa_backend", "vendor_sdpa_forward", "vendor_sdpa_backward"),
         source=VENDOR_SDPA_SOURCE,
-        summary=("fused (causal or full, grouped-query) attention through the vendor kernel "
-                 "eager runs (half precision: cuDNN, flash under deterministic algorithms; "
-                 "float32: memory-efficient attention), as an explicit forward/backward pair, "
-                 "no autograd"),
+        summary=("fused (causal or full, grouped-query, optionally with an additive mask "
+                 "attn_bias) attention through the vendor kernel eager runs (half precision: "
+                 "cuDNN; under deterministic algorithms flash, or memory-efficient attention "
+                 "with a mask; float32: memory-efficient attention), as an explicit "
+                 "forward/backward pair, no autograd"),
         preserves=tuple(f"aten._scaled_dot_product_{backend}_attention{phase}.default"
                         for backend in ("cudnn", "flash", "efficient")
                         for phase in ("", "_backward")),

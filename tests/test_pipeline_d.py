@@ -574,9 +574,36 @@ class TestLaunchCodeLegalization(unittest.TestCase):
             "        assert_size_stride(dout, (2, 6, 4, 8), (192, 8, 48, 1))",
             "        buf5 = vendor_sdpa_backward(dout, q, k, v, out, getitem_4, is_causal=False, scale=None)",
         ])
-        with self.assertRaisesRegex(RuntimeError, "bias"):
-            _legalize_launch_code([backward[-1].replace("v, None, out", "v, bias, out")],
-                                  ("vendor_sdpa",), "backward")
+        # A mask is passed on, and stays conformed and asserted like any other input.
+        masked = ["        assert_size_stride(bias, (2, 6, 4, 4), (96, 16, 4, 1))",
+                  backward[-1].replace("v, None, out", "v, bias, out")]
+        self.assertEqual(_legalize_launch_code(masked, ("vendor_sdpa",), "backward"), [
+            masked[0],
+            "        buf5 = vendor_sdpa_backward(dout, q, k, v, out, getitem_4, is_causal=False, "
+            "scale=None, attn_bias=bias)",
+        ])
+
+    def test_a_masked_cudnn_attention_passes_its_mask_on(self):
+        forward = ["        buf2 = torch.ops.aten._scaled_dot_product_cudnn_attention.default("
+                   "q, k, v, buf1, True, 0.0, False, scale=0.125)"]
+        self.assertEqual(_legalize_launch_code(forward, ("vendor_sdpa",), "forward"), [
+            "        buf2 = vendor_sdpa_forward(q, k, v, is_causal=False, scale=0.125, attn_bias=buf1)"])
+        backward = ["        buf3 = torch.ops.aten._scaled_dot_product_cudnn_attention_backward.default("
+                    "dout, q, k, v, out, getitem_1, getitem_6, getitem_7, where, None, None, 4, 4, "
+                    "0.0, False, scale=0.125)"]
+        self.assertEqual(_legalize_launch_code(backward, ("vendor_sdpa",), "backward"), [
+            "        buf3 = vendor_sdpa_backward(dout, q, k, v, out, getitem_1, is_causal=False, "
+            "scale=0.125, attn_bias=where)"])
+
+    def test_atens_sort_becomes_the_public_sort(self):
+        tag = "'torch.ops.aten.sort.stable'"
+        body = ["        buf0 = torch.ops.aten.sort.stable(reinterpret_tensor(primals_4, (32768, ), "
+                "(1, ), 0), stable=False, dim=0, descending=False)",
+                "        buf1 = buf0[0]",
+                f"        assert_size_stride(buf1, (32768, ), (1, ), {tag})"]
+        self.assertEqual(_legalize_launch_code(body, (), "forward"), [
+            "        buf0 = torch.sort(reinterpret_tensor(primals_4, (32768, ), (1, ), 0), "
+            "stable=False, dim=0, descending=False)", *body[1:]])
 
     def test_attention_needs_its_grant_and_no_dropout(self):
         call = ("        buf0 = torch.ops.aten._scaled_dot_product_flash_attention.default("

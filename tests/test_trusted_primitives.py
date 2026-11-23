@@ -443,19 +443,21 @@ class TestVendorSdpaCapability(unittest.TestCase):
         self.assertLess(layer.index("def vendor_gemm"), layer.index("def vendor_sdpa_forward"))
         self.assertIn("def vendor_sdpa_backward", layer)
 
-    def _kernels(self, dtype, deterministic, heads=(4, 4)):
-        """The aten ops one forward and one backward reach, on the meta device."""
+    def _kernels(self, dtype, deterministic, heads=(4, 4), mask=False):
+        """The attention ops one forward and one backward reach, on the meta device."""
         sdpa = _exec_primitive(VENDOR_SDPA_SOURCE)
         before = torch.are_deterministic_algorithms_enabled()
         self.addCleanup(torch.use_deterministic_algorithms, before)
         torch.use_deterministic_algorithms(deterministic)
         q = torch.empty(2, heads[0], 64, 32, device="meta", dtype=dtype)
         kv = torch.empty(2, heads[1], 64, 32, device="meta", dtype=dtype)
+        bias = torch.empty(2, 1, 64, 64, device="meta", dtype=dtype) if mask else None
         with _Recorded() as recorded:
-            out, lse = sdpa["vendor_sdpa_forward"](q, kv, kv, is_causal=False)
-            grads = sdpa["vendor_sdpa_backward"](out, q, kv, kv, out, lse, is_causal=False)
+            out, lse = sdpa["vendor_sdpa_forward"](q, kv, kv, is_causal=False, attn_bias=bias)
+            grads = sdpa["vendor_sdpa_backward"](out, q, kv, kv, out, lse, is_causal=False,
+                                                 attn_bias=bias)
         self.assertEqual([g.shape for g in grads], [q.shape, kv.shape, kv.shape])
-        return recorded.ops
+        return [op for op in recorded.ops if "attention" in op]
 
     def test_it_runs_the_backend_eager_dispatches_to(self):
         # Half precision: cuDNN in training, flash under deterministic algorithms.
@@ -468,6 +470,26 @@ class TestVendorSdpaCapability(unittest.TestCase):
         for deterministic in (False, True):
             self.assertEqual(self._kernels(torch.float32, deterministic),
                              [efficient, f"{efficient}_backward"])
+
+    def test_a_mask_leaves_flash_for_memory_efficient_attention(self):
+        # Flash takes no mask, so the deterministic dispatcher hands a masked call
+        # to memory-efficient attention; cuDNN (training) takes the mask itself.
+        cudnn, efficient = (f"_scaled_dot_product_{name}_attention" for name in ("cudnn", "efficient"))
+        self.assertEqual(self._kernels(torch.bfloat16, False, mask=True), [cudnn, f"{cudnn}_backward"])
+        for dtype in (torch.bfloat16, torch.float32):
+            self.assertEqual(self._kernels(dtype, True, mask=True),
+                             [efficient, f"{efficient}_backward"])
+        with self.assertRaises(ValueError):  # memory-efficient attention has no grouped query
+            self._kernels(torch.bfloat16, True, heads=(4, 2), mask=True)
+
+    def test_memory_efficient_attention_gets_the_mask_expanded_and_row_aligned(self):
+        backend_of = _exec_primitive(VENDOR_SDPA_SOURCE)["_vendor_sdpa_backend"]
+        q = torch.empty(2, 4, 40, 32, device="meta", dtype=torch.float32)
+        bias = torch.empty(2, 1, 40, 40, device="meta", dtype=torch.float32)
+        backend, given = backend_of(q, q, bias)
+        self.assertEqual((backend, tuple(given.shape)), ("efficient", (2, 4, 40, 40)))
+        self.assertEqual((given.stride(-1), given.stride(-2) % 16), (1, 0))
+        self.assertEqual(backend_of(q), ("efficient", None))
 
     def test_float32_refuses_grouped_query_heads(self):
         self.assertEqual(len(self._kernels(torch.bfloat16, True, heads=(4, 2))), 2)
