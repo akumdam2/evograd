@@ -38,7 +38,8 @@ FINAL_PROGRAM = "final_program.py"
 _METRICS = ("combined_score", "speedup", "full_step_speedup", "backward_speedup",
             "weighted_speedup", "forward_ms", "backward_from_saved_ms",
             "raw_forward_backward_full_step_ms", "baseline_latency_ms",
-            "baseline_full_step_ms", "baseline_raw_full_step_ms", "saved_bytes", "input_bytes")
+            "baseline_full_step_ms", "baseline_raw_full_step_ms", "saved_bytes", "input_bytes",
+            "peak_memory_bytes", "baseline_peak_memory_bytes", "peak_memory_ratio")
 
 
 def score(task_dir: str | Path, program: str | Path, *, run_dir: str | Path,
@@ -126,8 +127,8 @@ def compare(paths: list[Path]) -> str:
         return "-" if value is None else fmt.format(value)
 
     rows = ["| agent | accepted | correct | combined_score | bwd speedup | full-step speedup "
-            "| saved/input | evaluations | API requests | wall s |",
-            "|---|---|---|---|---|---|---|---|---|---|"]
+            "| peak memory ratio | saved/input | evaluations | API requests | wall s |",
+            "|---|---|---|---|---|---|---|---|---|---|---|"]
     for r in sorted(results, key=lambda r: -(r.get("combined_score") or float("-inf"))):
         metrics = r.get("metrics") or {}
         run = r.get("run") or {}
@@ -138,7 +139,8 @@ def compare(paths: list[Path]) -> str:
         rows.append(
             f"| {r['agent']} | {r.get('accepted')} | {r.get('correct')} "
             f"| {cell(r.get('combined_score'))} | {cell(metrics.get('speedup'))} "
-            f"| {cell(metrics.get('full_step_speedup'))} | {cell(saved, '{:.2f}')} "
+            f"| {cell(metrics.get('full_step_speedup'))} "
+            f"| {cell(metrics.get('peak_memory_ratio'), '{:.2f}')} | {cell(saved, '{:.2f}')} "
             f"| {run.get('evaluations', '-')} | {calls} "
             f"| {run.get('wall_seconds', '-')} |")
     return f"Task `{tasks.pop()}`\n\n" + "\n".join(rows) + "\n"

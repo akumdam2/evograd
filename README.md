@@ -477,10 +477,14 @@ Available scoring policies are:
 | Policy                              | Objective                                                          |
 | ----------------------------------- | ------------------------------------------------------------------ |
 | `speed`                             | Backward speedup                                                   |
-| `speed_memory`                      | Weighted backward/full-step speedup with a saved-memory penalty    |
+| `speed_memory`                      | Weighted backward/full-step speedup with a peak-memory penalty     |
 | `speed_memory_min`                  | Minimum of backward and full-step speedup, memory-penalized        |
 | `speed_memory_min_geomean`          | Geometric-mean minimum speedup, memory-penalized                   |
 | `speed_memory_min_weighted_geomean` | Weighted geometric mean with a worst-case guard and memory penalty |
+
+The memory-penalized policies divide the speedup by `1 + 0.1 * peak_memory_ratio`,
+where `peak_memory_ratio` is the peak GPU memory of one forward+backward step
+relative to eager autograd's.
 
 The default is the pack's scoring policy, and its baseline (`auto`: PyTorch
 autograd, eager). A declaration may also expose a reviewed library pair baseline

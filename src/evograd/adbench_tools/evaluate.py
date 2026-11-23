@@ -78,7 +78,8 @@ class EvalRecord:
                 "speedup", "full_step_speedup", "backward_speedup", "weighted_speedup",
                 "forward_ms", "backward_from_saved_ms", "raw_forward_backward_full_step_ms",
                 "baseline_latency_ms", "baseline_full_step_ms", "baseline_raw_full_step_ms",
-                "saved_bytes", "input_bytes")
+                "saved_bytes", "input_bytes", "peak_memory_bytes",
+                "baseline_peak_memory_bytes", "peak_memory_ratio")
         metrics = {k: v for k, v in self.metrics.items()
                    if k in keep or k.endswith("_correct")}
         text = "metrics:\n" + json.dumps(metrics, indent=2, sort_keys=True)

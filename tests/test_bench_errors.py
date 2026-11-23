@@ -69,6 +69,7 @@ class TestRunBenchmarksErrors(unittest.TestCase):
             "weighted_geomean_min_speedup_per_case",
             "worst_case_min_speedup",
             "saved_memory_ratio",
+            "peak_memory_ratio",
         ):
             self.assertEqual(aggregate[key], 0.0, key)
 

@@ -3,9 +3,13 @@
 The old repo encoded these as per-bench evaluator *files* selected by env vars
 (``evaluator_autograd_pair_speed_memory.py``,
 ``..._speed_memory_min_geomean.py``, ...). Here a policy is data: one
-:class:`ScoringPolicy` per mode, applied by one evaluator. The arithmetic is
-ported unchanged from ``_score_from_aggregate`` so scores are comparable
-across repos.
+:class:`ScoringPolicy` per mode, applied by one evaluator.
+
+The memory-aware modes divide a speedup by ``1 + memory_penalty_weight *
+peak_memory_ratio``, where ``peak_memory_ratio`` is the peak GPU memory of one
+forward+backward step relative to eager autograd's (``tier1.fast``). Until
+2026-11-23 the penalty was ``0.05 * saved_bytes / input_bytes``; scores from
+before that date are not comparable with later ones.
 """
 
 from __future__ import annotations
@@ -21,7 +25,7 @@ class ScoringPolicy:
     name: str
     mode: str  # speed_only | speed_memory | speed_memory_min | *_geomean | *_weighted_geomean
     full_step_weight: float = 0.5
-    memory_penalty_weight: float = 0.05
+    memory_penalty_weight: float = 0.1
     worst_case_guard: bool = True
     # Optional per-benchmark-case weights for the weighted-geomean modes; None
     # means uniform.
@@ -49,9 +53,10 @@ CUSTOM_FEATURE_DIMENSION_DEFAULTS: dict[str, float] = {
     # >1 = large-shape specialist, <1 = small-shape specialist, 1 = generalist.
     "shape_specialization": 1.0,
 }
-# saved_memory_ratio is the behavioral axis that matters for autograd pairs:
-# it keeps recompute-heavy and cache-heavy backward strategies in separate
-# cells instead of letting the memory penalty collapse the tradeoff.
+# saved_memory_ratio (saved_bytes / input_bytes) is the behavioral axis that
+# matters for autograd pairs: it keeps recompute-heavy and cache-heavy backward
+# strategies in separate cells instead of letting the memory penalty collapse
+# the tradeoff. It describes the strategy; the score's penalty is on peak memory.
 DEFAULT_FEATURE_DIMENSIONS = ("complexity", "saved_memory_ratio")
 
 
@@ -137,10 +142,11 @@ def weighted_geomean(values: list[float], weights: list[float] | None) -> float:
 def score_from_aggregate(
     aggregate: dict[str, float], policy: ScoringPolicy
 ) -> tuple[float, dict[str, float]]:
-    """Ported unchanged from the old evaluator's ``_score_from_aggregate``."""
+    """The policy's score, and the quantities it was computed from."""
     backward_speedup = float(aggregate["speedup_vs_baseline_backward"])
     full_step_speedup = float(aggregate["speedup_vs_baseline_full_step"])
     saved_memory_ratio = float(aggregate["saved_memory_ratio"])
+    peak_memory_ratio = float(aggregate["peak_memory_ratio"])
     weighted_speedup = (
         (1.0 - policy.full_step_weight) * backward_speedup
         + policy.full_step_weight * full_step_speedup
@@ -169,7 +175,7 @@ def score_from_aggregate(
     worst_case_guard_factor = (
         min(1.0, worst_case_min_speedup) if policy.worst_case_guard else 1.0
     )
-    memory_penalty_factor = 1.0 + policy.memory_penalty_weight * saved_memory_ratio
+    memory_penalty_factor = 1.0 + policy.memory_penalty_weight * peak_memory_ratio
 
     if policy.mode == "speed_memory":
         score = weighted_speedup / memory_penalty_factor
@@ -196,6 +202,7 @@ def score_from_aggregate(
         "worst_case_min_speedup": worst_case_min_speedup,
         "worst_case_guard_factor": worst_case_guard_factor,
         "saved_memory_ratio": saved_memory_ratio,
+        "peak_memory_ratio": peak_memory_ratio,
         "memory_penalty_factor": memory_penalty_factor,
         "score_mode_speed_memory": 1.0 if policy.mode == "speed_memory" else 0.0,
         "score_mode_speed_memory_min": 1.0 if policy.mode == "speed_memory_min" else 0.0,

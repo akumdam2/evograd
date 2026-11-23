@@ -533,6 +533,7 @@ driver calls it at the end unless told `--no-score`):
 table, sorted by `combined_score`, with columns:
 - accepted, correct, `combined_score`;
 - backward and full-step speedup;
+- peak memory ratio (one forward+backward step, relative to eager autograd);
 - saved/input bytes;
 - evaluations, LLM calls, wall time.
 

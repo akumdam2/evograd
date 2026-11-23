@@ -590,6 +590,8 @@ def build_evaluate(
             "baseline_raw_full_step_ms": float(aggregate["baseline_raw_full_step_ms"]),
             "saved_bytes": float(aggregate["saved_bytes"]),
             "input_bytes": float(aggregate["input_bytes"]),
+            "peak_memory_bytes": float(aggregate["peak_memory_bytes"]),
+            "baseline_peak_memory_bytes": float(aggregate["baseline_peak_memory_bytes"]),
         }
         metrics.update(_baseline_metrics(aggregate))
         metrics.update({k: float(v) for k, v in score_details.items()})

@@ -223,6 +223,21 @@ def median_ms_timed_region(
     return float(statistics.median(times))
 
 
+def step_peak_memory_bytes(step: Callable[[], object]) -> int:
+    """Peak GPU memory over one call of ``step``, its result still alive.
+
+    The allocator's high-water mark, as the Tier 2 runner reads it for a deployed
+    operator: everything live on the device counts, the caller's inputs included.
+    """
+    torch.cuda.synchronize()
+    torch.cuda.reset_peak_memory_stats()
+    result = step()
+    torch.cuda.synchronize()
+    peak = int(torch.cuda.max_memory_allocated())
+    del result
+    return peak
+
+
 def benchmark_case(
     op: OpDecl,
     module,
@@ -335,6 +350,14 @@ def benchmark_case(
         )
 
     saved_byte_count = saved_bytes(saved_tensors)
+    saved_description = describe_saved(saved_tensors)
+    # Peak memory of one training step through autograd, the candidate's and
+    # eager's (the memory reference whatever the timing baseline is). Nothing of
+    # the candidate is alive when either is measured, so both start from the same
+    # state: the case's inputs and upstream gradients. Neither is cached.
+    del _y, saved, saved_tensors
+    peak_memory = step_peak_memory_bytes(candidate_autograd_full_step)
+    baseline_peak_memory = step_peak_memory_bytes(baseline_full_step)
     input_byte_count = int(
         sum(
             inputs[name].numel() * inputs[name].element_size()
@@ -360,7 +383,10 @@ def benchmark_case(
         "saved_bytes": saved_byte_count,
         "input_bytes": input_byte_count,
         "saved_memory_ratio": saved_byte_count / max(input_byte_count, 1),
-        "saved_tensors": describe_saved(saved_tensors),
+        "saved_tensors": saved_description,
+        "peak_memory_bytes": peak_memory,
+        "baseline_peak_memory_bytes": baseline_peak_memory,
+        "peak_memory_ratio": peak_memory / max(baseline_peak_memory, 1),
     }
     return _add_pytorch_autograd_aliases(report, performance_baseline)
 
@@ -472,6 +498,8 @@ def _aggregate_report(
         "baseline_raw_full_step_ms": 0.0,
         "saved_bytes": 0.0,
         "input_bytes": 0.0,
+        "peak_memory_bytes": 0.0,
+        "baseline_peak_memory_bytes": 0.0,
     }
     for report in cases:
         for key in totals:
@@ -557,6 +585,9 @@ def _aggregate_report(
     )
     totals["worst_case_min_speedup"] = min(min_speedups) if min_speedups else 0.0
     totals["saved_memory_ratio"] = totals["saved_bytes"] / max(totals["input_bytes"], 1e-9)
+    totals["peak_memory_ratio"] = totals["peak_memory_bytes"] / max(
+        totals["baseline_peak_memory_bytes"], 1e-9
+    )
     return {
         "aggregate": totals,
         "cases": cases,
