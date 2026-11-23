@@ -258,8 +258,8 @@ def capture_inductor_pair(
         )
     import torch
     import torch._inductor.config as inductor_config
-    from functorch.compile import aot_function, min_cut_rematerialization_partition
-    from torch._inductor.compile_fx import compile_fx_inner
+    from functorch.compile import aot_function
+    from torch._inductor.compile_fx import compile_fx_inner, partition_fn
     from torch._guards import detect_fake_mode
     from torch._inductor.decomposition import select_decomp_table
     from torch._subclasses.fake_tensor import FakeTensorMode
@@ -319,10 +319,15 @@ def capture_inductor_pair(
         slot[0] = "backward"
         return compile_fx_inner(gm, example_inputs)
 
+    # torch.compile's own partition entry: Inductor's joint-graph passes (constant
+    # folding and its pattern rewrites, such as a scatter into a constant tensor
+    # becoming a pointwise expression in cross entropy's backward), then the
+    # min-cut partitioner. Partitioning the joint graph as traced skips those
+    # rewrites, and the seed is then not the code torch.compile would run.
     def partition(gm, joint_inputs, **kwargs):
         if graph_observer is not None:
             graph_observer("joint", gm)
-        return min_cut_rematerialization_partition(gm, joint_inputs, **kwargs)
+        return partition_fn(gm, joint_inputs, **kwargs)
 
     # Inductor may lay out a saved activation its own way (stride padding,
     # layout optimization). torch.compile hands the forward's actual output
@@ -340,11 +345,7 @@ def capture_inductor_pair(
                 traced,
                 fw_compiler,
                 bw_compiler,
-                partition_fn=(
-                    min_cut_rematerialization_partition
-                    if graph_observer is None
-                    else partition
-                ),
+                partition_fn=partition,
                 # compile_fx_inner expects a graph already lowered through
                 # Inductor's decomposition table; without it, ops that have
                 # both a decomp and a fallback trip an assertion.

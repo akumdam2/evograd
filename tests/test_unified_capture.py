@@ -54,6 +54,22 @@ class TestUnifiedCaptureContract(unittest.TestCase):
             capture_inductor_pair(op, SMALL["fused_add_rms_norm"][0], device="cpu")
 
 
+class TestCaptureIsTorchCompiles(unittest.TestCase):
+    """The capture partitions through Inductor's own entry, joint-graph passes included."""
+
+    def test_cross_entropy_backward_has_no_dense_scatter_target(self):
+        # Traced, the backward scatters -1/N into a zero tensor the size of the
+        # logits and then reads it back. torch.compile's joint-graph passes turn
+        # that into a pointwise `where`; a seed without them carried the extra
+        # logits-sized buffer (2.5 GB on Qwen3) and ran its backward at 0.43x.
+        op = get_task("cross_entropy")
+        workload = Workload(dims={"rows": 8, "cols": 32}, dtype="float32")
+        pair = capture_inductor_pair(op, workload, device="cpu", dynamic=False)
+        backward = pair.backward_source
+        self.assertIn("where", backward)
+        self.assertEqual(backward.count("empty_strided_cpu((8, 32)"), 1, backward)
+
+
 class TestCompilerRewrites(unittest.TestCase):
     """A preserved call still maps back after post-grad passes rewrote its inputs."""
 
