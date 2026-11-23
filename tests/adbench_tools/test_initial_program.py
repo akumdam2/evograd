@@ -136,19 +136,19 @@ def test_initial_program_copies_the_seed_and_its_contract_into_the_run(small_tas
     (entry,) = read_lines(ledger.root / EVALUATIONS_FILE)
     assert entry["correct"] and entry["program"] == str(initial.seed)
     assert common.best_evaluated(ledger) == initial.seed
-    # A seeded agent's statement is everyone's statement except for one paragraph:
-    # section 2's opening describes the seed instead of saying there is no program.
+    # A seeded agent's statement is everyone's statement except for one place:
+    # section 1 describes the seed instead of saying there is no starting program.
     statement = initial.statement(small_task, where="`candidate.py`")
     plain = small_task.statement
-    opening = "There is no working starting program"
-    before, rest = plain.split(opening)
+    opening = "There is no starting program: you write the module from scratch.\n"
+    before, after = plain.split(opening)
+    assert before.endswith("## 1. Starting point\n\n") and after.startswith("\n## 2. Operator")
     assert statement.startswith(before) and opening not in statement
     assert statement[len(before):].startswith("You start from a correct program. `candidate.py` holds")
-    after = rest[rest.index("The operator is\n"):]
     assert statement.endswith(after) and statement.count(after) == 1
     assert "EVOLVE-BLOCK-START" in statement[len(before):-len(after)]
     with pytest.raises(ValueError, match="no longer reads"):
-        with_starting_program(plain.replace("There is no working", "There is not a working"), "x")
+        with_starting_program(plain.replace("There is no starting", "There is not a starting"), "x")
 
 
 def test_initial_program_refuses_a_seed_its_contract_does_not_pin(small_task, seed, tmp_path):
@@ -171,7 +171,7 @@ def test_a_coding_agent_starts_from_the_seed_and_falls_back_to_it(small_task, se
     assert (workspace.root / "candidate.py").read_text() == SEED
     assert workspace.evaluator.contract == ledger.root / "seed" / CONTRACT_FILE
     prompt = (ledger.root / shared.PROMPT).read_text()
-    assert "It starts as a correct program (see section 2)" in prompt
+    assert "It starts as a correct program (see section 1)" in prompt
     assert "You start from a correct program. `candidate.py` holds" in prompt
     assert "You start from a correct program" in (workspace.root / "TASK.md").read_text()
     # Untouched, the seed is no deliverable of the agent's: the run delivers the seed itself.

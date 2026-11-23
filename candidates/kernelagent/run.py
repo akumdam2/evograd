@@ -133,8 +133,8 @@ returns outputs and input gradients, flattened to one float32 vector, computed
 by eager PyTorch autograd on the runtime reference. Inputs are the evaluator's
 own inputs at the task's configuration. Generated; do not edit.
 
-The comments below are the task: what kernel.py must define, the rules it is
-checked against and how it is judged. The code after them is only the PyTorch
+The comments below are the task: what kernel.py must define and the rules it is
+checked against. The code after them is only the PyTorch
 baseline this harness times kernel_function against.
 """
 {commented}

@@ -136,7 +136,8 @@ def load(root: str | Path) -> AgentTask:
     root = Path(root).resolve()
     spec = json.loads((root / TASK_FILE).read_text(encoding="utf-8"))
     if spec.get("schema") != TASK_SCHEMA:
-        raise ValueError(f"{root}: not an adbench-tools task pack ({spec.get('schema')!r})")
+        raise ValueError(f"{root}: task pack schema {spec.get('schema')!r}, this code reads "
+                         f"{TASK_SCHEMA!r}; rebuild the pack")
     return AgentTask(root=root, spec=spec)
 
 
@@ -369,7 +370,7 @@ def build_task(
         render_primitives_module,
         render_skeleton,
     )
-    from evograd.adbench_tools.statement import render_statement, system_message
+    from evograd.adbench_tools.statement import render_statement
     from evograd.evolve.scoring import get_policy
     from evograd.opdecl.baselines import resolve_performance_baseline
     from evograd.pipelines.unified.synthesize import scoped_op
@@ -415,11 +416,6 @@ def build_task(
         "model": model, "case_id": case_id, "frequency": observed.frequency,
         "reference_contract": base.reference_contract,
         "abi": describe_abi(scoped, workload),
-        "semantics": {
-            "forward": scoped.forward_semantics,
-            "backward": scoped.backward_semantics,
-            "extra_constraints": scoped.extra_constraints,
-        },
         "gate1_tolerances": _gate1_tolerances(scoped, workload),
         "search_correctness": search,
         "allowed_primitives": list(allowed),
@@ -438,7 +434,6 @@ def build_task(
     (root / STATEMENT_FILE).write_text(statement, encoding="utf-8")
     (root / SKELETON_FILE).write_text(render_skeleton(task), encoding="utf-8")
     spec["statement_sha256"] = hashlib.sha256(statement.encode()).hexdigest()
-    spec["system_message_sha256"] = hashlib.sha256(system_message(task).encode()).hexdigest()
     (root / TASK_FILE).write_text(json.dumps(spec, indent=2, sort_keys=True) + "\n",
                                   encoding="utf-8")
     return load(root)

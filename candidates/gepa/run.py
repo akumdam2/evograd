@@ -47,7 +47,7 @@ def objective(task, seeded: bool = False) -> str:
             else "one self-contained Python module defining")
     return (f"Return {what} {abi['forward_fn']} and "
             f"{abi['backward_fn']} for `{task.op_name}` that passes every correctness check "
-            "and maximizes combined_score (the evograd evaluator's speed_memory score).")
+            "and maximizes combined_score (the score the task defines).")
 
 
 def main(argv: list[str] | None = None) -> int:

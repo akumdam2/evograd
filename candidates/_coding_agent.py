@@ -102,9 +102,9 @@ def prompt(task, budget: int, *, evaluation_budget: int | None = None, initial=N
 answer questions. The problem statement is below and in TASK.md.
 
 - Write your module to `{CANDIDATE}`. It starts as \
-{"an unimplemented skeleton" if initial is None else "a correct program (see section 2)"}.
+{"an unimplemented skeleton" if initial is None else "a correct program (see section 1)"}.
 - `python {ORACLE}` runs the evaluator that judges this task on `{CANDIDATE}` and prints its \
-verdict, the measured latencies and `combined_score` (higher is better). \
+verdict, the measured latencies and peak memory, and `combined_score` (higher is better). \
 `python {ORACLE} --correctness` checks correctness only, without timing. \
 `python {ORACLE} PATH` evaluates another module.
 {limits}

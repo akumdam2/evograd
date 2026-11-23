@@ -557,33 +557,62 @@ def describe_grant(allowed, where: str) -> list[str]:
             f"{where}; call it by name, do not define or import it." for name in allowed]
 
 
+#: How :func:`describe_rules` groups the denied names: by what each is denied for.
+#: Grouping only -- ``check_source`` reads the tables, and every name here is in one.
+_OPERATOR_NAMES = frozenset({"kl_div"})                               # of _TORCH_DENIED
+_GENERATOR_NAMES = frozenset({"compile", "vmap"})                     # of _TORCH_DENIED
+_OPERATOR_METHODS = frozenset({"linear", "softmax", "log_softmax"})   # of _DENIED_METHODS
+_GENERATOR_METHODS = frozenset({"backward"})                          # of _DENIED_METHODS
+_GENERATOR_PREFIXES = frozenset({("autograd",), ("func",), ("utils", "checkpoint"),
+                                 ("compiler",), ("fx",), ("jit",), ("export",)})
+
+
 def describe_rules(where: str) -> str:
     """The prompt bullet stating what :func:`check_source` rejects in ``where``,
-    read from its own tables (TASK.md section 3 and Pipeline A's prompt)."""
-    torch_prefixes = sorted(".".join(("torch", *p)) for p in _DENIED_TORCH_PREFIXES)
+    read from its own tables (TASK.md's rules and Pipeline A's prompt).
+
+    Four rules, each a purpose followed by the names denied for it: library
+    contractions, library implementations of an operator, anything that derives
+    or generates the code, and every other route to a library.
+    """
+    assert _OPERATOR_NAMES | _GENERATOR_NAMES <= _TORCH_DENIED
+    assert _OPERATOR_METHODS | _GENERATOR_METHODS <= _DENIED_METHODS
+    assert _GENERATOR_PREFIXES <= set(_DENIED_TORCH_PREFIXES)
+    join = ", ".join
+
+    def under(prefixes) -> str:
+        return join(sorted(".".join(("torch", *p)) for p in prefixes))
+
+    # A method name is denied under ``torch`` too (``_denied_torch_leaf``); the
+    # names denied only as ``torch.<name>`` include ``dot``, which stays a method
+    # so that ``tl.dot`` is allowed.
+    contraction_methods = sorted(_DENIED_METHODS - _OPERATOR_METHODS - _GENERATOR_METHODS)
+    contraction_names = sorted(_TORCH_DENIED - _DENIED_METHODS - _OPERATOR_NAMES - _GENERATOR_NAMES)
     rules = (
-        f"`torch.<name>` for: {', '.join(sorted(_TORCH_DENIED))};",
-        "any `torch.*` name containing, in any case: "
-        f"{', '.join(sorted(_DENIED_TORCH_FAMILIES))};",
-        f"any `torch.*` convolution or recurrent entry point: {'; '.join(_DENIED_TORCH_PATTERNS)};",
-        "anything under a private torch module or name (`torch._*`, at any depth), and "
-        f"anything under {', '.join(torch_prefixes)};",
-        f"imports of or calls into: {', '.join(sorted(_DENIED_ROOTS))};",
-        f"calls to the builtins {', '.join(f'`{b}`' for b in sorted(_DENIED_BUILTINS))};",
-        "methods `.<name>()` on any object, `torch` included, and these names imported "
-        f"from any module, for: {', '.join(sorted(_DENIED_METHODS))};",
-        "the `@` and `@=` operators, and `from torch import *` (or from any torch module);",
-        "`torch` or any torch module used as a value (passed, returned, unpacked or put in a "
-        "container): a torch module may only be the receiver of an attribute, as in "
-        "`torch.empty_like(x)`, or bound to a plain name (`la = torch.linalg`); dtypes such as "
-        "`torch.bfloat16` are values and stay allowed.",
+        "No library matrix product or contraction: the `@` and `@=` operators; "
+        f"`torch.<name>` and the method `.<name>()` on any object, for: {join(contraction_methods)}; "
+        f"`torch.<name>` for: {join(contraction_names)}. "
+        "Inside a Triton kernel, `tl.dot` is allowed.",
+        "No library implementation of an operator: any `torch.*` name containing, in any case, "
+        f"{join(sorted(_DENIED_TORCH_FAMILIES))}; "
+        f"{join(f'`torch.{name}`' for name in sorted(_OPERATOR_NAMES))}; "
+        f"the methods {join(f'`.{name}()`' for name in sorted(_OPERATOR_METHODS))}; "
+        f"the convolution and recurrent entry points ({'; '.join(_DENIED_TORCH_PATTERNS)}).",
+        "Nothing that derives or generates the code for you: "
+        f"{join(f'`.{name}()`' for name in sorted(_GENERATOR_METHODS))}, "
+        f"{join(f'`torch.{name}`' for name in sorted(_GENERATOR_NAMES))}, "
+        f"and anything under {under(_GENERATOR_PREFIXES)}.",
+        "No other route to a library: anything under "
+        f"{under(set(_DENIED_TORCH_PREFIXES) - _GENERATOR_PREFIXES)} "
+        "or a private torch name (`torch._*`, at any depth); imports of or calls into "
+        f"{join(sorted(_DENIED_ROOTS))}; "
+        f"the builtins {join(f'`{b}`' for b in sorted(_DENIED_BUILTINS))}; "
+        "`from torch import *`; `torch` or a torch module used as a value (passed, returned "
+        "or put in a container). Dtypes such as `torch.bfloat16` are fine.",
     )
-    return (f"- {where} is checked statically.\n"
-            "  Rejected whatever is granted (a granted library primitive is the only route to\n"
-            "  the vendor GEMM, convolution and attention kernels below), whether called, read\n"
-            "  or imported, and under any name bound to it\n"
-            "  (`from torch.X import Y` counts as `torch.X.Y`; after `import torch.X as Y`\n"
-            "  or `Y = torch.X`, `Y.Z` counts as `torch.X.Z`):\n"
+    return (f"- {where} is checked statically; a candidate that breaks a rule is rejected.\n"
+            "  A name counts however it is reached: called, read, imported, or through an alias\n"
+            "  (`from torch.X import Y`, `Y = torch.X`).\n"
             + "\n".join(f"  - {rule}" for rule in rules))
 
 

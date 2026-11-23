@@ -44,8 +44,8 @@ def meta(task, run_dir: Path) -> dict:
         "target_language": "triton",
         "dtype": spec["workload"]["dtype"],
         "shapes": {entry["name"]: entry.get("size") for entry in abi["arguments"] + abi["outputs"]},
-        "math_contract": (f"{spec['semantics']['forward']}\nBACKWARD: "
-                          f"{spec['semantics']['backward']}"),
+        "math_contract": ("The PyTorch forward reference below; the gradients are those "
+                          f"torch.autograd gives for it.\n{task.reference_source}"),
         "regime": "training: one forward+backward step (forward_with_saved, then backward_from_saved)",
         "cases": [{"id": spec["task_id"], "dims": spec["workload"]["dims"],
                    "dtype": spec["workload"]["dtype"], "weight": 1.0}],

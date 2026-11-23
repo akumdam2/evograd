@@ -37,5 +37,5 @@ The fairness protocol it implements, in the order a run meets it:
    re-measured with the same seed-acceptance gate the frontend's seed passes.
 """
 
-TASK_SCHEMA = "adbench-tools-task/1"
+TASK_SCHEMA = "adbench-tools-task/2"
 RESULT_SCHEMA = "adbench-tools-result/1"
