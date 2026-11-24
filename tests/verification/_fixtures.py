@@ -346,14 +346,24 @@ def toy_outputs(result, invocation, sample):
     return {"y": result[0], "aux": result[1], "tag": result[2]}
 
 
-def toy_module_scope(*, device="cpu", factory=None, calls=None):
-    """The toy network at model scope."""
+def toy_module_scope(*, device="cpu", factory=None, calls=None, dtype=None):
+    """The toy network at model scope (``dtype``: the model and its input cast to it)."""
     from evograd.verification.gate2.adapters.module import ModuleScope
+
+    make_invocation = toy_invocation
+    if dtype is not None:
+        build = factory or (lambda sites: ToyModel(sites))
+        factory = lambda sites: build(sites).to(dtype)
+
+        def make_invocation(sample, device):
+            inv = toy_invocation(sample, device)
+            return Invocation(args=(inv.args[0].to(dtype),), kwargs=inv.kwargs,
+                              differentiable_inputs=inv.differentiable_inputs)
 
     return ModuleScope(
         scope="model", name="toy_model",
         factory=factory or (lambda sites: ToyModel(sites)), native_sites=dict(NATIVE_SITES),
-        make_invocation=toy_invocation, select_outputs=toy_outputs,
+        make_invocation=make_invocation, select_outputs=toy_outputs,
         output_names=("y", "aux", "tag"), metadata_outputs=("tag",),
         calls_per_execution=calls or {"norm": 2, "mix": 2},
         config={"width": 16, "layers": 2, "batch": [3, 5]}, device=device)

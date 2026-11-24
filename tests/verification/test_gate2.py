@@ -219,11 +219,51 @@ class TestModelScope(unittest.TestCase):
         # Gate 1's and operator Gate 2's; coverage is still checked.
         report = self.verify(F.norm_spike, backend=SAME)
         self.assertEqual(report.status, PASSED, codes(report))
-        self.assertIn("compile_bitwise", report.evidence["numeric"])
-        self.assertTrue(all(r.limits.get("not_judged") == "compile_bitwise"
+        self.assertIn("controls_bitwise", report.evidence["numeric"])
+        self.assertIn("not_applicable", report.cases[0].evidence["float32_site"])
+        self.assertTrue(all(r.limits.get("not_judged") == "controls_bitwise"
                             for c in report.cases for r in c.results if r.metrics))
         broken = F.toy_module_scope(factory=lambda sites: F.ToyModel(sites, skip_last_norm=True))
         self.assertIn("coverage_mismatch", codes(self.verify(F.norm_spike, scope=broken, backend=SAME)))
+
+    def test_the_float32_site_is_the_control_where_compile_reproduces_native(self):
+        # A bfloat16 model whose compiled native is native bit for bit (a vendor GEMM
+        # site): the site computed in float32 is the trusted alternative.
+        scope = F.toy_module_scope(dtype=torch.bfloat16)
+
+        def accurate(x, w):                     # float32 inside, as an accurate kernel is
+            return F.norm_site(x.float(), w.float()).to(x.dtype)
+
+        report = self.verify(accurate, scope=scope, backend=SAME)
+        self.assertEqual(report.status, PASSED, codes(report))
+        self.assertEqual(report.evidence["control_samples"], {"compile": 2, "float32_site": 2})
+        self.assertEqual(report.evidence["bitwise_samples"]["compile"], 2)
+        self.assertEqual(report.evidence["float32_site"]["widened_calls"], {"norm": 4})
+        entries = report.subject["thresholds"]
+        self.assertIn("float32_site", {e["from"] for e in entries.values()})
+        self.assertTrue(all(e["compile"] == 0.0 for e in entries.values()))
+        for entry in entries.values():
+            self.assertEqual(entry["threshold"], 4.0 * max(entry["float32_site"], entry["floor"]))
+        self.assertEqual(self.verify(F.norm_scaled(1.25), scope=scope, backend=SAME).status, FAILED)
+
+    def test_the_float32_site_keeps_natives_dtypes_and_gradients(self):
+        from evograd.verification.gate2.controls import float32_control
+
+        scope = F.toy_module_scope(dtype=torch.bfloat16)
+        control, widened = float32_control(scope, ("norm",))
+        x = torch.randn(3, 16).to(torch.bfloat16).requires_grad_(True)
+        w = torch.randn(16).to(torch.bfloat16).requires_grad_(True)
+        out = control.sites["norm"](x, w)
+        self.assertEqual(out.dtype, torch.bfloat16)
+        truth = F.norm_site(x.detach().float(), w.detach().float()).to(torch.bfloat16)
+        self.assertTrue(torch.equal(out, truth))
+        out.sum().backward()
+        self.assertEqual((x.grad.dtype, w.grad.dtype), (torch.bfloat16, torch.bfloat16))
+        self.assertEqual(widened, {"norm": 1})
+        plain = torch.randn(3, 16, requires_grad=True)          # float32: native as it is
+        self.assertTrue(torch.equal(control.sites["norm"](plain, w.detach().float()),
+                                    F.norm_site(plain, w.detach().float())))
+        self.assertEqual(widened, {"norm": 1})
 
     def test_without_a_trusted_control_the_report_is_incomplete(self):
         report = self.verify(lambda x, w: F.norm_site(x, w), backend="no_such_backend")
