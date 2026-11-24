@@ -392,8 +392,11 @@ none of it written by hand.
 
 - **Goal.** A correct pair that is faster than the baseline and uses little GPU
   memory, and the score candidates are ranked by: `speedup / (1 + 0.1 *
-  peak_memory_ratio)` under the default `speed_memory` policy (the weight is
-  read from the policy).
+  peak_memory_ratio)` under the default `speed_memory` policy. The weight is
+  the pack's: `task --memory-weight W` sets it (default: the policy's 0.1), it
+  is recorded in `task.json` (`memory_penalty_weight`), and the statement and
+  every evaluator the pack starts read it from there. Scores under different
+  weights are not comparable.
 
 1. **Starting point.** "There is no starting program: you write the module
    from scratch." An agent that starts from a seed (`--initial-program`) gets

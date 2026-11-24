@@ -101,6 +101,7 @@ def evaluator_env(task: AgentTask, *, cache_dir: str | Path | None = None,
     env = evograd_env()
     env["EVOGRAD_OP"] = op.name
     env["EVOGRAD_SCORING"] = task.spec["scoring"]
+    env["EVOGRAD_MEMORY_PENALTY_WEIGHT"] = repr(task.scoring_policy().memory_penalty_weight)
     env["EVOGRAD_DECLARATION"] = task.declaration
     env["EVOGRAD_ALLOWED_PRIMITIVES"] = ",".join(task.allowed_primitives)
     cache = Path(cache_dir) if cache_dir else task.root / ".cache"

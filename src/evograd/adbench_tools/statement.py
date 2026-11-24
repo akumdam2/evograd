@@ -10,8 +10,8 @@ hand:
 * the deliverable is the pair's signatures, derived from the reference's;
 * the rules are read from the code that enforces them
   (``pipelines.shared.primitives``), so the text cannot drift from what is checked;
-* the goal names the score the evaluator ranks candidates by, with the weight of
-  the pack's scoring policy.
+* the goal names the score the evaluator ranks candidates by, with the pack's
+  memory weight (``AgentTask.scoring_policy``).
 
 There is no operator description in words, no gradient formula and no advice on
 how to optimize: an agent derives the backward from the reference.
@@ -102,16 +102,18 @@ def _argument_table(abi: dict) -> str:
     return "\n".join(rows)
 
 
-def _goal(spec: dict) -> str:
+def _goal(task: "AgentTask") -> str:
     """What a candidate is ranked by: the pack's scoring policy, in one sentence."""
-    from evograd.evolve.scoring import get_policy
-
-    policy = get_policy(spec["scoring"])
+    spec, policy = task.spec, task.scoring_policy()
     baseline = ("PyTorch eager autograd" if spec["performance_baseline"] == "pytorch_autograd"
                 else f"the `{spec['performance_baseline']}` baseline")
     if policy.mode != "speed_memory" or policy.full_step_weight != 0.5:
         return (f"The goal is a pair that is correct and scores high under the evaluator's "
                 f"`{policy.name}` policy against {baseline} at the given configuration.")
+    if policy.memory_penalty_weight == 0:
+        return (f"The goal is a pair that is correct and runs faster than {baseline} at\n"
+                "the given configuration. Correct candidates are ranked by `speedup`: the mean "
+                "of\nthe backward and the forward+backward speedups.")
     return (f"The goal is a pair that is correct, runs faster than {baseline} at\n"
             "the given configuration, and uses little GPU memory. Correct candidates are\n"
             f"ranked by `speedup / (1 + {policy.memory_penalty_weight:g} * peak_memory_ratio)`: "
@@ -146,7 +148,7 @@ def render_statement(task: "AgentTask") -> str:
     return f"""# Task: {spec['op']} ({spec['model']})
 
 Write the forward and the backward of the operator below as one Python module.
-{_goal(spec)}
+{_goal(task)}
 
 ## 1. Starting point
 

@@ -484,7 +484,8 @@ Available scoring policies are:
 
 The memory-penalized policies divide the speedup by `1 + 0.1 * peak_memory_ratio`,
 where `peak_memory_ratio` is the peak GPU memory of one forward+backward step
-relative to eager autograd's.
+relative to eager autograd's. A task pack may set its own weight in place of
+0.1 (`python -m evograd.adbench_tools task --memory-weight W`).
 
 The default is the pack's scoring policy, and its baseline (`auto`: PyTorch
 autograd, eager). A declaration may also expose a reviewed library pair baseline

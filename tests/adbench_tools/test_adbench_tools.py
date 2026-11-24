@@ -106,8 +106,34 @@ def test_the_statement_is_the_task_definition_and_nothing_else(small_task):
                  op.backward_semantics.split(".")[0]):
         assert text not in statement, text
     # The goal is the pack's score, with the policy's weight.
-    assert spec["scoring"] == "speed_memory"
+    assert spec["scoring"] == "speed_memory" and "memory_penalty_weight" not in spec
     assert "ranked by `speedup / (1 + 0.1 * peak_memory_ratio)`" in statement
+
+
+@pytest.mark.parametrize("weight, stated", [
+    (0.5, "ranked by `speedup / (1 + 0.5 * peak_memory_ratio)`"),
+    (0.0, "ranked by `speedup`: the mean"),
+])
+def test_a_packs_memory_weight_is_the_one_stated_and_the_one_applied(tmp_path, monkeypatch,
+                                                                     weight, stated):
+    """The weight is set where the pack is built; the statement and the evaluator
+    both read it from the pack, and nothing outside the pack changes it."""
+    from evograd.adbench_tools.evaluate import evaluator_env
+
+    task = payload_rule_task(tmp_path / "task", SMALL_MODEL, SMALL_CASE,
+                             payloads=linear_payloads(), memory_penalty_weight=weight)
+    assert stated in task.statement and "0.1 * peak_memory_ratio" not in task.statement
+    assert ("uses little GPU memory" in task.statement) == (weight > 0)
+    assert load(task.root).scoring_policy().memory_penalty_weight == weight
+    monkeypatch.setenv("EVOGRAD_MEMORY_PENALTY_WEIGHT", "7")
+    applied = subprocess.run(
+        [sys.executable, "-c", "from evograd.evolve import evaluator_entry as entry; "
+                               "print(entry._policy_from_env().memory_penalty_weight)"],
+        env=evaluator_env(task), capture_output=True, text=True, check=True)
+    assert float(applied.stdout.split()[-1]) == weight
+    with pytest.raises(ValueError, match="memory_penalty_weight"):
+        payload_rule_task(tmp_path / "negative", SMALL_MODEL, SMALL_CASE,
+                          payloads=linear_payloads(), memory_penalty_weight=-0.1)
 
 
 def test_a_task_pack_is_never_overwritten(small_task):

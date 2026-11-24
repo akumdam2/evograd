@@ -236,6 +236,7 @@ def run_evolve(
         env[CONTRACT_ENV] = str(contract_target.resolve())
     env["EVOGRAD_OP"] = op.name
     env["EVOGRAD_SCORING"] = scoring
+    env["EVOGRAD_MEMORY_PENALTY_WEIGHT"] = repr(task.scoring_policy().memory_penalty_weight)
     env["EVOGRAD_DECLARATION"] = task.declaration
     env[SEARCH_CORRECTNESS_ENV] = str(task.root / TASK_FILE)
     env.setdefault(

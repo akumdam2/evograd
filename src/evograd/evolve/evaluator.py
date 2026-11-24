@@ -694,6 +694,8 @@ def main(argv: list[str]) -> int:
 
     from evograd.adbench_tools.evaluate import search_rule
     from evograd.adbench_tools.task import TASK_FILE, load
+    from dataclasses import replace
+
     from evograd.evolve.scoring import get_policy
     from evograd.verification.payloads.gate1 import SEARCH_CORRECTNESS_ENV
 
@@ -712,9 +714,11 @@ def main(argv: list[str]) -> int:
     task = load(args.pack)
     search_rule(task)
     os.environ[SEARCH_CORRECTNESS_ENV] = str(task.root / TASK_FILE)
+    task_policy = task.scoring_policy()
     evaluate = build_evaluate(
         task.op(),
-        get_policy(args.scoring or task.spec["scoring"]),
+        replace(get_policy(args.scoring), memory_penalty_weight=task_policy.memory_penalty_weight)
+        if args.scoring else task_policy,
         performance_baseline=args.baseline or task.spec["performance_baseline"],
     )
     result = evaluate(args.program)

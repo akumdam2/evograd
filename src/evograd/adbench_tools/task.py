@@ -122,6 +122,15 @@ class AgentTask:
     def reference_source(self) -> str:
         return (self.root / REFERENCE_FILE).read_text(encoding="utf-8")
 
+    def scoring_policy(self):
+        """The policy candidates are ranked by: the pack's named policy, with the
+        pack's own memory weight where it sets one. The statement and every
+        evaluator the pack starts read it here, so they state and apply one number."""
+        from evograd.evolve.scoring import get_policy
+
+        overrides = {key: self.spec[key] for key in ("memory_penalty_weight",) if key in self.spec}
+        return get_policy(self.spec["scoring"], **overrides)
+
     def op(self):
         """The scoped ``OpDecl`` -- the declaration every evaluation uses."""
         from evograd.benchmark import load_task
@@ -352,6 +361,7 @@ def build_task(
     corpus: str | Path | None = None,
     library: str = "auto",
     scoring: str = "speed_memory",
+    memory_penalty_weight: float | None = None,
     performance_baseline: str = "auto",
     device: str = "cuda",
 ) -> AgentTask:
@@ -376,6 +386,9 @@ def build_task(
     from evograd.pipelines.unified.synthesize import scoped_op
 
     get_policy(scoring)
+    if memory_penalty_weight is not None and not 0.0 <= memory_penalty_weight < float("inf"):
+        raise ValueError(f"memory_penalty_weight must be a finite number >= 0, "
+                         f"got {memory_penalty_weight!r}")
     model_obj, observed = observed_case(model, case_id)
     base, workload = model_obj.reference_op(observed.task), observed.workload
     op_name = base.name
@@ -424,6 +437,9 @@ def build_task(
         "performance_baseline": baseline,
         "evograd": revision(),
     }
+    if memory_penalty_weight is not None:
+        # Absent: the policy's own weight (``evolve.scoring``).
+        spec["memory_penalty_weight"] = float(memory_penalty_weight)
     (root / TASK_FILE).write_text(json.dumps(spec, indent=2, sort_keys=True) + "\n",
                                   encoding="utf-8")
     task = AgentTask(root=root, spec=spec)

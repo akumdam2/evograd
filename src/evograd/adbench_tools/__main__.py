@@ -30,11 +30,15 @@ def _task(argv: list[str]) -> int:
                              "Gate 1 on the case's calibration payloads")
     parser.add_argument("--library", choices=LIBRARY_POLICIES, default="auto")
     parser.add_argument("--scoring", default="speed_memory")
+    parser.add_argument("--memory-weight", type=float, default=None, metavar="W",
+                        help="rank candidates by speedup / (1 + W * peak_memory_ratio); "
+                             "default: the scoring policy's weight (0.1)")
     parser.add_argument("--performance-baseline", default="auto")
     parser.add_argument("--output-dir", type=Path, required=True)
     args = parser.parse_args(argv)
     task = build_task(args.output_dir, model=args.model, case_id=args.case_id, corpus=args.corpus,
                       library=args.library, scoring=args.scoring,
+                      memory_penalty_weight=args.memory_weight,
                       performance_baseline=args.performance_baseline)
     print(f"task {task.task_id}: {task.root}")
     print(f"  configuration: {task.workload}")
