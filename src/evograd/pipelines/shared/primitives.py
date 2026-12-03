@@ -286,65 +286,82 @@ VENDOR_SDPA_SOURCE = '''
 # evograd.pipelines.shared.primitives. Evolution may call it; it may not
 # change it. The fused-attention kernel eager PyTorch itself runs, chosen the
 # way its dispatcher chooses it. Half precision: cuDNN in a training
-# configuration, flash under torch.use_deterministic_algorithms (cuDNN's
-# backward is not reproducible, so the deterministic dispatcher excludes it).
-# Verification runs deterministic and compares flash with flash; timing runs as
-# training does and compares cuDNN with cuDNN. float32, which neither flash nor
+# configuration; under torch.use_deterministic_algorithms (cuDNN's backward is
+# not reproducible, so the deterministic dispatcher excludes it) flash, or
+# memory-efficient attention when there is a mask, which flash does not take.
+# Verification runs deterministic and timing runs as training does; each
+# compares the same backend on both sides. float32, which neither flash nor
 # cuDNN takes: memory-efficient attention in both modes (its backward has a
 # deterministic mode of its own).
 
-def _vendor_sdpa_backend(q):
+def _vendor_sdpa_backend(q, k=None, attn_bias=None):
+    """The backend, and the mask as that backend takes it: memory-efficient
+    attention wants it the way eager hands it over, expanded to [B, HQ, T, S]
+    with 16-element-aligned rows."""
     if q.dtype == torch.float32:
-        return "efficient"
-    return "flash" if torch.are_deterministic_algorithms_enabled() else "cudnn"
+        backend = "efficient"
+    elif torch.are_deterministic_algorithms_enabled():
+        backend = "flash" if attn_bias is None else "efficient"
+    else:
+        backend = "cudnn"
+    if attn_bias is not None and backend == "efficient":
+        attn_bias = attn_bias.expand(q.shape[0], q.shape[1], q.shape[2], k.shape[2])
+        if attn_bias.stride(-1) != 1 or attn_bias.stride(-2) % 16:
+            size = attn_bias.shape[-1]
+            attn_bias = torch.nn.functional.pad(attn_bias, (0, -size % 16))[..., :size]
+    return backend, attn_bias
 
 
-def vendor_sdpa_forward(q, k, v, is_causal=True, scale=None):
+def vendor_sdpa_forward(q, k, v, is_causal=True, scale=None, attn_bias=None):
     """Fused scaled-dot-product attention, forward.
 
-    ``q`` is ``[B, HQ, T, D]``; ``k`` and ``v`` are ``[B, HK, T, D]`` with
-    ``HK`` dividing ``HQ`` (grouped-query attention is the kernel's own; float32
-    needs ``HK == HQ``). No mask, no dropout. Returns ``(out, logsumexp)``;
-    ``logsumexp`` is what the backward needs and is the caller's to save (its
-    layout is the backend's; pass it back unchanged). ``no_grad`` because the
-    pair differentiates itself.
+    ``q`` is ``[B, HQ, T, D]``; ``k`` and ``v`` are ``[B, HK, S, D]`` with
+    ``HK`` dividing ``HQ`` (grouped-query attention is the kernel's own;
+    memory-efficient attention needs ``HK == HQ``). ``attn_bias`` is None or an
+    additive mask of ``q``'s dtype, broadcastable to ``[B, HQ, T, S]`` (0 keeps,
+    -inf masks). No dropout. Returns ``(out, logsumexp)``; ``logsumexp`` is what
+    the backward needs and is the caller's to save (its layout is the
+    backend's; pass it back unchanged). ``no_grad`` because the pair
+    differentiates itself.
     """
     if q.dim() != 4 or k.dim() != 4 or v.dim() != 4:
         raise ValueError("vendor_sdpa_forward takes [B, H, T, D] tensors")
-    backend = _vendor_sdpa_backend(q)
+    backend, bias = _vendor_sdpa_backend(q, k, attn_bias)
     if backend == "efficient" and not q.shape[1] == k.shape[1] == v.shape[1]:
-        raise ValueError("vendor_sdpa_forward: float32 attention needs as many key/value "
+        raise ValueError("vendor_sdpa_forward: memory-efficient attention (float32, or a "
+                         "mask under deterministic algorithms) needs as many key/value "
                          "heads as query heads")
     with torch.no_grad():
         if backend == "efficient":
             out, logsumexp, *_ = torch.ops.aten._scaled_dot_product_efficient_attention(
-                q, k, v, None, True, 0.0, bool(is_causal), scale=scale)
+                q, k, v, bias, True, 0.0, bool(is_causal), scale=scale)
         elif backend == "flash":
             out, logsumexp, *_ = torch.ops.aten._scaled_dot_product_flash_attention(
                 q, k, v, 0.0, bool(is_causal), False, scale=scale)
         else:
             out, logsumexp, *_ = torch.ops.aten._scaled_dot_product_cudnn_attention(
-                q, k, v, None, True, 0.0, bool(is_causal), False, scale=scale)
+                q, k, v, bias, True, 0.0, bool(is_causal), False, scale=scale)
     return out, logsumexp
 
 
-def vendor_sdpa_backward(dout, q, k, v, out, logsumexp, is_causal=True, scale=None):
+def vendor_sdpa_backward(dout, q, k, v, out, logsumexp, is_causal=True, scale=None,
+                         attn_bias=None):
     """Fused scaled-dot-product attention, backward.
 
-    Takes the forward's inputs and both of its results, from the same mode
-    (deterministic or not) as the forward; returns ``(dq, dk, dv)`` with the
-    shapes of ``q``, ``k`` and ``v``.
+    Takes the forward's inputs (``attn_bias`` included) and both of its
+    results, from the same mode (deterministic or not) as the forward; returns
+    ``(dq, dk, dv)`` with the shapes of ``q``, ``k`` and ``v``.
     """
     if dout.shape != out.shape:
         raise ValueError(f"vendor_sdpa_backward: dout {tuple(dout.shape)} vs out {tuple(out.shape)}")
-    # No dropout, no mask, dense [B, H, T, D] inputs: philox state, attn_bias
-    # and the nested-layout cum_seq tensors stay undefined (None). A defined
-    # cum_seq tensor would select the ragged layout.
-    backend = _vendor_sdpa_backend(q)
+    # No dropout, dense [B, H, T, D] inputs: philox state and the nested-layout
+    # cum_seq tensors stay undefined (None). A defined cum_seq tensor would
+    # select the ragged layout.
+    backend, bias = _vendor_sdpa_backend(q, k, attn_bias)
     with torch.no_grad():
         if backend == "efficient":
             dq, dk, dv, _ = torch.ops.aten._scaled_dot_product_efficient_attention_backward(
-                dout, q, k, v, None, out, logsumexp, None, None, 0.0, [True, True, True, False],
+                dout, q, k, v, bias, out, logsumexp, None, None, 0.0, [True, True, True, False],
                 bool(is_causal), scale=scale)
         elif backend == "flash":
             dq, dk, dv = torch.ops.aten._scaled_dot_product_flash_attention_backward(
@@ -352,7 +369,7 @@ def vendor_sdpa_backward(dout, q, k, v, out, logsumexp, is_causal=True, scale=No
                 bool(is_causal), None, None, scale=scale)
         else:
             dq, dk, dv = torch.ops.aten._scaled_dot_product_cudnn_attention_backward(
-                dout, q, k, v, out, logsumexp, None, None, None, None, None,
+                dout, q, k, v, out, logsumexp, None, None, bias, None, None,
                 q.shape[2], k.shape[2], 0.0, bool(is_causal), scale=scale)
     return dq, dk, dv
 '''
@@ -453,10 +470,11 @@ REGISTRY: dict[str, TrustedPrimitive] = {
         name="vendor_sdpa",
         symbols=("_vendor_sdpa_backend", "vendor_sdpa_forward", "vendor_sdpa_backward"),
         source=VENDOR_SDPA_SOURCE,
-        summary=("fused (causal or full, grouped-query) attention through the vendor kernel "
-                 "eager runs (half precision: cuDNN, flash under deterministic algorithms; "
-                 "float32: memory-efficient attention), as an explicit forward/backward pair, "
-                 "no autograd"),
+        summary=("fused (causal or full, grouped-query, optionally with an additive mask "
+                 "attn_bias) attention through the vendor kernel eager runs (half precision: "
+                 "cuDNN; under deterministic algorithms flash, or memory-efficient attention "
+                 "with a mask; float32: memory-efficient attention), as an explicit "
+                 "forward/backward pair, no autograd"),
         preserves=tuple(f"aten._scaled_dot_product_{backend}_attention{phase}.default"
                         for backend in ("cudnn", "flash", "efficient")
                         for phase in ("", "_backward")),
@@ -539,33 +557,62 @@ def describe_grant(allowed, where: str) -> list[str]:
             f"{where}; call it by name, do not define or import it." for name in allowed]
 
 
+#: How :func:`describe_rules` groups the denied names: by what each is denied for.
+#: Grouping only -- ``check_source`` reads the tables, and every name here is in one.
+_OPERATOR_NAMES = frozenset({"kl_div"})                               # of _TORCH_DENIED
+_GENERATOR_NAMES = frozenset({"compile", "vmap"})                     # of _TORCH_DENIED
+_OPERATOR_METHODS = frozenset({"linear", "softmax", "log_softmax"})   # of _DENIED_METHODS
+_GENERATOR_METHODS = frozenset({"backward"})                          # of _DENIED_METHODS
+_GENERATOR_PREFIXES = frozenset({("autograd",), ("func",), ("utils", "checkpoint"),
+                                 ("compiler",), ("fx",), ("jit",), ("export",)})
+
+
 def describe_rules(where: str) -> str:
     """The prompt bullet stating what :func:`check_source` rejects in ``where``,
-    read from its own tables (TASK.md section 3 and Pipeline A's prompt)."""
-    torch_prefixes = sorted(".".join(("torch", *p)) for p in _DENIED_TORCH_PREFIXES)
+    read from its own tables (TASK.md's rules and Pipeline A's prompt).
+
+    Four rules, each a purpose followed by the names denied for it: library
+    contractions, library implementations of an operator, anything that derives
+    or generates the code, and every other route to a library.
+    """
+    assert _OPERATOR_NAMES | _GENERATOR_NAMES <= _TORCH_DENIED
+    assert _OPERATOR_METHODS | _GENERATOR_METHODS <= _DENIED_METHODS
+    assert _GENERATOR_PREFIXES <= set(_DENIED_TORCH_PREFIXES)
+    join = ", ".join
+
+    def under(prefixes) -> str:
+        return join(sorted(".".join(("torch", *p)) for p in prefixes))
+
+    # A method name is denied under ``torch`` too (``_denied_torch_leaf``); the
+    # names denied only as ``torch.<name>`` include ``dot``, which stays a method
+    # so that ``tl.dot`` is allowed.
+    contraction_methods = sorted(_DENIED_METHODS - _OPERATOR_METHODS - _GENERATOR_METHODS)
+    contraction_names = sorted(_TORCH_DENIED - _DENIED_METHODS - _OPERATOR_NAMES - _GENERATOR_NAMES)
     rules = (
-        f"`torch.<name>` for: {', '.join(sorted(_TORCH_DENIED))};",
-        "any `torch.*` name containing, in any case: "
-        f"{', '.join(sorted(_DENIED_TORCH_FAMILIES))};",
-        f"any `torch.*` convolution or recurrent entry point: {'; '.join(_DENIED_TORCH_PATTERNS)};",
-        "anything under a private torch module or name (`torch._*`, at any depth), and "
-        f"anything under {', '.join(torch_prefixes)};",
-        f"imports of or calls into: {', '.join(sorted(_DENIED_ROOTS))};",
-        f"calls to the builtins {', '.join(f'`{b}`' for b in sorted(_DENIED_BUILTINS))};",
-        "methods `.<name>()` on any object, `torch` included, and these names imported "
-        f"from any module, for: {', '.join(sorted(_DENIED_METHODS))};",
-        "the `@` and `@=` operators, and `from torch import *` (or from any torch module);",
-        "`torch` or any torch module used as a value (passed, returned, unpacked or put in a "
-        "container): a torch module may only be the receiver of an attribute, as in "
-        "`torch.empty_like(x)`, or bound to a plain name (`la = torch.linalg`); dtypes such as "
-        "`torch.bfloat16` are values and stay allowed.",
+        "No library matrix product or contraction: the `@` and `@=` operators; "
+        f"`torch.<name>` and the method `.<name>()` on any object, for: {join(contraction_methods)}; "
+        f"`torch.<name>` for: {join(contraction_names)}. "
+        "Inside a Triton kernel, `tl.dot` is allowed.",
+        "No library implementation of an operator: any `torch.*` name containing, in any case, "
+        f"{join(sorted(_DENIED_TORCH_FAMILIES))}; "
+        f"{join(f'`torch.{name}`' for name in sorted(_OPERATOR_NAMES))}; "
+        f"the methods {join(f'`.{name}()`' for name in sorted(_OPERATOR_METHODS))}; "
+        f"the convolution and recurrent entry points ({'; '.join(_DENIED_TORCH_PATTERNS)}).",
+        "Nothing that derives or generates the code for you: "
+        f"{join(f'`.{name}()`' for name in sorted(_GENERATOR_METHODS))}, "
+        f"{join(f'`torch.{name}`' for name in sorted(_GENERATOR_NAMES))}, "
+        f"and anything under {under(_GENERATOR_PREFIXES)}.",
+        "No other route to a library: anything under "
+        f"{under(set(_DENIED_TORCH_PREFIXES) - _GENERATOR_PREFIXES)} "
+        "or a private torch name (`torch._*`, at any depth); imports of or calls into "
+        f"{join(sorted(_DENIED_ROOTS))}; "
+        f"the builtins {join(f'`{b}`' for b in sorted(_DENIED_BUILTINS))}; "
+        "`from torch import *`; `torch` or a torch module used as a value (passed, returned "
+        "or put in a container). Dtypes such as `torch.bfloat16` are fine.",
     )
-    return (f"- {where} is checked statically.\n"
-            "  Rejected whatever is granted (a granted library primitive is the only route to\n"
-            "  the vendor GEMM, convolution and attention kernels below), whether called, read\n"
-            "  or imported, and under any name bound to it\n"
-            "  (`from torch.X import Y` counts as `torch.X.Y`; after `import torch.X as Y`\n"
-            "  or `Y = torch.X`, `Y.Z` counts as `torch.X.Z`):\n"
+    return (f"- {where} is checked statically; a candidate that breaks a rule is rejected.\n"
+            "  A name counts however it is reached: called, read, imported, or through an alias\n"
+            "  (`from torch.X import Y`, `Y = torch.X`).\n"
             + "\n".join(f"  - {rule}" for rule in rules))
 
 

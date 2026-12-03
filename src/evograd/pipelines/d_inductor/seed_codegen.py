@@ -21,6 +21,7 @@ trusted primitives, and the generated deployment layer follows the block.
 
 from __future__ import annotations
 
+import ast
 import re
 from dataclasses import dataclass
 from typing import Any
@@ -348,20 +349,45 @@ def _named_parameters(body: list[str], side: str) -> tuple[list[str], list[str]]
     return names, rest
 
 
-_EXTERN_MM = re.compile(r"^(\s*)extern_kernels\.mm\((.*), out=(\w+)\)$")
-#: Inductor's fused-attention externs: the granted primitive that runs the same
-#: kernel, how many leading tensors it takes, and where dropout_p, is_causal and
-#: attn_bias sit among the captured call's positional arguments.
+#: Inductor's GEMM externs and the granted primitive that runs each on the same
+#: operands: a plain, a biased (``addmm(bias, a, b)``) and a batched GEMM.
+_EXTERN_GEMM = {"mm": "vendor_gemm", "addmm": "vendor_addmm", "bmm": "vendor_bmm"}
+_EXTERN_MM = re.compile(rf"^(\s*)extern_kernels\.({'|'.join(_EXTERN_GEMM)})\((.*), out=(\w+)\)$")
+#: Inductor's fused-attention externs (cuDNN and flash, and the efficient kernel
+#: float32 runs): the granted primitive that runs the same kernel, the positions of
+#: the tensors it takes, and where dropout_p, is_causal and attn_bias sit among the
+#: captured call's positional arguments. A backward's last tensor is the logsumexp;
+#: from there on its arguments are backend state handed back from the forward.
 _ATTENTION = {
-    "_scaled_dot_product_cudnn_attention": ("vendor_sdpa_forward", 3, 5, 6, 3),
-    "_scaled_dot_product_flash_attention": ("vendor_sdpa_forward", 3, 3, 4, None),
-    "_scaled_dot_product_cudnn_attention_backward": ("vendor_sdpa_backward", 6, 13, 14, 8),
-    "_scaled_dot_product_flash_attention_backward": ("vendor_sdpa_backward", 6, 10, 11, None),
+    "_scaled_dot_product_cudnn_attention": ("vendor_sdpa_forward", (0, 1, 2), 5, 6, 3),
+    "_scaled_dot_product_efficient_attention": ("vendor_sdpa_forward", (0, 1, 2), 5, 6, 3),
+    "_scaled_dot_product_flash_attention": ("vendor_sdpa_forward", (0, 1, 2), 3, 4, None),
+    "_scaled_dot_product_cudnn_attention_backward":
+        ("vendor_sdpa_backward", (0, 1, 2, 3, 4, 5), 13, 14, 8),
+    "_scaled_dot_product_efficient_attention_backward":
+        ("vendor_sdpa_backward", (0, 1, 2, 3, 5, 6), 9, 11, 4),
+    "_scaled_dot_product_flash_attention_backward":
+        ("vendor_sdpa_backward", (0, 1, 2, 3, 4, 5), 10, 11, None),
 }
 _ATTENTION_CALL = re.compile(
     rf"^(\s*)(\w+) = torch\.ops\.aten\.({'|'.join(_ATTENTION)})\.default\((.*)\)$"
 )
+#: Inductor's convolution externs: the forward (``extern_kernels.convolution``) and
+#: the backward it leaves to ATen, both run by the ``vendor_conv`` primitive.
+_EXTERN_CONV = re.compile(r"^(\s*)(\w+) = extern_kernels\.convolution\((.*)\)$")
+_CONV_BACKWARD = re.compile(
+    r"^(\s*)(\w+) = torch\.ops\.aten\.convolution_backward\.default\((.*)\)$")
+#: Inductor's fallbacks to ATen's own kernels that are public tensor operations the
+#: rules allow in the block (it generates its own sort only below 32767 elements).
+_PUBLIC_FALLBACK = re.compile(r"^(\s*\w+ = )torch\.ops\.aten\.(sort|histc)\.\w+\((.*)\)$")
+#: A mixture of experts' grouped GEMM, run by the ``vendor_grouped_mm`` primitive.
+_GROUPED_MM = re.compile(r"^(\s*\w+ = )extern_kernels\._grouped_mm\((.*)\)$")
+#: A layout assert on a library call's result (Inductor tags it with the call's name).
+_ASSERT_RESULT = re.compile(
+    r"^(\s*)assert_size_stride\((\w+), (\([^()]*\)), (\([^()]*\)), '[^']*'\)$")
 _ASSERT_ON = re.compile(r"^\s*assert_(?:size_stride|alignment)\((\w+),")
+#: The copy into the captured layout that ``_conform_parameters`` puts before an assert.
+_CONFORM_ON = re.compile(r"^\s*(\w+) = _conform_layout\(\1,")
 #: A library entry point left in launch code once the granted calls are routed.
 _LIBRARY_CALL = re.compile(r"\b(?:extern_kernels|aten|inductor_ops|torch\.ops)\.")
 
@@ -374,6 +400,81 @@ def _require(allowed: tuple[str, ...], primitive: str, side: str, line: str) -> 
         )
 
 
+def _all(text: str | None, value) -> bool:
+    """Whether a captured argument is a sequence of ``value`` (``(1, 1)``, ``[0, 0]``)."""
+    try:
+        items = ast.literal_eval(text or "")
+    except (SyntaxError, ValueError):
+        return False
+    return isinstance(items, (list, tuple)) and all(item == value for item in items)
+
+
+def _vendor_conv(line: str, side: str) -> str | None:
+    """A captured convolution call as the ``vendor_conv`` primitive's, or ``None``.
+
+    The primitive is the plain case: no bias (and no bias gradient), no
+    dilation, not transposed. Anything else has no granted primitive.
+    """
+    unsupported = RuntimeError(f"{side}: no granted primitive runs {line.strip()!r}")
+    if conv := _EXTERN_CONV.match(line):
+        indent, name, text = conv.groups()
+        parts = [part.strip() for part in _split_top_level(text)]
+        keywords = dict(part.split("=", 1) for part in parts if re.match(r"^\w+=", part))
+        operands = [part for part in parts if not re.match(r"^\w+=", part)]
+        if not (len(operands) == 2 and keywords.get("bias") == "None"
+                and keywords.get("transposed") == "False" and _all(keywords.get("dilation"), 1)
+                and _all(keywords.get("output_padding"), 0)
+                and {"stride", "padding", "groups"} <= set(keywords)):
+            raise unsupported
+        return (f"{indent}{name} = vendor_conv_forward({operands[0]}, {operands[1]}, "
+                f"stride={keywords['stride']}, padding={keywords['padding']}, "
+                f"groups={keywords['groups']})")
+    if back := _CONV_BACKWARD.match(line):
+        indent, name, text = back.groups()
+        args = [part.strip() for part in _split_top_level(text)]
+        if len(args) != 11:
+            raise unsupported
+        # dout, x, weight, bias_sizes, stride, padding, dilation, transposed,
+        # output_padding, groups, output_mask
+        try:
+            mask = ast.literal_eval(args[10])
+        except (SyntaxError, ValueError):
+            raise unsupported from None
+        if not (_all(args[6], 1) and args[7] == "False" and _all(args[8], 0)
+                and isinstance(mask, (list, tuple)) and len(mask) == 3 and not mask[2]):
+            raise unsupported
+        return (f"{indent}{name} = vendor_conv_backward({args[0]}, {args[1]}, {args[2]}, "
+                f"stride={args[4]}, padding={args[5]}, groups={args[9]}, "
+                f"input_grad={bool(mask[0])}, weight_grad={bool(mask[1])})")
+    return None
+
+
+_ASSERT_LAYOUT = re.compile(r"^(\s*)assert_size_stride\((\w+), (\(.*\)), (\(.*\))\)$")
+
+
+def _conform_parameters(body: list[str], params: list[str]) -> list[str]:
+    """Bring each parameter to the layout Inductor captured, before it is asserted.
+
+    The generated code asserts its inputs' sizes and strides and indexes by
+    them. One case's calls need not share a layout (a ``chunk`` half at some
+    sites, a dense tensor at others), and an upstream gradient arrives in the
+    caller's layout, not in the one AOTAutograd traced. ``_conform_layout`` is a
+    no-op when the strides already match and the data is 16-byte aligned, and
+    otherwise copies into the captured layout, so the seed is correct on every
+    call; the search may drop it. Inductor compiles its kernels for aligned inputs
+    and ``torch.compile`` copies a misaligned one at run time
+    (``copy_misaligned_inputs``), such as labels shifted by one (``labels[..., 1:]``);
+    the seed runs without that wrapper, so it does the same here.
+    """
+    out = []
+    for line in body:
+        if (m := _ASSERT_LAYOUT.match(line)) and m.group(2) in params:
+            indent, name, size, stride = m.groups()
+            out.append(f"{indent}{name} = _conform_layout({name}, {size}, {stride})")
+        out.append(line)
+    return out
+
+
 def _legalize_launch_code(body: list[str], allowed: tuple[str, ...], side: str) -> list[str]:
     """Make a generated call body legal inside the evolve block.
 
@@ -382,21 +483,34 @@ def _legalize_launch_code(body: list[str], allowed: tuple[str, ...], side: str) 
     granted trusted primitives: ``extern_kernels.mm(a, b, out=buf)`` becomes
     ``buf = vendor_gemm(a, b)`` -- cuBLAS through ``torch.mm`` -- and the line
     that planned ``buf`` (a fresh allocation, or a dead buffer reused) goes, as
-    nothing writes into it any more. Fused attention becomes
+    nothing writes into it any more; ``extern_kernels.addmm(bias, a, b, alpha=1,
+    beta=1, out=buf)`` and ``extern_kernels.bmm(a, b, out=buf)`` become
+    ``vendor_addmm`` and ``vendor_bmm`` the same way. A plain convolution
+    (``extern_kernels.convolution`` and ATen's ``convolution_backward``: no bias,
+    no dilation, not transposed) becomes ``vendor_conv_forward`` and
+    ``vendor_conv_backward``, whose ``(dx, dweight)`` the generated code indexes
+    as it did ATen's result. Fused attention becomes
     ``vendor_sdpa_forward``/``vendor_sdpa_backward`` with the save-set kept:
     the primitive returns ``(out, logsumexp)`` and runs flash under
     deterministic algorithms, whose logsumexp layout is not cuDNN's, so the
-    asserts on that backend state are dropped and the rng state (no dropout)
-    is ``None``. Any other library call is an error.
+    asserts on that backend state, and the copies into its captured layout, are
+    dropped, and the rng state (no dropout) is ``None``; a mask (``attn_bias``)
+    is passed on, and the results of a masked call are brought to the captured
+    layout (the deterministic backend lays them out differently). A mixture of
+    experts' ``extern_kernels._grouped_mm`` becomes ``vendor_grouped_mm``. ATen's
+    sort and histc become the public ``torch.sort`` and ``torch.histc``. Any
+    other library call is an error.
     """
     out: list[str] = []
     state: set[str] = set()
     result = None  # the forward attention call's result tuple
+    masked: set[str] = set()  # result tuples of masked attention calls, and their items
     for line in body:
         line = line.replace("torch.cuda._DeviceGuard(", "torch.cuda.device(")
         if mm := _EXTERN_MM.match(line):
-            indent, args, buf = mm.groups()
-            _require(allowed, "vendor_gemm", side, line)
+            indent, kernel, args, buf = mm.groups()
+            primitive = _EXTERN_GEMM[kernel]
+            _require(allowed, primitive, side, line)
             at = max((i for i, ln in enumerate(out)
                       if re.search(rf"\b{buf}\b", ln) and not ln.lstrip().startswith("#")),
                      default=None)
@@ -405,15 +519,24 @@ def _legalize_launch_code(body: list[str], allowed: tuple[str, ...], side: str) 
             )
             if not planned:
                 raise RuntimeError(
-                    f"{side}: extern mm writes into {buf}, which aliases a live "
-                    "buffer; vendor_gemm returns a fresh tensor"
+                    f"{side}: extern {kernel} writes into {buf}, which aliases a live "
+                    f"buffer; {primitive} returns a fresh tensor"
                 )
             if planned.group(2):
                 out[at] = planned.group(1) + planned.group(2)
             else:
                 del out[at]
-            a, b = (part.strip() for part in _split_top_level(args))
-            out.append(f"{indent}{buf} = vendor_gemm({a}, {b})")
+            parts = [part.strip() for part in _split_top_level(args)]
+            keywords = dict(part.split("=", 1) for part in parts if re.match(r"^\w+=", part))
+            if any(value != "1" for value in keywords.values()):
+                # addmm's alpha and beta: the primitive computes bias + a @ b.
+                raise RuntimeError(f"{side}: no granted primitive runs {line.strip()!r}")
+            operands = [part for part in parts if not re.match(r"^\w+=", part)]
+            out.append(f"{indent}{buf} = {primitive}({', '.join(operands)})")
+            continue
+        if _EXTERN_CONV.match(line) or _CONV_BACKWARD.match(line):
+            _require(allowed, "vendor_conv", side, line)
+            out.append(_vendor_conv(line, side))
             continue
         if call := _ATTENTION_CALL.match(line):
             indent, name, kernel, text = call.groups()
@@ -423,16 +546,39 @@ def _legalize_launch_code(body: list[str], allowed: tuple[str, ...], side: str) 
             args = [part for part in parts if not re.match(r"^\w+=", part)]
             scale = next((p.split("=", 1)[1] for p in parts if p.startswith("scale=")), "None")
             dropout = args[dropout_at] if len(args) > dropout_at else "0.0"
-            if float(dropout) != 0.0 or (bias_at is not None and args[bias_at] != "None"):
-                raise RuntimeError(f"{side}: aten.{kernel} with dropout or a bias has no granted primitive")
+            if float(dropout) != 0.0:
+                raise RuntimeError(f"{side}: aten.{kernel} with dropout has no granted primitive")
             causal = args[causal_at] if len(args) > causal_at else "False"
+            bias = args[bias_at] if bias_at is not None else "None"
+            mask = "" if bias == "None" else f", attn_bias={bias}"
             out.append(f"{indent}{name} = {primitive}("
-                       f"{', '.join(args[:tensors])}, is_causal={causal}, scale={scale})")
+                       f"{', '.join(args[i] for i in tensors)}, is_causal={causal}, scale={scale}{mask})")
             if primitive == "vendor_sdpa_forward":
                 result = name
             else:  # logsumexp and the rng state, handed back from the forward
-                state.update(args[5:])
+                state.update(set(args[tensors[-1]:]) - {bias})
+            if mask:
+                masked.add(name)
             continue
+        if grouped := _GROUPED_MM.match(line):
+            _require(allowed, "vendor_grouped_mm", side, line)
+            parts = [part.strip() for part in _split_top_level(grouped.group(2))]
+            keywords = dict(part.split("=", 1) for part in parts if re.match(r"^\w+=", part))
+            if keywords.pop("out_dtype", "None") != "None" or set(keywords) - {"offs"}:
+                raise RuntimeError(f"{side}: no granted primitive runs {line.strip()!r}")
+            operands = [part for part in parts if not re.match(r"^\w+=", part)]
+            operands += [f"offs={keywords['offs']}"] if "offs" in keywords else []
+            out.append(f"{grouped.group(1)}vendor_grouped_mm({', '.join(operands)})")
+            continue
+        if public := _PUBLIC_FALLBACK.match(line):
+            line = f"{public.group(1)}torch.{public.group(2)}({public.group(3)})"
+        if (item := re.match(r"^\s*(\w+) = (\w+)\[\d+\]$", line)) and item.group(2) in masked:
+            masked.add(item.group(1))
+        if (laid := _ASSERT_RESULT.match(line)) and laid.group(2) in masked:
+            # Under deterministic algorithms a masked call runs memory-efficient
+            # attention, whose results are laid out differently from cuDNN's.
+            indent, name, size, stride = laid.groups()
+            out.append(f"{indent}{name} = _conform_layout({name}, {size}, {stride})")
         if result and (item := re.match(rf"^(\s*)(\w+) = {result}\[(\d+)\]$", line)):
             indent, name, index = item.groups()
             if index != "0":
@@ -442,7 +588,8 @@ def _legalize_launch_code(body: list[str], allowed: tuple[str, ...], side: str) 
         if _LIBRARY_CALL.search(re.sub(r"'[^']*'|#.*", "", line)):
             raise RuntimeError(f"{side}: no granted primitive runs {line.strip()!r}")
         out.append(line)
-    return [ln for ln in out if not ((m := _ASSERT_ON.match(ln)) and m.group(1) in state)]
+    return [ln for ln in out
+            if not ((m := _ASSERT_ON.match(ln) or _CONFORM_ON.match(ln)) and m.group(1) in state)]
 
 
 def _dedent(lines: list[str], amount: int) -> list[str]:
@@ -477,19 +624,30 @@ def _scalar_inactive(op: OpDecl) -> list[Inactive]:
     return list(op.scalar_inactive_args())
 
 
+def _dtype_guard(op: OpDecl, dtype: str) -> tuple[str, str]:
+    """The tensor argument the seed checks, and the dtype it must have: the first
+    argument whose dtype the declaration leaves to the case. One declared with its
+    own dtype (MegaFold's float32 LayerNorm input in a bfloat16 case) says nothing
+    about the case dtype the kernels were compiled for."""
+    tensors = [a for a in op.args if getattr(a, "shape", None) is not None]
+    for arg in tensors:
+        if arg.dtype is None or "|" in arg.dtype:
+            return arg.name, dtype
+    return tensors[0].name, tensors[0].dtype
+
+
 def _render_wrapper(op: OpDecl, dtype: str, captured: CapturedPair) -> str:
     tensor_names = _tensor_args(op)
     scalars = _scalar_inactive(op)
-    guard_on = tensor_names[0]
+    guard_on, guard_dtype = _dtype_guard(op, dtype)
 
     scalar_sig = "".join(
         f", {c.name}" + (f"={format_default(c.default)}" if c.default is not None else "")
         for c in scalars
     )
     forward_sig = ", ".join(tensor_names) + scalar_sig
-    # Inputs keep the strides they were captured with: the generated code
-    # asserts them, and a declared non-contiguous input (attention's q, k, v)
-    # is part of the case, not something to normalize away.
+    # Inputs reach the generated code as they are; _fwd_call brings one whose
+    # layout differs from the captured one to that layout (_conform_layout).
     fwd_args = ", ".join(tensor_names)
     # One upstream gradient per declared output; several arrive as one tuple.
     upstream = op.upstream_grad_parameter
@@ -511,7 +669,7 @@ def _render_wrapper(op: OpDecl, dtype: str, captured: CapturedPair) -> str:
 
     return f'''
 
-_SEED_DTYPE = torch.{dtype}
+_SEED_DTYPE = torch.{guard_dtype}
 
 # How to build the backward's argument list: ("s", i) takes saved[i], ("t", i)
 # takes tangent i. AOTAutograd orders the backward's placeholders with symbolic
@@ -527,15 +685,27 @@ def _check_dtype(tensor):
         )
 
 
+def _conform_layout(tensor, size, stride):
+    """``tensor`` as the generated code was compiled for it: itself when its
+    strides match and its data is 16-byte aligned, else a copy laid out with
+    exactly ``stride`` (gaps allowed). One case's calls may hold different
+    layouts; the code asserts one. Inductor's kernels assume aligned inputs, and
+    torch.compile copies a misaligned one (a label slice ``labels[..., 1:]``)."""
+    if tuple(tensor.stride()) == tuple(stride) and tensor.data_ptr() % 16 == 0:
+        return tensor
+    out = torch.empty_strided(size, stride, dtype=tensor.dtype, device=tensor.device)
+    out.copy_(tensor)
+    return out
+
+
 def _build_backward_args(spec, saved, tangents):
     """Assemble the backward's argument list.
 
     Saved values pass through untouched: they came from this file's forward, so
-    they already carry the exact strides the generated code asserts. Forcing
-    them contiguous would break saved transposed views. Tangents arrive from the
-    caller, so those are normalized.
+    they already carry the exact strides the generated code asserts. Tangents
+    arrive in the caller's layout; _bwd_call brings them to the captured one.
     """
-    return [saved[i] if kind == "s" else tangents[i].contiguous() for kind, i in spec]
+    return [saved[i] if kind == "s" else tangents[i] for kind, i in spec]
 
 
 def {op.forward_fn_name}({forward_sig}):
@@ -625,8 +795,10 @@ def generate_inductor_seed(
     bwd_kernels = _prefix_symbols("\n".join(bwd_lines), bwd.symbols, "bwd_")
     fwd_params, fwd_rest = _named_parameters(fwd.call_body, "forward")
     bwd_params, bwd_rest = _named_parameters(bwd.call_body, "backward")
-    fwd_rest = _legalize_launch_code(fwd_rest, allowed_primitives, "forward")
-    bwd_rest = _legalize_launch_code(bwd_rest, allowed_primitives, "backward")
+    fwd_rest = _legalize_launch_code(_conform_parameters(fwd_rest, fwd_params),
+                                     allowed_primitives, "forward")
+    bwd_rest = _legalize_launch_code(_conform_parameters(bwd_rest, bwd_params),
+                                     allowed_primitives, "backward")
     fwd_body = _prefix_symbols("\n".join(_dedent(fwd_rest, 4)), fwd.symbols, "fwd_")
     bwd_body = _prefix_symbols("\n".join(_dedent(bwd_rest, 4)), bwd.symbols, "bwd_")
 

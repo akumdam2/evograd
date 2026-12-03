@@ -18,6 +18,7 @@ AGGREGATE = {
     "speedup_vs_baseline_backward": 2.0,
     "speedup_vs_baseline_full_step": 1.5,
     "saved_memory_ratio": 0.5,
+    "peak_memory_ratio": 0.8,
     "geomean_speedup_vs_baseline_backward": 1.8,
     "geomean_speedup_vs_baseline_full_step": 1.4,
     "weighted_geomean_speedup_vs_baseline_backward": 1.7,
@@ -26,7 +27,7 @@ AGGREGATE = {
     "worst_case_min_speedup": 0.9,
 }
 
-PENALTY = 1.0 + 0.05 * 0.5  # 1.025
+PENALTY = 1.0 + 0.1 * 0.8  # 1.08: the weight times the peak memory ratio
 
 
 class TestScoreFromAggregate(unittest.TestCase):
@@ -35,7 +36,7 @@ class TestScoreFromAggregate(unittest.TestCase):
         self.assertAlmostEqual(score, 2.0)
 
     def test_speed_memory(self):
-        # weighted = 0.5*2.0 + 0.5*1.5 = 1.75; / 1.025
+        # weighted = 0.5*2.0 + 0.5*1.5 = 1.75; / 1.08
         score, details = score_from_aggregate(AGGREGATE, get_policy("speed_memory"))
         self.assertAlmostEqual(score, 1.75 / PENALTY)
         self.assertAlmostEqual(details["memory_penalty_factor"], PENALTY)
@@ -50,7 +51,7 @@ class TestScoreFromAggregate(unittest.TestCase):
         self.assertAlmostEqual(score, 1.4 / PENALTY)
 
     def test_speed_memory_min_weighted_geomean_applies_worst_case_guard(self):
-        # 1.25 * min(1, 0.9) / 1.025
+        # 1.25 * min(1, 0.9) / 1.08
         score, details = score_from_aggregate(
             AGGREGATE, get_policy("speed_memory_min_weighted_geomean")
         )

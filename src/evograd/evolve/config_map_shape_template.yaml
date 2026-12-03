@@ -53,8 +53,10 @@ prompt:
     - It measures backward_from_saved latency.
     - It measures forward+backward full-step latency.
     - It reports saved_memory_ratio = saved_bytes / input_bytes.
-    - The combined score uses a weighted speedup with a small penalty for saved
-      tensor memory.
+    - It measures peak_memory_ratio: the peak GPU memory of one forward+backward
+      step divided by eager autograd's.
+    - The combined score is a weighted speedup divided by a penalty that grows
+      with peak_memory_ratio.
 
     Saved tensor policy:
     - Prefer compact saved state such as per-row/per-block statistics over full

@@ -22,6 +22,7 @@ from evograd.pipelines.d_inductor.seed_codegen import (
     dtype_tag,
     generate_inductor_seed,
 )
+from evograd.pipelines.d_inductor import synthesize
 from evograd.pipelines.d_inductor.synthesize import (
     _dims_are_distinct,
     _with_distinct_dims,
@@ -217,6 +218,16 @@ class TestSeedAssembly(unittest.TestCase):
         # A specialist must say so rather than silently mis-compute.
         self.assertIn("_SEED_DTYPE = torch.bfloat16", seed)
         self.assertIn("_check_dtype(x)", seed)
+
+    def test_the_guard_checks_an_argument_of_the_case_dtype(self):
+        # MegaFold's mixed precision: x is declared float32 in a bfloat16 case (its
+        # LayerNorm runs in float32), so x says nothing about the case dtype.
+        x, *rest = self.op.args
+        op = replace(self.op, args=(replace(x, dtype="float32"), *rest))
+        seed = generate_inductor_seed(op, "bfloat16", capture_for(op))
+        self.assertIn("_SEED_DTYPE = torch.bfloat16", seed)
+        self.assertIn("_check_dtype(weight)", seed)
+        self.assertNotIn("_check_dtype(x)", seed)
 
     def test_backward_arg_spec_is_carried_into_the_seed(self):
         # Symbolic sizes come first in the backward but last out of the
@@ -423,6 +434,55 @@ class TestLaunchCodeLegalization(unittest.TestCase):
             ],
         )
 
+    def test_biased_and_batched_gemms_run_through_their_granted_primitives(self):
+        body = [
+            "        buf0 = empty_strided_cuda((8, 4), (4, 1), torch.bfloat16)",
+            "        extern_kernels.addmm(bias, a, reinterpret_tensor(w, (4, 4), (1, 4), 0), "
+            "alpha=1, beta=1, out=buf0)",
+            "        buf1 = empty_strided_cuda((2, 4, 4), (16, 4, 1), torch.float32)",
+            "        extern_kernels.bmm(x, reinterpret_tensor(x, (2, 4, 4), (16, 1, 4), 0), out=buf1)",
+        ]
+        self.assertEqual(
+            _legalize_launch_code(body, ("vendor_addmm", "vendor_bmm"), "forward"),
+            [
+                "        buf0 = vendor_addmm(bias, a, reinterpret_tensor(w, (4, 4), (1, 4), 0))",
+                "        buf1 = vendor_bmm(x, reinterpret_tensor(x, (2, 4, 4), (16, 1, 4), 0))",
+            ],
+        )
+        # Each needs its own grant, and addmm only as bias + a @ b.
+        with self.assertRaisesRegex(RuntimeError, "vendor_addmm"):
+            _legalize_launch_code(body[:2], ("vendor_gemm",), "forward")
+        scaled = [body[0], body[1].replace("alpha=1", "alpha=2")]
+        with self.assertRaisesRegex(RuntimeError, "no granted primitive runs"):
+            _legalize_launch_code(scaled, ("vendor_addmm",), "forward")
+
+    def test_a_plain_convolution_runs_through_vendor_conv(self):
+        forward = ("        buf0 = extern_kernels.convolution(x, reinterpret_tensor(w, (8, 1, 7, 7), "
+                   "(49, 1, 7, 1), 0), stride=(1, 1), padding=(3, 3), dilation=(1, 1), "
+                   "transposed=False, output_padding=(0, 0), groups=8, bias=None)")
+        backward = ("        buf3 = torch.ops.aten.convolution_backward.default(g, x, w, [8], [1, 1], "
+                    "[3, 3], [1, 1], False, [0, 0], 8, [True, True, False])")
+        kept = ["        buf4 = buf3[0]",
+                "        assert_size_stride(buf4, (2, 8, 4, 4), (128, 1, 32, 8), "
+                "'torch.ops.aten.convolution_backward.default')"]
+        self.assertEqual(
+            _legalize_launch_code([forward, backward, *kept], ("vendor_conv",), "forward"),
+            ["        buf0 = vendor_conv_forward(x, reinterpret_tensor(w, (8, 1, 7, 7), (49, 1, 7, 1), 0), "
+             "stride=(1, 1), padding=(3, 3), groups=8)",
+             "        buf3 = vendor_conv_backward(g, x, w, stride=[1, 1], padding=[3, 3], groups=8, "
+             "input_grad=True, weight_grad=True)", *kept],
+        )
+        with self.assertRaisesRegex(RuntimeError, "vendor_conv grant"):
+            _legalize_launch_code([forward], ("vendor_gemm",), "forward")
+        # A bias, a bias gradient, dilation or a transposed convolution is not the primitive's.
+        for line in (forward.replace("bias=None", "bias=b"),
+                     forward.replace("dilation=(1, 1)", "dilation=(2, 2)"),
+                     forward.replace("transposed=False", "transposed=True"),
+                     backward.replace("[True, True, False]", "[True, True, True]"),
+                     backward.replace("[1, 1], False", "[2, 2], False")):
+            with self.subTest(line=line), self.assertRaisesRegex(RuntimeError, "no granted primitive"):
+                _legalize_launch_code([line], ("vendor_conv",), "backward")
+
     def test_gemm_into_a_live_buffer_is_refused(self):
         body = ["        triton_poi_0.run(x, buf0, 4)", "        extern_kernels.mm(a, b, out=buf0)"]
         with self.assertRaisesRegex(RuntimeError, "aliases a live buffer"):
@@ -473,6 +533,110 @@ class TestLaunchCodeLegalization(unittest.TestCase):
             ],
         )
 
+    def test_float32_efficient_attention_runs_through_vendor_sdpa(self):
+        from evograd.pipelines.d_inductor.seed_codegen import _conform_parameters
+
+        tag = "'torch.ops.aten._scaled_dot_product_efficient_attention.default'"
+        forward = [
+            "        buf1 = torch.ops.aten._scaled_dot_product_efficient_attention.default("
+            "reinterpret_tensor(buf0, (2, 6, 4, 8), (96, 8, 24, 1), 0), "
+            "reinterpret_tensor(buf0, (2, 6, 4, 8), (96, 8, 24, 1), 48), "
+            "reinterpret_tensor(buf0, (2, 6, 4, 8), (96, 8, 24, 1), 96), None, True)",
+            "        buf2 = buf1[0]",
+            f"        assert_size_stride(buf2, (2, 6, 4, 8), (192, 8, 48, 1), {tag})",
+            "        buf3 = buf1[1]",
+            f"        assert_size_stride(buf3, (2, 6, 4), (24, 4, 1), {tag})",
+            "        buf4 = buf1[2]",
+            f"        assert_size_stride(buf4, (), (), {tag})",
+        ]
+        self.assertEqual(_legalize_launch_code(forward, ("vendor_sdpa",), "forward"), [
+            "        buf1 = vendor_sdpa_forward(reinterpret_tensor(buf0, (2, 6, 4, 8), (96, 8, 24, 1), 0), "
+            "reinterpret_tensor(buf0, (2, 6, 4, 8), (96, 8, 24, 1), 48), "
+            "reinterpret_tensor(buf0, (2, 6, 4, 8), (96, 8, 24, 1), 96), is_causal=False, scale=None)",
+            "        buf2 = buf1[0]",
+            f"        assert_size_stride(buf2, (2, 6, 4, 8), (192, 8, 48, 1), {tag})",
+            "        buf3 = buf1[1]",
+            "        buf4 = None  # backend rng/sequence state; unused without dropout",
+        ])
+        # The backward's attn_bias sits between v and out. The saved logsumexp and rng
+        # state are the backend's: neither their asserts nor a copy into the captured
+        # layout survive (the rng state is None), while dout is still conformed.
+        backward = [
+            "        assert_size_stride(getitem_4, (2, 6, 4), (24, 4, 1))",
+            "        assert_size_stride(getitem_5, (), ())",
+            "        assert_size_stride(dout, (2, 6, 4, 8), (192, 8, 48, 1))",
+            "        buf5 = torch.ops.aten._scaled_dot_product_efficient_attention_backward.default("
+            "dout, q, k, v, None, out, getitem_4, getitem_5, getitem_6, 0.0, [True, True, True, False])",
+        ]
+        conformed = _conform_parameters(backward, ["getitem_4", "getitem_5", "dout"])
+        self.assertEqual(_legalize_launch_code(conformed, ("vendor_sdpa",), "backward"), [
+            "        dout = _conform_layout(dout, (2, 6, 4, 8), (192, 8, 48, 1))",
+            "        assert_size_stride(dout, (2, 6, 4, 8), (192, 8, 48, 1))",
+            "        buf5 = vendor_sdpa_backward(dout, q, k, v, out, getitem_4, is_causal=False, scale=None)",
+        ])
+        # A mask is passed on, and stays conformed and asserted like any other input.
+        masked = ["        assert_size_stride(bias, (2, 6, 4, 4), (96, 16, 4, 1))",
+                  backward[-1].replace("v, None, out", "v, bias, out")]
+        self.assertEqual(_legalize_launch_code(masked, ("vendor_sdpa",), "backward"), [
+            masked[0],
+            "        buf5 = vendor_sdpa_backward(dout, q, k, v, out, getitem_4, is_causal=False, "
+            "scale=None, attn_bias=bias)",
+        ])
+
+    def test_a_masked_cudnn_attention_passes_its_mask_on(self):
+        # Under deterministic algorithms the masked call runs memory-efficient
+        # attention, which lays its results out differently from the cuDNN call
+        # that was captured: each result is brought to the layout the code asserts.
+        tag = "'torch.ops.aten._scaled_dot_product_cudnn_attention.default'"
+        forward = ["        buf2 = torch.ops.aten._scaled_dot_product_cudnn_attention.default("
+                   "q, k, v, buf1, True, 0.0, False, scale=0.125)",
+                   "        buf3 = buf2[0]",
+                   f"        assert_size_stride(buf3, (1, 2, 4, 8), (64, 8, 16, 1), {tag})",
+                   "        buf4 = buf2[1]",
+                   f"        assert_size_stride(buf4, (1, 2, 4, 1), (8, 4, 1, 1), {tag})"]
+        self.assertEqual(_legalize_launch_code(forward, ("vendor_sdpa",), "forward"), [
+            "        buf2 = vendor_sdpa_forward(q, k, v, is_causal=False, scale=0.125, attn_bias=buf1)",
+            "        buf3 = buf2[0]",
+            "        buf3 = _conform_layout(buf3, (1, 2, 4, 8), (64, 8, 16, 1))",
+            forward[2],
+            "        buf4 = buf2[1]"])
+        tag = tag.replace("attention", "attention_backward")
+        backward = ["        buf3 = torch.ops.aten._scaled_dot_product_cudnn_attention_backward.default("
+                    "dout, q, k, v, out, getitem_1, getitem_6, getitem_7, where, None, None, 4, 4, "
+                    "0.0, False, scale=0.125)",
+                    "        buf4 = buf3[0]",
+                    f"        assert_size_stride(buf4, (1, 2, 4, 8), (64, 8, 16, 1), {tag})"]
+        self.assertEqual(_legalize_launch_code(backward, ("vendor_sdpa",), "backward"), [
+            "        buf3 = vendor_sdpa_backward(dout, q, k, v, out, getitem_1, is_causal=False, "
+            "scale=0.125, attn_bias=where)",
+            "        buf4 = buf3[0]",
+            "        buf4 = _conform_layout(buf4, (1, 2, 4, 8), (64, 8, 16, 1))",
+            backward[2]])
+
+    def test_atens_sort_becomes_the_public_sort(self):
+        tag = "'torch.ops.aten.sort.stable'"
+        body = ["        buf0 = torch.ops.aten.sort.stable(reinterpret_tensor(primals_4, (32768, ), "
+                "(1, ), 0), stable=False, dim=0, descending=False)",
+                "        buf1 = buf0[0]",
+                f"        assert_size_stride(buf1, (32768, ), (1, ), {tag})"]
+        self.assertEqual(_legalize_launch_code(body, (), "forward"), [
+            "        buf0 = torch.sort(reinterpret_tensor(primals_4, (32768, ), (1, ), 0), "
+            "stable=False, dim=0, descending=False)", *body[1:]])
+        self.assertEqual(
+            _legalize_launch_code(["        buf5 = torch.ops.aten.histc.default(buf4, 64, 0, 63)"],
+                                  (), "forward"),
+            ["        buf5 = torch.histc(buf4, 64, 0, 63)"])
+
+    def test_a_grouped_gemm_runs_through_vendor_grouped_mm(self):
+        line = "        buf5 = extern_kernels._grouped_mm(buf2, permute_4, cumsum, out_dtype=None)"
+        self.assertEqual(_legalize_launch_code([line], ("vendor_grouped_mm",), "forward"),
+                         ["        buf5 = vendor_grouped_mm(buf2, permute_4, cumsum)"])
+        with self.assertRaisesRegex(RuntimeError, "vendor_grouped_mm grant"):
+            _legalize_launch_code([line], ("vendor_gemm",), "forward")
+        with self.assertRaisesRegex(RuntimeError, "no granted primitive"):
+            _legalize_launch_code([line.replace("out_dtype=None", "out_dtype=torch.float32")],
+                                  ("vendor_grouped_mm",), "forward")
+
     def test_attention_needs_its_grant_and_no_dropout(self):
         call = ("        buf0 = torch.ops.aten._scaled_dot_product_flash_attention.default("
                 "q, k, v, 0.1, True, scale=0.125)")
@@ -483,12 +647,102 @@ class TestLaunchCodeLegalization(unittest.TestCase):
 
     def test_any_other_library_call_is_an_error(self):
         for line in (
-            "        extern_kernels.bmm(a, b, out=buf0)",
-            "        buf0 = torch.ops.aten._scaled_dot_product_efficient_attention.default(q, k, v, None, True)",
+            "        extern_kernels.baddbmm(c, a, b, out=buf0)",
+            "        buf0 = torch.ops.aten._scaled_dot_product_fused_attention_overrideable.default(q, k, v)",
             "        buf0 = aten.mm.default(a, b)",
         ):
             with self.subTest(line=line), self.assertRaisesRegex(RuntimeError, "no granted primitive"):
                 _legalize_launch_code([line], ("vendor_gemm", "vendor_sdpa"), "forward")
+
+
+class TestConformLayout(unittest.TestCase):
+    def test_each_parameter_is_brought_to_the_captured_layout_before_its_assert(self):
+        from evograd.pipelines.d_inductor.seed_codegen import _conform_parameters
+
+        body = ["    assert_size_stride(primals_1, (4, 4), (8, 1))",
+                "    assert_size_stride(buf0, (4, 4), (4, 1))",
+                "    return (buf0, )"]
+        self.assertEqual(_conform_parameters(body, ["primals_1"]), [
+            "    primals_1 = _conform_layout(primals_1, (4, 4), (8, 1))", *body])
+
+    def test_conform_layout_copies_only_a_tensor_in_another_layout(self):
+        import torch
+
+        seed = TestScopedCaseSeed("test_extern_gemm_runs_through_the_granted_primitive")
+        seed.setUp()
+        text = seed.seed
+        namespace = {"torch": torch}
+        exec(text[text.index("def _conform_layout"):text.index("def _build_backward_args")], namespace)
+        conform = namespace["_conform_layout"]
+        wide = torch.arange(32.0).reshape(4, 8)
+        half = wide[:, :4]
+        self.assertIs(conform(half, (4, 4), (8, 1)), half)
+        dense = conform(half, (4, 4), (4, 1))
+        self.assertEqual(dense.stride(), (4, 1))
+        self.assertTrue(torch.equal(dense, half))
+        gapped = conform(half.contiguous(), (4, 4), (8, 1))
+        self.assertEqual(gapped.stride(), (8, 1))
+        self.assertTrue(torch.equal(gapped, half))
+        # Labels shifted by one: the right strides, but 8 bytes off the alignment
+        # Inductor compiled for. A copy, as torch.compile makes.
+        labels = torch.arange(9)[1:]
+        self.assertEqual(labels.data_ptr() % 16, 8)
+        aligned = conform(labels, (8,), (1,))
+        self.assertIsNot(aligned, labels)
+        self.assertEqual((aligned.data_ptr() % 16, aligned.stride()), (0, (1,)))
+        self.assertTrue(torch.equal(aligned, labels))
+        self.assertIs(conform(aligned, (8,), (1,)), aligned)
+        self.assertIn("    primals_1 = _conform_layout(primals_1, (4, 4), (1, 4))\n"
+                      "    assert_size_stride(primals_1, (4, 4), (1, 4))", text)
+        # The helper is the block's own code: the static rules accept it.
+        check_source(text, allowed=("vendor_gemm",))
+        self.assertLess(text.index("def _conform_layout"), text.index("# EVOLVE-BLOCK-END"))
+
+
+class TestCaptureInputs(unittest.TestCase):
+    def test_the_capture_sees_the_declared_layout_not_a_contiguous_copy(self):
+        import torch
+
+        from evograd.pipelines.d_inductor.capture import _example_tensor
+
+        wide = torch.arange(32, dtype=torch.float32).reshape(4, 8)
+        half = wide.chunk(2, dim=-1)[1]  # [4, 4] with strides (8, 1): a view with gaps
+        self.assertEqual(half.clone().stride(), (4, 1))  # what clone alone would hand over
+        example = _example_tensor(half, active=True)
+        self.assertEqual(example.stride(), (8, 1))
+        self.assertTrue(torch.equal(example, half))
+        self.assertTrue(example.is_leaf and example.requires_grad)
+        example.data.zero_()
+        self.assertEqual(float(wide.sum()), 496.0)  # its own storage
+        dense = _example_tensor(wide, active=False)
+        self.assertEqual(dense.stride(), (8, 1))
+        self.assertFalse(dense.requires_grad)
+
+    def test_seed_acceptance_deploys_on_the_payloads_own_layout(self):
+        import torch
+
+        from evograd.evaluation.common import seed as acceptance
+
+        half = torch.arange(32, dtype=torch.float32).reshape(4, 8).chunk(2, dim=-1)[0]
+        seen = []
+
+        class Module:
+            _activation_names, _parameter_names = ("x",), ()
+
+            def activations(self, values):
+                return [values["x"]]
+
+            def zero_grad(self, set_to_none=True):
+                pass
+
+            def __call__(self, x):
+                seen.append(x.stride())
+                return x * 2
+
+        op = get_task("gelu")  # x: [rows, hidden] -> out
+        workload = Workload(dims={"rows": 4, "hidden": 4}, dtype="float32")
+        acceptance._deployment_smoke(op, Module(), {"x": half, "dout": torch.ones(4, 4)}, workload)
+        self.assertEqual(seen, [(8, 1)])
 
 
 class TestSplitTopLevel(unittest.TestCase):
@@ -558,3 +812,45 @@ class TestDtypeTag(unittest.TestCase):
 
 if __name__ == "__main__":
     unittest.main()
+
+
+class TestAcceptanceGetsTheGpu(unittest.TestCase):
+    """The capture's cached GPU memory goes back before the acceptance subprocess.
+
+    A MegaFold SwiGLU capture (4,645,248 x 256 rows) left 27 GiB reserved in the
+    seed process, and Gate 1 in the subprocess ran out of memory beside it.
+    """
+
+    def test_cached_memory_is_released_before_verification(self):
+        import tempfile
+        from pathlib import Path
+        from unittest import mock
+
+        import evograd.pipelines.d_inductor.capture as capture
+        import evograd.pipelines.d_inductor.seed_codegen as codegen
+
+        events = []
+        captured = CapturedPair(
+            forward_source="", backward_source="", saved=(), grad_indices=(),
+            backward_arg_spec=(), kernel_configs={}, device="cuda", dynamic=True,
+        )
+        op = get_task("gelu")
+        with tempfile.TemporaryDirectory() as tmp, \
+                mock.patch.object(capture, "capture_inductor_pair", return_value=captured), \
+                mock.patch.object(codegen, "generate_inductor_seed", return_value="seed"), \
+                mock.patch.object(synthesize, "check_source"), \
+                mock.patch.object(synthesize, "verify_candidate",
+                                  side_effect=lambda **_: events.append("verify") or {}), \
+                mock.patch.object(synthesize, "report_passed", return_value=True), \
+                mock.patch.object(synthesize, "acceptance_cases", return_value=(1, 1)), \
+                mock.patch("torch.cuda.is_initialized", return_value=True), \
+                mock.patch("torch.cuda.empty_cache",
+                           side_effect=lambda: events.append("empty_cache")):
+            config = synthesize.InductorSeedConfig(
+                op=op, forward="f", output_dir=Path(tmp), dtypes=("float32",),
+                python="python", pack=Path(tmp),
+            )
+            workload = Workload(dims={"rows": 4, "hidden": 4}, dtype="float32")
+            rc, _ = synthesize._emit_one(config, "float32", workload, Path(tmp))
+        self.assertEqual(rc, 0)
+        self.assertEqual(events, ["empty_cache", "verify"])

@@ -63,10 +63,11 @@ two is what the frontend contributes.
    Nobody gets a backward, an autograd graph or test tensors. evograd's own
    head start (a correct seed) is produced by its frontend from that same
    input.
-2. **Same instructions.** Every agent's problem text starts with evograd's own
-   OpenEvolve system message for the operator, word for word (its hash is
-   recorded). The text goes into whatever prompt slot the agent provides. The
-   agents' internal prompts are not changed.
+2. **Same instructions.** Every agent gets the same problem statement, filled
+   from the pack by one template (its hash is recorded). It is the task
+   definition only: no operator description in words, no gradient formula, no
+   advice on how to optimize. The text goes into whatever prompt slot the agent
+   provides. The agents' internal prompts are not changed.
 3. **Same deliverable.** Every agent produces one Python module that defines
    `<op>_forward_with_saved` and `<op>_backward_from_saved`. The harness, not
    the agent, turns it into an evograd artifact, so every line the agent wrote
@@ -127,7 +128,9 @@ two is what the frontend contributes.
   and the `vendor_sdpa_forward` / `vendor_sdpa_backward` pair for
   `scaled_dot_product_attention`. Each runs the kernel eager runs for its
   inputs: cuDNN attention in training and flash under deterministic algorithms
-  for half precision, memory-efficient attention for float32; the convolution
+  for half precision (memory-efficient attention there when the call passes a
+  mask, `attn_bias`, which flash does not take), memory-efficient attention for
+  float32; the convolution
   eager's dispatcher picks (cuDNN, or PyTorch's own depthwise kernels). evograd's
   unified seed is refused when it would keep a library call no granted primitive
   runs (`check_preserved`), so it never uses a kernel the other agents may not
@@ -308,7 +311,7 @@ neither. Anything specific to one agent lives in `candidates/<agent>/`.
 
 | File | Role |
 |---|---|
-| `__init__.py` | The fairness rules (module docstring); schema names `adbench-tools-task/1` and `-result/1` |
+| `__init__.py` | The fairness rules (module docstring); schema names `adbench-tools-task/2` and `-result/1` |
 | `__main__.py` | Command line: `task`, `statement`, `package`, `evaluate`, `score`, `compare` |
 | `task.py` | Builds and loads the **task pack**: picks the configuration, writes the declaration, extracts the reference, describes the forward/backward signatures, writes all files (§5.1) |
 | `statement.py` | Renders **`TASK.md`** (§5.2) |
@@ -376,43 +379,45 @@ is fixed per result dtype, so building a pack needs no calibration.
 | `TASK.md` | The problem statement (§5.2) | `statement.py` |
 | `skeleton.py` | The two signatures raising `NotImplementedError`, with the reference as comments | `artifact.render_skeleton` |
 | `adbench_primitives.py` | The granted primitives (`vendor_gemm`, `vendor_bmm`, `vendor_grouped_mm`, `vendor_conv_*`, `vendor_sdpa_*`) so agents can run their module on their own (only if granted) | `artifact.render_primitives_module` |
-| `task.json` | Task id, op, workload (dims, dtype), how the case was chosen, forward/backward signatures (argument kinds, shapes, gradient order), Gate 1's tolerance rule (`gate1_tolerances`), the search-feedback rule (`search_correctness`: rule, corpus, payload ids), granted primitives and why (`library_policy`; under `auto`, also the library calls one traced reference call reached), scoring policy, baseline, evograd revision, `statement_sha256`, `system_message_sha256` | `task.py` |
+| `task.json` | Task id, op, workload (dims, dtype), how the case was chosen, forward/backward signatures (argument kinds, shapes, gradient order), Gate 1's tolerance rule (`gate1_tolerances`), the search-feedback rule (`search_correctness`: rule, corpus, payload ids), granted primitives and why (`library_policy`; under `auto`, also the library calls one traced reference call reached), scoring policy, baseline, evograd revision, `statement_sha256` | `task.py` |
 
 The task id looks like `llama_3_2_1b.llama3_swiglu_mlp.swiglu_mlp` (model, then the case id).
 `compare` refuses to mix results from different task ids or statement hashes.
 
 ### 5.2 `TASK.md`: the problem statement
 
-The statement has four sections. Each is built from evograd itself, so it
-can't drift from what evograd uses or enforces.
+The statement opens with the goal and has four sections. One template serves
+every case (`statement.py`); what differs between cases comes from the pack,
+none of it written by hand.
 
-1. **Instructions (identical to the evograd agent's).** evograd's OpenEvolve
-   system message for this operator, from `evograd.evolve.run.render_config`
-   (the function `evograd evolve` uses), copied word for word. It contains the
-   operator's meaning, the gradient formulas, which arguments need gradients
-   and the constraints, as declared.
-2. **What you are given.** This replaces what evograd's seed carries. It
-   starts with "There is no working starting program…", so references to "the
-   EVOLVE-BLOCK" read as "the module you write". Then:
-   - the reference source in a ```` ```python ```` block;
-   - the fixed configuration;
-   - each argument and output with its shape, dtype and gradient role;
-   - the tolerance Gate 1 accepts each output and gradient under: the
-     `torch.testing.assert_close` default for the result's dtype or 4x
-     `torch.compile`'s own largest elementwise deviation on that result (never
-     less than 4 ulps of the largest value), whichever is larger, measured on
-     the case's real recorded calls of all four orders (`gate1.tolerances`).
-3. **Deliverable and rules.**
-   - The exact signatures to define.
-   - The `saved_tensors` contract and the gradient order.
-   - Don't write an `autograd.Function` or `nn.Module`; the reserved names to
-     avoid.
-   - The banned constructs, read from the checker's own tables
-     (`pipelines.shared.primitives`).
-   - The granted library primitives and how to import them locally.
-4. **How it is scored.** The same evaluator for everyone; what counts as
-   incorrect; what is timed (forward, backward from saved state, full step,
-   saved memory); the baseline and scoring policy.
+- **Goal.** A correct pair that is faster than the baseline and uses little GPU
+  memory, and the score candidates are ranked by: `speedup / (1 + 0.1 *
+  peak_memory_ratio)` under the default `speed_memory` policy. The weight is
+  the pack's: `task --memory-weight W` sets it (default: the policy's 0.1), it
+  is recorded in `task.json` (`memory_penalty_weight`), and the statement and
+  every evaluator the pack starts read it from there. Scores under different
+  weights are not comparable.
+
+1. **Starting point.** "There is no starting program: you write the module
+   from scratch." An agent that starts from a seed (`--initial-program`) gets
+   the description of that program here instead ("You start from a correct
+   program…": where it is, that only the evolve block may change, that the
+   rules apply to the block). This section is the only place its statement
+   differs (`statement.with_starting_program`); the seed itself reaches the
+   agent through the agent's own slot for the current program.
+2. **Operator.** The reference source in a ```` ```python ```` block (without
+   the pack's note on where it came from), the configuration, and a table of
+   each argument and output with its shape, dtype and gradient.
+3. **Deliverable.** The two signatures to define, the `saved_tensors` contract,
+   and that the harness writes the `autograd.Function`.
+4. **Rules.** What the module may be written in, the reserved names, the four
+   static rules with the names each denies, read from the checker's own tables
+   (`pipelines.shared.primitives.describe_rules`), and the granted library
+   primitives.
+
+The statement does not restate the acceptance rule or the timing protocol: no
+evaluator reads them there, and a candidate that fails gets the bound it missed
+in the evaluator's feedback.
 
 The text is the same for every agent. Each agent receives it in its own prompt
 slot:
@@ -424,7 +429,7 @@ slot:
 | raw OpenEvolve | system message |
 | GEAK | `TASK.md` file in its op task folder (+ one steering sentence) |
 | Claude Code, Codex | their CLI prompt, after one paragraph on the workspace (+ `TASK.md` in the workspace) |
-| evograd | doesn't read it; gets section 1 natively, plus its seed |
+| evograd | doesn't read it; has its own system message, plus its seed |
 
 `python -m evograd.adbench_tools statement TASK_DIR` prints it, and
 `_example_TASK.md` here is a real one.
@@ -528,6 +533,7 @@ driver calls it at the end unless told `--no-score`):
 table, sorted by `combined_score`, with columns:
 - accepted, correct, `combined_score`;
 - backward and full-step speedup;
+- peak memory ratio (one forward+backward step, relative to eager autograd);
 - saved/input bytes;
 - evaluations, LLM calls, wall time.
 

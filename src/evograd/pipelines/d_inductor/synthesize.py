@@ -23,6 +23,7 @@ decision taken at ``activation_memory_budget = 0``.
 
 from __future__ import annotations
 
+import gc
 import json
 import traceback
 from dataclasses import dataclass, replace
@@ -114,6 +115,20 @@ def select_capture_workloads(
     return selected
 
 
+def _release_device_memory(device: str) -> None:
+    """Return this process's cached GPU memory to the device.
+
+    The capture runs here, on the full capture workload; its tensors are gone
+    once it returns, but the caching allocator keeps their memory reserved, and
+    the acceptance subprocess needs that memory on the same GPU.
+    """
+    import torch
+
+    if device.startswith("cuda") and torch.cuda.is_initialized():
+        gc.collect()
+        torch.cuda.empty_cache()
+
+
 def _emit_one(
     config: InductorSeedConfig, dtype: str, workload: Workload, seed_dir: Path
 ) -> tuple[int, dict]:
@@ -202,6 +217,7 @@ def _emit_one(
         print("  verification skipped (--skip-verify)")
         return 0, {**summary, "passed": None}
 
+    _release_device_memory(config.device)
     result = verify_candidate(
         python=config.python,
         pack=config.pack,

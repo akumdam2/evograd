@@ -76,6 +76,18 @@ evograd summarize RUN_A/evaluation.json RUN_B/evaluation.json --out summary.json
    combination with its T3-G speedup, its T3 speedup and peak-memory ratio. There is no single
    overall score. Gate verdicts sit beside every runtime, so a rejected
    candidate's numbers are visible but counted nowhere.
+6. The **deployment manifest**, `deployment.json` beside `evaluation.json`
+   (`evograd-deployment/1`, `protocol.deployment`): what the evaluator returns for
+   the model. `kernels` are the combination's members, each with its program and
+   hash, the model site it is bound to, its gate verdicts, its Tier 2 speedup and
+   its single-site training measurement in the model's primary execution;
+   `combination` holds their joint verdicts, patch set, training-step speedup,
+   interval, peak-memory ratio and speedup over whole-model `torch.compile`;
+   `native` gives, for every other Level-2 benchmark case, the reason its site
+   keeps the model's own computation. `status` is `deployable` (the combination
+   passed its gates), `rejected`, `empty` (nothing selected), `not_applicable`
+   (no model-scope gates) or `not_evaluated` (an operator-level or suspended run).
+   It is a pure reading of `evaluation.json`.
 
 Verification runs deterministic; timing runs with deterministic algorithms
 off. Results are saved under `RUN` and reused on rerun when their bindings

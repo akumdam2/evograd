@@ -31,7 +31,6 @@ from evograd.adbench_tools.artifact import (  # noqa: E402
 )
 from evograd.adbench_tools.evaluate import fixed_code_intact, prepare_program  # noqa: E402
 from evograd.adbench_tools.score import compare  # noqa: E402
-from evograd.adbench_tools.statement import system_message  # noqa: E402
 from evograd.adbench_tools.task import build_task, load, reference_closure  # noqa: E402
 from tests._small_cases import SMALL
 
@@ -84,13 +83,57 @@ def small_task(tmp_path_factory):
 # ── the task pack ────────────────────────────────────────────────────────────
 
 
-def test_the_statement_carries_evograds_system_message_verbatim(small_task):
-    message = system_message(small_task)
-    statement = small_task.statement
-    assert message in statement
-    assert small_task.spec["system_message_sha256"] == hashlib.sha256(message.encode()).hexdigest()
-    assert small_task.spec["statement_sha256"] == hashlib.sha256(statement.encode()).hexdigest()
-    assert small_task.reference_source.strip() in statement
+def test_the_statement_is_the_task_definition_and_nothing_else(small_task):
+    from evograd.adbench_tools.statement import _reference_code
+    from evograd.evolve.run import render_config
+
+    statement, spec = small_task.statement, small_task.spec
+    assert spec["statement_sha256"] == hashlib.sha256(statement.encode()).hexdigest()
+    assert [line for line in statement.splitlines() if line.startswith("#")][:5] == [
+        f"# Task: {spec['op']} ({spec['model']})", "## 1. Starting point", "## 2. Operator",
+        "## 3. Deliverable", "## 4. Rules"]
+    # The operator is its reference, without the pack's note on where it came from.
+    reference = _reference_code(small_task.reference_source)
+    assert reference in statement and "Source:" not in statement
+    assert reference.startswith("import torch") and '"""The PyTorch forward reference' not in reference
+    # Nothing hand-written about the operator, and no advice on how to optimize it:
+    # evograd's own search prompt carries both and is no part of the statement.
+    op = small_task.op()
+    own = render_config(op)
+    assert op.backward_semantics in " ".join(own.split())
+    assert "semantics" not in spec and "system_message_sha256" not in spec
+    for text in ("Operator semantics", "Saved tensor policy", "You are an expert",
+                 op.backward_semantics.split(".")[0]):
+        assert text not in statement, text
+    # The goal is the pack's score, with the policy's weight.
+    assert spec["scoring"] == "speed_memory" and "memory_penalty_weight" not in spec
+    assert "ranked by `speedup / (1 + 0.1 * peak_memory_ratio)`" in statement
+
+
+@pytest.mark.parametrize("weight, stated", [
+    (0.5, "ranked by `speedup / (1 + 0.5 * peak_memory_ratio)`"),
+    (0.0, "ranked by `speedup`: the mean"),
+])
+def test_a_packs_memory_weight_is_the_one_stated_and_the_one_applied(tmp_path, monkeypatch,
+                                                                     weight, stated):
+    """The weight is set where the pack is built; the statement and the evaluator
+    both read it from the pack, and nothing outside the pack changes it."""
+    from evograd.adbench_tools.evaluate import evaluator_env
+
+    task = payload_rule_task(tmp_path / "task", SMALL_MODEL, SMALL_CASE,
+                             payloads=linear_payloads(), memory_penalty_weight=weight)
+    assert stated in task.statement and "0.1 * peak_memory_ratio" not in task.statement
+    assert ("uses little GPU memory" in task.statement) == (weight > 0)
+    assert load(task.root).scoring_policy().memory_penalty_weight == weight
+    monkeypatch.setenv("EVOGRAD_MEMORY_PENALTY_WEIGHT", "7")
+    applied = subprocess.run(
+        [sys.executable, "-c", "from evograd.evolve import evaluator_entry as entry; "
+                               "print(entry._policy_from_env().memory_penalty_weight)"],
+        env=evaluator_env(task), capture_output=True, text=True, check=True)
+    assert float(applied.stdout.split()[-1]) == weight
+    with pytest.raises(ValueError, match="memory_penalty_weight"):
+        payload_rule_task(tmp_path / "negative", SMALL_MODEL, SMALL_CASE,
+                          payloads=linear_payloads(), memory_penalty_weight=-0.1)
 
 
 def test_a_task_pack_is_never_overwritten(small_task):
@@ -266,7 +309,13 @@ def test_kernelagent_and_geak_time_the_same_step_as_the_pair(small_task, tmp_pat
         sys.path.remove(str(REPO / "candidates"))
     from evograd.opdecl.inputs import make_case_inputs
 
-    (tmp_path / "problem.py").write_text(kernelagent.render_problem(small_task))
+    # The optimization stage's problem description is problem.py's text: it leads with
+    # the statement and the harness requirements, as comments, and still imports.
+    description = kernelagent.problem_description(small_task)
+    rendered = kernelagent.render_problem(small_task, description)
+    assert small_task.statement in description and "kernel_function" in description
+    assert all(f"# {line}".rstrip() in rendered for line in description.rstrip().splitlines())
+    (tmp_path / "problem.py").write_text(rendered)
     compile(kernelagent.render_test(small_task, tmp_path), "test", "exec")
     problem = _module(tmp_path / "problem.py", "adbench_tools_problem")
     namespace: dict = {}
@@ -335,13 +384,11 @@ def test_a_model_task_is_the_observed_case_under_the_model_reference(tmp_path):
     assert gate1["policy"] == model_policy_identity() and "envelope_gamma" not in gate1
     assert list(gate1["results"]) == sorted([*op.output_names, *op.grad_names()])
     assert all(r["budget"] == budgets[r["budget_dtype"]] for r in gate1["results"].values())
-    assert "`|candidate - t| <= bound * max|t|`" in task.statement
-    assert "widened to float32" in task.statement
-    assert "atol" not in task.statement and "2 times the largest deviation" in task.statement
-    assert "envelope" not in task.statement
+    # The statement does not restate the acceptance rule: no evaluator reads it there,
+    # and a failed candidate's feedback carries the bound it missed.
+    assert "budget" not in task.statement and "max|t|" not in task.statement
     # Search feedback is Gate 1 on payloads; no model case is judged by the declaration.
     assert task.spec["search_correctness"]["rule"] == "gate1_calibration_payloads"
-    assert "the declaration's own tolerances" not in task.statement
     with pytest.raises(ValueError, match="needs the model's payload corpus"):
         build_task(tmp_path / "nocorpus", model="qwen3_0_6b", case_id="rmsnorm/rmsnorm")
     with pytest.raises(TypeError, match="search_correctness"):
@@ -378,7 +425,6 @@ def test_a_model_task_judges_search_feedback_by_gate1_on_calibration_payloads(tm
     assert search["payload_ids"] == [f"o{o}/rmsnorm/rmsnorm/{c}" for o in (101, 202) for c in "ace"]
     assert search["corpus"]["manifest"] == str(Path(manifest).resolve())
     assert "envelope" not in search and "calibrated" not in search
-    assert "applies the acceptance rule of section 2 to 6 recorded training calls" in task.statement
     monkeypatch.setenv(SEARCH_CORRECTNESS_ENV, "/somewhere/else.json")
     assert evaluator_env(task)[SEARCH_CORRECTNESS_ENV] == str(task.root / "task.json")
     # A pack judged by the declaration's tolerances -- an operator pack, or a model pack
@@ -454,7 +500,7 @@ def test_a_model_task_states_and_generates_the_models_scalars(tmp_path, model, c
     assert abi == scalars
     skeleton = (task.root / "skeleton.py").read_text()
     for name, value in scalars.items():
-        assert f"- `{name}`: Python scalar, default {value!r} (inactive)" in task.statement
+        assert f"| `{name}` | Python scalar, default {value!r} | | none |" in task.statement
         assert f"{name}={format_default(value)}" in task.spec["abi"]["forward_signature"]
         assert f"{name}={format_default(value)}" in task.spec["abi"]["backward_signature"]
     assert task.spec["abi"]["forward_signature"] in skeleton
@@ -612,32 +658,46 @@ def test_a_reference_that_needs_values_is_traced_on_the_build_device(monkeypatch
         observed_calls(op, case.workload, device="meta")
 
 
-def test_the_statement_states_the_rules_and_what_acceptance_judges(small_task):
-    from evograd.verification.integrations.gates import MODEL_ORDERS, PAYLOAD_SPLITS
+def test_the_statement_states_the_rules_the_checker_enforces(small_task):
+    from evograd.pipelines.shared import primitives
 
-    rules = small_task.statement.split("## 3.")[1].split("## 4.")[0]
-    for text in ("conv1d/2d/3d", "embedding", "batch_norm", "loss", "lstm", "torch.nn,",
+    rules = small_task.statement.split("## 4. Rules")[1]
+    for text in ("No library matrix product or contraction:", "No library implementation of an operator:",
+                 "Nothing that derives or generates the code for you:", "No other route to a library:",
+                 "conv1d/2d/3d", "embedding", "batch_norm", "loss", "lstm", "torch.nn,",
                  "torch.func", "torch.utils.cpp_extension", "`torch._*`, at any depth",
-                 "`from torch.X import Y` counts as `torch.X.Y`",
-                 "after `import torch.X as Y`", "`Y = torch.X`, `Y.Z` counts as `torch.X.Z`",
+                 "`from torch.X import Y`", "`Y = torch.X`",
                  "`from torch import *`", "ctypes", "importlib", "builtins", "`getattr`",
-                 "`__import__`", "`eval`", "`exec`", "__matmul__", "`@=`"):
+                 "`__import__`", "`eval`", "`exec`", "__matmul__", "`@=`", "`tl.dot` is allowed"):
         assert text in rules, text
+    # Every denied name is told, each once, under one of the four rules.
+    told = rules.split("- Library primitives granted")[0]
+    for name in (*primitives._TORCH_DENIED, *primitives._DENIED_METHODS, *primitives._DENIED_ROOTS,
+                 *primitives._DENIED_TORCH_FAMILIES, *primitives._DENIED_BUILTINS,
+                 *(".".join(("torch", *p)) for p in primitives._DENIED_TORCH_PREFIXES)):
+        assert name in told, name
+    # What the text says of each spelling is what the checker does.
+    def rejected(expression):
+        try:
+            primitives.check_source("import torch\n# EVOLVE-BLOCK-START\ndef f(x):\n"
+                                    f"    return {expression}\n# EVOLVE-BLOCK-END\n")
+        except primitives.PrimitiveViolation:
+            return True
+        return False
+
+    methods = primitives._DENIED_METHODS
+    for name in methods:
+        assert rejected(f"torch.{name}(x)") and rejected(f"x.{name}(x)"), name
+    for name in primitives._TORCH_DENIED - methods:
+        assert rejected(f"torch.{name}(x)") and not rejected(f"x.{name}(x)"), name
+    assert not rejected("tl.dot(x, x)") and not rejected("torch.empty_like(x, dtype=torch.bfloat16)")
     # Pipeline A's prompt states the same rules, from the same tables.
     from evograd.pipelines.a_atenir_llm.prompts import render_pair_rules
     from evograd.pipelines.shared.primitives import describe_rules
 
-    assert describe_rules("Every line of your module") in rules
+    assert describe_rules("Your module") in rules
     shared = describe_rules("Every line inside the block")
     assert shared in render_pair_rules(small_task.op(), small_task.allowed_primitives)
-    # Acceptance (Gate 1, operator Gate 2) judges every payload of both splits --
-    # all four orders, the search calls included.
-    assert PAYLOAD_SPLITS == ("calibration", "acceptance") and len(MODEL_ORDERS) == 4
-    scored = small_task.statement.split("## 4.")[1]
-    assert ("Acceptance then judges every recorded call of this operator in all four "
-            "training steps, these calls included.") in scored
-    assert "not among them" not in small_task.statement
-    assert "held out" not in small_task.statement
 
 
 # ── coding-agent glue (candidates/claude_code, candidates/codex) ─────────────

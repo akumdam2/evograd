@@ -12,7 +12,9 @@ paragraph on the workspace, then the task's problem statement verbatim (also in
 ``TASK.md``). The workspace holds:
 
     TASK.md                the shared problem statement
-    candidate.py           the deliverable; starts as the task's skeleton
+    candidate.py           the deliverable; starts as the task's skeleton, or with
+                           ``--initial-program SEED`` as that seed artifact, whose
+                           code outside the evolve block the seed's contract pins
     evaluate.py            IMMUTABLE. Sends a module to the evaluation server
                            (full by default, --correctness for correctness only)
                            and prints its verdict
@@ -88,7 +90,7 @@ def cli_version(executable: str) -> str | None:
     return lines[-1] if lines else None
 
 
-def prompt(task, budget: int, *, evaluation_budget: int | None = None) -> str:
+def prompt(task, budget: int, *, evaluation_budget: int | None = None, initial=None) -> str:
     abi = task.spec["abi"]
     limits = (f"- You have at most {budget} model API requests, including this request, "
               "reflection and retries. Keep candidate.py ready to submit before they run out.\n")
@@ -99,9 +101,10 @@ def prompt(task, budget: int, *, evaluation_budget: int | None = None) -> str:
     return f"""You are working alone in a directory set up for one GPU kernel task; no one will \
 answer questions. The problem statement is below and in TASK.md.
 
-- Write your module to `{CANDIDATE}`. It starts as an unimplemented skeleton.
+- Write your module to `{CANDIDATE}`. It starts as \
+{"an unimplemented skeleton" if initial is None else "a correct program (see section 1)"}.
 - `python {ORACLE}` runs the evaluator that judges this task on `{CANDIDATE}` and prints its \
-verdict, the measured latencies and `combined_score` (higher is better). \
+verdict, the measured latencies and peak memory, and `combined_score` (higher is better). \
 `python {ORACLE} --correctness` checks correctness only, without timing. \
 `python {ORACLE} PATH` evaluates another module.
 {limits}
@@ -115,7 +118,7 @@ stop.
 
 ---
 
-{task.statement}"""
+{task.statement if initial is None else initial.statement(task, where=f"`{CANDIDATE}`")}"""
 
 
 def oracle_source(address: str, budget: int | None) -> str:
@@ -190,9 +193,10 @@ class Evaluator(socketserver.UnixStreamServer):
 
     request_queue_size = 64
 
-    def __init__(self, task, ledger, origin: str, budget: int | None, timeout: int):
+    def __init__(self, task, ledger, origin: str, budget: int | None, timeout: int,
+                 contract: Path | None = None):
         self.task, self.ledger, self.origin = task, ledger, origin
-        self.budget, self.timeout = budget, timeout
+        self.budget, self.timeout, self.contract = budget, timeout, contract
         self.address = f"\0adbench-eval-{uuid.uuid4().hex}"
         super().__init__(self.address, _Handler)
         self.thread = threading.Thread(target=self.serve_forever, daemon=True)
@@ -212,7 +216,8 @@ class Evaluator(socketserver.UnixStreamServer):
                                        "used. Leave your best module in candidate.py and stop."}
         record = evaluate_source(self.task, request["source"], run_dir=self.ledger.root,
                                  origin=self.origin, timeout=self.timeout,
-                                 correctness_only=bool(request.get("correctness")))
+                                 correctness_only=bool(request.get("correctness")),
+                                 contract=self.contract)
         verdict = "CORRECT" if record.correct else "INCORRECT"
         usage = (f"evaluations remaining: {self.budget - self.used()} of {self.budget}"
                  if self.budget is not None else f"evaluations used: {self.used()}")
@@ -248,20 +253,27 @@ class Workspace:
         if self.root.exists() and any(self.root.iterdir()):
             raise SystemExit(f"{self.root} is not empty")
         self.root.mkdir(parents=True, exist_ok=True)
-        shutil.copy2(task.root / "TASK.md", self.root / "TASK.md")
-        shutil.copy2(task.root / "skeleton.py", self.root / CANDIDATE)
+        self.initial = _common.initial_program(args, task, ledger)
+        if self.initial is None:
+            shutil.copy2(task.root / "TASK.md", self.root / "TASK.md")
+            shutil.copy2(task.root / "skeleton.py", self.root / CANDIDATE)
+        else:
+            (self.root / "TASK.md").write_text(
+                self.initial.statement(task, where=f"`{CANDIDATE}`"), encoding="utf-8")
+            shutil.copy2(self.initial.seed, self.root / CANDIDATE)
         primitives = task.root / "adbench_primitives.py"
         if primitives.is_file():
             shutil.copy2(primitives, self.root / primitives.name)
         eval_budget = getattr(args, "eval_budget", None)
         if eval_budget is not None and eval_budget < 1:
             raise ValueError("--eval-budget must be >= 1")
-        self.evaluator = Evaluator(task, ledger, origin, eval_budget, args.eval_timeout)
+        self.evaluator = Evaluator(task, ledger, origin, eval_budget, args.eval_timeout,
+                                   self.initial.contract if self.initial else None)
         (self.root / ORACLE).write_text(oracle_source(self.evaluator.address, eval_budget),
                                         encoding="utf-8")
         self.oracle_sha256 = _sha256(self.root / ORACLE)
         (ledger.root / PROMPT).write_text(
-            prompt(task, args.budget, evaluation_budget=eval_budget),
+            prompt(task, args.budget, evaluation_budget=eval_budget, initial=self.initial),
             encoding="utf-8")
 
     def environment(self, gpu: str) -> dict[str, str]:
@@ -294,27 +306,38 @@ class Workspace:
                             ignore=shutil.ignore_patterns("__pycache__"))
             if self.temporary:
                 shutil.rmtree(self.root, ignore_errors=True)
-        best, deliverable = choose(self.task, self.ledger, self.origin, kept / CANDIDATE)
+        best, deliverable = choose(self.task, self.ledger, self.origin, kept / CANDIDATE,
+                                   self.initial)
+        # ``contract`` reaches ``_common.finish`` with the rest: a deliverable of the
+        # seed's lineage is scored under the seed's contract.
         return best, {"deliverable": deliverable, "workspace": str(self.root),
-                      "oracle_intact": _sha256(kept / ORACLE) == self.oracle_sha256}
+                      "oracle_intact": _sha256(kept / ORACLE) == self.oracle_sha256,
+                      "contract": self.evaluator.contract}
 
 
-def choose(task, ledger, origin: str, final: Path) -> tuple[Path | None, str]:
-    """The program to measure, and which rule picked it (see the module docstring)."""
-    from evograd.adbench_tools.artifact import package, unpackage
+def choose(task, ledger, origin: str, final: Path, initial=None) -> tuple[Path | None, str]:
+    """The program to measure, and which rule picked it (see the module docstring).
+    With ``initial`` the untouched seed takes the skeleton's place: it is no deliverable
+    of the agent's, and the run falls back to the seed the ledger already records."""
+    from evograd.adbench_tools.artifact import START, block_body, package, unpackage
     from evograd.adbench_tools.ledger import EVALUATIONS_FILE, read_lines
 
     def body(text: str) -> str | None:
         try:
+            if initial is not None and START in text:
+                return block_body(text)
             return unpackage(package(task, text, origin=origin))
         except ValueError:
             return None
+
+    start = initial.text if initial is not None else \
+        (task.root / "skeleton.py").read_text(encoding="utf-8")
 
     passed = [e for e in read_lines(ledger.root / EVALUATIONS_FILE)
               if e.get("origin") == origin and e.get("correct") and e.get("program")
               and Path(e["program"]).is_file()]
     text = final.read_text(encoding="utf-8") if final.is_file() else None
-    if text is not None and text == (task.root / "skeleton.py").read_text(encoding="utf-8"):
+    if text is not None and text == start:
         text = None
     mine = body(text) if text is not None else None
     if mine is not None and any(body(Path(e["program"]).read_text(encoding="utf-8")) == mine
@@ -327,7 +350,9 @@ def choose(task, ledger, origin: str, final: Path) -> tuple[Path | None, str]:
             return full, float(entry.get("combined_score") or 0.0) if full else 0.0, index
 
         return Path(max(enumerate(passed), key=rank)[1]["program"]), "best_evaluated"
-    return (final, "final_unverified") if text is not None else (None, "none")
+    if text is not None:
+        return final, "final_unverified"
+    return (initial.seed, "initial_program") if initial is not None else (None, "none")
 
 
 def launch(command: list[str], cwd: Path, env: dict[str, str], log: Path, time_limit: int,

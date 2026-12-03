@@ -590,6 +590,8 @@ def build_evaluate(
             "baseline_raw_full_step_ms": float(aggregate["baseline_raw_full_step_ms"]),
             "saved_bytes": float(aggregate["saved_bytes"]),
             "input_bytes": float(aggregate["input_bytes"]),
+            "peak_memory_bytes": float(aggregate["peak_memory_bytes"]),
+            "baseline_peak_memory_bytes": float(aggregate["baseline_peak_memory_bytes"]),
         }
         metrics.update(_baseline_metrics(aggregate))
         metrics.update({k: float(v) for k, v in score_details.items()})
@@ -692,6 +694,8 @@ def main(argv: list[str]) -> int:
 
     from evograd.adbench_tools.evaluate import search_rule
     from evograd.adbench_tools.task import TASK_FILE, load
+    from dataclasses import replace
+
     from evograd.evolve.scoring import get_policy
     from evograd.verification.payloads.gate1 import SEARCH_CORRECTNESS_ENV
 
@@ -710,9 +714,11 @@ def main(argv: list[str]) -> int:
     task = load(args.pack)
     search_rule(task)
     os.environ[SEARCH_CORRECTNESS_ENV] = str(task.root / TASK_FILE)
+    task_policy = task.scoring_policy()
     evaluate = build_evaluate(
         task.op(),
-        get_policy(args.scoring or task.spec["scoring"]),
+        replace(get_policy(args.scoring), memory_penalty_weight=task_policy.memory_penalty_weight)
+        if args.scoring else task_policy,
         performance_baseline=args.baseline or task.spec["performance_baseline"],
     )
     result = evaluate(args.program)

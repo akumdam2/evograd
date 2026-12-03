@@ -28,7 +28,8 @@ from pathlib import Path
 from typing import Any
 
 from evograd.adbench_tools import RESULT_SCHEMA
-from evograd.adbench_tools.evaluate import evaluate_source, fixed_code_intact, prepare_program
+from evograd.adbench_tools.evaluate import (evaluate_source, fixed_code_intact, pinned,
+                                            prepare_program)
 from evograd.adbench_tools.ledger import RunLedger
 from evograd.adbench_tools.task import load
 
@@ -37,7 +38,8 @@ FINAL_PROGRAM = "final_program.py"
 _METRICS = ("combined_score", "speedup", "full_step_speedup", "backward_speedup",
             "weighted_speedup", "forward_ms", "backward_from_saved_ms",
             "raw_forward_backward_full_step_ms", "baseline_latency_ms",
-            "baseline_full_step_ms", "baseline_raw_full_step_ms", "saved_bytes", "input_bytes")
+            "baseline_full_step_ms", "baseline_raw_full_step_ms", "saved_bytes", "input_bytes",
+            "peak_memory_bytes", "baseline_peak_memory_bytes", "peak_memory_ratio")
 
 
 def score(task_dir: str | Path, program: str | Path, *, run_dir: str | Path,
@@ -63,6 +65,7 @@ def score(task_dir: str | Path, program: str | Path, *, run_dir: str | Path,
     # Rebuilt from the block body: whatever the agent's loop did outside the
     # block (OpenEvolve diffs may reach it) does not reach the final measurement.
     result["fixed_code_intact"] = fixed_code_intact(task, source)
+    contract = pinned(source, contract)
     try:
         packaged = prepare_program(task, source, run_dir / "final", origin=agent,
                                    repackage=True, contract=contract)
@@ -124,8 +127,8 @@ def compare(paths: list[Path]) -> str:
         return "-" if value is None else fmt.format(value)
 
     rows = ["| agent | accepted | correct | combined_score | bwd speedup | full-step speedup "
-            "| saved/input | evaluations | API requests | wall s |",
-            "|---|---|---|---|---|---|---|---|---|---|"]
+            "| peak memory ratio | saved/input | evaluations | API requests | wall s |",
+            "|---|---|---|---|---|---|---|---|---|---|---|"]
     for r in sorted(results, key=lambda r: -(r.get("combined_score") or float("-inf"))):
         metrics = r.get("metrics") or {}
         run = r.get("run") or {}
@@ -136,7 +139,8 @@ def compare(paths: list[Path]) -> str:
         rows.append(
             f"| {r['agent']} | {r.get('accepted')} | {r.get('correct')} "
             f"| {cell(r.get('combined_score'))} | {cell(metrics.get('speedup'))} "
-            f"| {cell(metrics.get('full_step_speedup'))} | {cell(saved, '{:.2f}')} "
+            f"| {cell(metrics.get('full_step_speedup'))} "
+            f"| {cell(metrics.get('peak_memory_ratio'), '{:.2f}')} | {cell(saved, '{:.2f}')} "
             f"| {run.get('evaluations', '-')} | {calls} "
             f"| {run.get('wall_seconds', '-')} |")
     return f"Task `{tasks.pop()}`\n\n" + "\n".join(rows) + "\n"

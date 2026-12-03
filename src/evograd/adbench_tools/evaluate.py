@@ -78,7 +78,8 @@ class EvalRecord:
                 "speedup", "full_step_speedup", "backward_speedup", "weighted_speedup",
                 "forward_ms", "backward_from_saved_ms", "raw_forward_backward_full_step_ms",
                 "baseline_latency_ms", "baseline_full_step_ms", "baseline_raw_full_step_ms",
-                "saved_bytes", "input_bytes")
+                "saved_bytes", "input_bytes", "peak_memory_bytes",
+                "baseline_peak_memory_bytes", "peak_memory_ratio")
         metrics = {k: v for k, v in self.metrics.items()
                    if k in keep or k.endswith("_correct")}
         text = "metrics:\n" + json.dumps(metrics, indent=2, sort_keys=True)
@@ -100,6 +101,7 @@ def evaluator_env(task: AgentTask, *, cache_dir: str | Path | None = None,
     env = evograd_env()
     env["EVOGRAD_OP"] = op.name
     env["EVOGRAD_SCORING"] = task.spec["scoring"]
+    env["EVOGRAD_MEMORY_PENALTY_WEIGHT"] = repr(task.scoring_policy().memory_penalty_weight)
     env["EVOGRAD_DECLARATION"] = task.declaration
     env["EVOGRAD_ALLOWED_PRIMITIVES"] = ",".join(task.allowed_primitives)
     cache = Path(cache_dir) if cache_dir else task.root / ".cache"
@@ -208,6 +210,19 @@ def prepare_program(task: AgentTask, source: str, directory: Path, *,
     return path
 
 
+def pinned(source: str, contract: str | Path | None) -> str | Path | None:
+    """``contract`` when ``source`` is of the artifact lineage a contract pins (it has its own
+    deployment entry and is no packaged module), else ``None``.
+
+    A search that starts from a seed may still hand in a bare module; that one is
+    packaged and judged like any other, with no contract.
+    """
+    from evograd.pipelines.shared.artifact import DEPLOYMENT_ENTRY_ATTR
+
+    lineage = HEADER_MARK not in source and f"\n{DEPLOYMENT_ENTRY_ATTR} = " in source
+    return contract if lineage else None
+
+
 def check_unified(task: AgentTask, source: str, contract: str | Path | None) -> None:
     """Refuse a deployment artifact that is not the unified seed lineage ``contract`` pins.
 
@@ -261,6 +276,7 @@ def evaluate_source(
     contract: str | Path | None = None,
 ) -> EvalRecord:
     """Package and evaluate one candidate module; log it to ``run_dir``."""
+    contract = pinned(source, contract)
     kind = "correctness" if correctness_only else "full"
     started = time.time()
     ledger = RunLedger(run_dir) if run_dir and (Path(run_dir) / "run.json").is_file() else None
@@ -307,12 +323,16 @@ def main(argv: list[str] | None = None) -> int:
     parser.add_argument("--origin", default="cli")
     parser.add_argument("--timeout", type=int, default=DEFAULT_TIMEOUT)
     parser.add_argument("--json", type=Path, default=None, help="also write the report here")
+    parser.add_argument("--contract", type=Path, default=None,
+                        help="the contract pinning the code outside the candidate's evolve block "
+                             "(a seed artifact's lineage)")
     parser.add_argument("candidate", type=Path)
     args = parser.parse_args(argv)
 
     task = load(args.task)
     record = evaluate_file(task, args.candidate, run_dir=args.run_dir, origin=args.origin,
-                           correctness_only=args.correctness_only, timeout=args.timeout)
+                           correctness_only=args.correctness_only, timeout=args.timeout,
+                           contract=args.contract)
     report = record.to_dict()
     report["feedback"] = record.feedback()
     text = json.dumps(report, indent=2, sort_keys=True, default=str)

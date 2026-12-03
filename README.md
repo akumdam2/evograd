@@ -5,11 +5,15 @@ PyTorch forward function.**
 
 Evograd turns an operator definition into a training-ready _autograd pair_: a
 forward function that chooses what to save and a backward function that consumes
-that saved state. It can generate the initial Triton implementation through
-the unified pipeline or four research baselines, verify it against PyTorch
-autograd, optimize it with
-[OpenEvolve](https://github.com/algorithmicsuperintelligence/openevolve), and
-measure its speed and saved-tensor memory.
+that saved state. It has three modules: a seed synthesizer that turns the
+compiler's forward and backward kernels, library calls and saved tensors into one
+editable program (pipeline D; A, B and the unified pipeline are ablations), an
+evolver that searches from that seed
+([OpenEvolve](https://github.com/algorithmicsuperintelligence/openevolve) or any
+agent under [`candidates/`](candidates/README.md)), and a verifier and evaluator
+that judge and time candidates in training and select the kernels to deploy.
+`python candidates/bench.py optimize --model MODEL --corpus CORPUS` runs the three
+on a model and writes its deployment manifest.
 
 ```text
 PyTorch forward reference + operator declaration
@@ -473,10 +477,15 @@ Available scoring policies are:
 | Policy                              | Objective                                                          |
 | ----------------------------------- | ------------------------------------------------------------------ |
 | `speed`                             | Backward speedup                                                   |
-| `speed_memory`                      | Weighted backward/full-step speedup with a saved-memory penalty    |
+| `speed_memory`                      | Weighted backward/full-step speedup with a peak-memory penalty     |
 | `speed_memory_min`                  | Minimum of backward and full-step speedup, memory-penalized        |
 | `speed_memory_min_geomean`          | Geometric-mean minimum speedup, memory-penalized                   |
 | `speed_memory_min_weighted_geomean` | Weighted geometric mean with a worst-case guard and memory penalty |
+
+The memory-penalized policies divide the speedup by `1 + 0.1 * peak_memory_ratio`,
+where `peak_memory_ratio` is the peak GPU memory of one forward+backward step
+relative to eager autograd's. A task pack may set its own weight in place of
+0.1 (`python -m evograd.adbench_tools task --memory-weight W`).
 
 The default is the pack's scoring policy, and its baseline (`auto`: PyTorch
 autograd, eager). A declaration may also expose a reviewed library pair baseline
