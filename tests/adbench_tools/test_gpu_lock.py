@@ -26,9 +26,11 @@ class GPULockTests(unittest.TestCase):
     def test_unset_lock_preserves_output_and_exit_code(self):
         env = dict(self.env)
         env.pop("ADBENCH_GPU_LOCK")
-        result = run_evaluation([sys.executable, "-c", "print('ok'); raise SystemExit(3)"],
+        env.pop("CUBLAS_WORKSPACE_CONFIG", None)
+        code = "import os; print(os.environ['CUBLAS_WORKSPACE_CONFIG']); raise SystemExit(3)"
+        result = run_evaluation([sys.executable, "-c", code],
                                 env=env, timeout=2, label="plain")
-        self.assertEqual((result.returncode, result.stdout.strip()), (3, "ok"))
+        self.assertEqual((result.returncode, result.stdout.strip()), (3, ":4096:8"))
         self.assertFalse(self.lock.exists())
 
     def test_parallel_evaluations_do_not_overlap_or_timeout_while_waiting(self):

@@ -67,8 +67,11 @@ def run_evaluation(command, *, env, timeout, label):
     A small monitor owns the lock and the evaluation timeout. It receives the
     batch's termination signals and kills the evaluator group before unlocking.
     Child evaluators have the lock variable removed, preventing nested locks.
-    Without a configured lock the original subprocess behavior is preserved.
+    Both launch paths set the cuBLAS workspace before the child initializes CUDA.
     """
+    from evograd.verification.integrations.base import DETERMINISM
+
+    env = {**env, "CUBLAS_WORKSPACE_CONFIG": DETERMINISM["CUBLAS_WORKSPACE_CONFIG"]}
     if not env.get(LOCK_ENV):
         return subprocess.run(command, env=env, capture_output=True, text=True, timeout=timeout)
     with tempfile.TemporaryDirectory(prefix="adbench_gpu_") as scratch:

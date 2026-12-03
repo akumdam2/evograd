@@ -31,6 +31,7 @@ import hashlib
 import json
 import os
 import time
+from contextlib import contextmanager
 from dataclasses import dataclass, field
 from pathlib import Path
 from typing import Any, Callable, Collection, Iterable, Mapping, Sequence
@@ -148,10 +149,10 @@ def default_allocator() -> None:
     os.environ.setdefault("PYTORCH_CUDA_ALLOC_CONF", CUDA_ALLOC_CONF)
 
 
-def configure() -> dict[str, Any]:
+def _configure_numerics(*, cuda: bool) -> None:
     import torch
 
-    if os.environ.get("CUBLAS_WORKSPACE_CONFIG") != DETERMINISM["CUBLAS_WORKSPACE_CONFIG"]:
+    if cuda and os.environ.get("CUBLAS_WORKSPACE_CONFIG") != DETERMINISM["CUBLAS_WORKSPACE_CONFIG"]:
         raise RuntimeError("CUBLAS_WORKSPACE_CONFIG must be ':4096:8' before the process starts")
     torch.use_deterministic_algorithms(True)
     torch.backends.cudnn.deterministic = True
@@ -159,6 +160,29 @@ def configure() -> dict[str, Any]:
     torch.backends.cuda.matmul.allow_tf32 = False
     torch.set_float32_matmul_precision("highest")
     torch.set_num_threads(DETERMINISM["torch_num_threads"])
+
+
+@contextmanager
+def verification_numerics(device: str):
+    """Use verification settings for correctness, then restore the timing settings."""
+    import torch
+
+    original = determinism_record()
+    warn_only = torch.is_deterministic_algorithms_warn_only_enabled()
+    try:
+        _configure_numerics(cuda=str(device).startswith("cuda"))
+        yield
+    finally:
+        torch.use_deterministic_algorithms(original["deterministic_algorithms"], warn_only=warn_only)
+        torch.backends.cudnn.deterministic = original["cudnn_deterministic"]
+        torch.backends.cudnn.benchmark = original["cudnn_benchmark"]
+        torch.backends.cuda.matmul.allow_tf32 = original["matmul_allow_tf32"]
+        torch.set_float32_matmul_precision(original["float32_matmul_precision"])
+        torch.set_num_threads(original["torch_num_threads"])
+
+
+def configure() -> dict[str, Any]:
+    _configure_numerics(cuda=True)
     # Here as well as at model construction: a job-local model snapshot is
     # loaded without constructing, and compile or capture must still see it.
     from evograd.benchmark.topdown.common.model import traced_causal_mask_as_eager

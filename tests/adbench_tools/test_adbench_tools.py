@@ -449,13 +449,24 @@ def test_the_evaluator_judges_correctness_only_by_the_packs_rule(tmp_path, monke
     correctness check is Gate 1 on its payloads, not generated inputs, for every
     program. Without it the check fails; nothing else is tried."""
     from evograd.evolve import evaluator
+    from evograd.verification.integrations.base import determinism_record, verification_numerics
     from evograd.verification.payloads import gate1 as payload_gate1
 
     spec = {"rule": payload_gate1.SEARCH_RULE, "case_id": "c/x"}
     (tmp_path / "task.json").write_text(json.dumps({"search_correctness": spec}))
     seen = []
-    monkeypatch.setattr(payload_gate1, "search_correctness",
-                        lambda op, module, s, device: seen.append(s) or {"passed": 1, "total": 1})
+
+    def check(op, module, spec, device):
+        seen.append(spec)
+        assert torch.are_deterministic_algorithms_enabled()
+        assert not torch.is_deterministic_algorithms_warn_only_enabled()
+        assert torch.backends.cudnn.deterministic and not torch.backends.cudnn.benchmark
+        assert torch.get_float32_matmul_precision() == "highest"
+        if module is None:
+            raise ValueError("check failed")
+        return {"passed": 1, "total": 1}
+
+    monkeypatch.setattr(payload_gate1, "search_correctness", check)
     monkeypatch.setattr(evaluator, "make_case_inputs",
                         lambda *a, **k: pytest.fail("generated inputs used"))
     monkeypatch.delenv(payload_gate1.SEARCH_CORRECTNESS_ENV, raising=False)
@@ -463,8 +474,21 @@ def test_the_evaluator_judges_correctness_only_by_the_packs_rule(tmp_path, monke
         evaluator._run_correctness(object(), object())
     assert seen == []
     monkeypatch.setenv(payload_gate1.SEARCH_CORRECTNESS_ENV, str(tmp_path / "task.json"))
-    assert evaluator._run_correctness(object(), object()) == {"passed": 1, "total": 1}
-    assert seen == [spec]
+    monkeypatch.setenv("CUBLAS_WORKSPACE_CONFIG", ":4096:8")
+    with verification_numerics("cpu"):
+        torch.use_deterministic_algorithms(False, warn_only=True)
+        torch.backends.cudnn.deterministic = False
+        torch.backends.cudnn.benchmark = True
+        torch.set_float32_matmul_precision("medium")
+        timing = determinism_record()
+        assert evaluator._run_correctness(object(), object()) == {"passed": 1, "total": 1}
+        assert determinism_record() == timing
+        assert torch.is_deterministic_algorithms_warn_only_enabled()
+        with pytest.raises(ValueError, match="check failed"):
+            evaluator._run_correctness(object(), None)
+        assert determinism_record() == timing
+        assert torch.is_deterministic_algorithms_warn_only_enabled()
+    assert seen == [spec, spec]
 
 
 #: Scalars the recorded training calls pass (payload corpora of 2026-10-21) where

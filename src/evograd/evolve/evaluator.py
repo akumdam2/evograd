@@ -292,6 +292,7 @@ def _run_correctness(op: OpDecl, module, device: str = "cuda") -> dict[str, Any]
     """Search feedback: the task pack's ``search_correctness`` (Gate 1 on the case's
     calibration payloads). Without a pack there is nothing to judge by, and nothing
     else is tried."""
+    from evograd.verification.integrations.base import verification_numerics
     from evograd.verification.payloads.gate1 import (
         SEARCH_CORRECTNESS_ENV,
         search_correctness,
@@ -302,7 +303,8 @@ def _run_correctness(op: OpDecl, module, device: str = "cuda") -> dict[str, Any]
     if spec is None:
         raise RuntimeError(f"{SEARCH_CORRECTNESS_ENV} is not set: candidates are judged only by a "
                            "task pack's search rule (evograd evolve --pack)")
-    return search_correctness(op, module, spec, device=device)
+    with verification_numerics(device):
+        return search_correctness(op, module, spec, device=device)
 
 
 def check_performance_baseline(op: OpDecl, baseline: str, *, device: str = "cuda") -> None:
@@ -697,6 +699,7 @@ def main(argv: list[str]) -> int:
     from dataclasses import replace
 
     from evograd.evolve.scoring import get_policy
+    from evograd.verification.integrations.base import DETERMINISM
     from evograd.verification.payloads.gate1 import SEARCH_CORRECTNESS_ENV
 
     parser = argparse.ArgumentParser()
@@ -711,6 +714,7 @@ def main(argv: list[str]) -> int:
     parser.add_argument("program")
     args = parser.parse_args(argv)
 
+    os.environ["CUBLAS_WORKSPACE_CONFIG"] = DETERMINISM["CUBLAS_WORKSPACE_CONFIG"]
     task = load(args.pack)
     search_rule(task)
     os.environ[SEARCH_CORRECTNESS_ENV] = str(task.root / TASK_FILE)
