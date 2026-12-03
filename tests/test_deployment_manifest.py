@@ -17,7 +17,7 @@ def _case(level=2, accepted=True, single=None, **extra):
             "gate3": "passed", "accepted": accepted, "executable": True,
             "tier2": {"eager": {"speedup": 1.5}}}
     if single is not None:
-        case["tier3_single_site"] = {**_row(0.9, 0.89), "cuda_graph": single}
+        case["tier3_single_site"] = {**single, "cuda_graph": _row(0.9, 0.89)}
     return {**case, **extra}
 
 
@@ -39,17 +39,17 @@ def test_the_manifest_lists_the_combination_and_why_the_other_sites_stay_native(
     }
     combination = {"cases": ["mlp/a"], "accepted": True, "patch_set": ["mlp"],
                    "gate2_model": "passed", "gate3": "passed",
-                   "tier3": {**_row(0.9, 0.89), "cuda_graph": _row(1.2, 1.15)},
-                   "speedup_vs_torch_compile": 0.5, "cuda_graph_speedup_vs_torch_compile": 0.8}
+                   "tier3": {**_row(1.2, 1.15), "cuda_graph": _row(0.9, 0.89)},
+                   "speedup_vs_torch_compile": 0.8, "cuda_graph_speedup_vs_torch_compile": 0.5}
     manifest = deployment(_evaluation(cases, combination))
     assert manifest["schema"] == DEPLOYMENT and manifest["status"] == "deployable"
     (kernel,) = manifest["kernels"]
     assert kernel["case_id"] == "mlp/a" and kernel["site"] == "mlp"
     assert kernel["program_sha256"] == "abc" and kernel["calls_per_step"] == 28
     assert kernel["gates"]["gate3"] == "passed" and kernel["tier2_speedup"] == 1.5
-    # The model's primary execution (T3-G here) is what the manifest reports.
+    # The eagerly launched step is what the manifest reports, not the CUDA-graph replay.
     assert kernel["tier3_single_site"]["speedup"] == 1.2
-    assert manifest["combination"]["execution"] == "cuda_graph"
+    assert "execution" not in manifest["combination"]
     assert manifest["combination"]["speedup"] == 1.2
     assert manifest["combination"]["speedup_vs_torch_compile"] == 0.8
     assert manifest["combination"]["patch_set"] == ["mlp"]
@@ -72,7 +72,7 @@ def test_an_incomplete_gate_is_not_reported_as_a_rejection():
 
 def test_the_manifests_status_follows_the_combination():
     cases = {"mlp/a": _case(single=_row(1.2, 1.15))}
-    selected = {"cases": ["mlp/a"], "tier3": {**_row(0.9, 0.89), "cuda_graph": _row(1.2, 1.15)}}
+    selected = {"cases": ["mlp/a"], "tier3": {**_row(1.2, 1.15), "cuda_graph": _row(0.9, 0.89)}}
     assert deployment(_evaluation(cases, {**selected, "accepted": False,
                                           "gate3": "failed"}))["status"] == "rejected"
     empty = deployment(_evaluation(cases, {"cases": [], "accepted": False,

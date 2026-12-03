@@ -42,7 +42,7 @@ class CaseGroupProtocolTests(unittest.TestCase):
             def provider(run, name, spec, options):
                 timed.append(name)
                 ms = 100 if name == "eager" else 80
-                graph = ms * 0.8  # T3-G, which selects the combination
+                graph = ms * 0.8  # T3-G, recorded beside the eager step that selects the combination
                 return {"ok": True, "step_ms": ms, "per_block_ms": [ms] * 3,
                         "peak_memory_bytes": 100, "cpu_bound_fraction": .1,
                         "cuda_graph": {"ok": True, "step_ms": graph, "per_block_ms": [graph] * 3,

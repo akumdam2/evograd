@@ -42,9 +42,8 @@ verification diagnostic, not a Level-3 result. The benchmark's Level-3
 combination follows :data:`evograd.evaluation.protocol.COMBINATION_RULE`
 (``evograd evaluate``; :mod:`evograd.evaluation.model_group` for several
 agents): the accepted Level-2 candidates whose single-site speedup over eager,
-both with the step replayed from a CUDA graph (T3-G), has a 95% bootstrap
-interval with its lower bound above one; for a model whose eager step cannot
-be captured, the eagerly launched step's interval (T3) decides instead.
+both with the step launched eagerly (T3), has a 95% bootstrap interval with its
+lower bound above one.
 Gate 3 control runs and Gate 1's native error do not depend on the candidate and
 are kept under ``--state`` (default ``DIR/controls``) for reuse; the
 candidate's own runs never are. Every report is written to ``DIR``.

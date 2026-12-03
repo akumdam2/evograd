@@ -79,7 +79,7 @@ two is what the frontend contributes.
    decides anything.
 5. **Same final measurement.** The agent's best program is rebuilt from the
    code inside its block, so edits outside it are discarded. Every submission
-   goes through `evograd-evaluation-v5` (§7): the applicable real-payload gates,
+   goes through `evograd-evaluation-v6` (§7): the applicable real-payload gates,
    formal T2 and model-scope T3. `score`/`compare` are separate diagnostics (§5.6).
 6. **Same model and API-request cap for the OpenAI agents.**
    - One `--model` / `--api-base` (an OpenAI-compatible endpoint) is used for
@@ -589,16 +589,16 @@ python candidates/bench.py summarize --model qwen3_0_6b --agent seed evograd ope
 2. **The agent runs its own loop on each pack**, as in §2, with `--no-score`.
    Its best program is rebuilt from its evolve block into `submission.py`
    (`fixed_code_intact` is recorded).
-3. **Every submission goes through `evograd-evaluation-v5`**: the static rules
+3. **Every submission goes through `evograd-evaluation-v6`**: the static rules
    (`check_source`; a violation is neither verified nor timed), then the gates
    on the model's real training payloads -- Level 1: Gate 1 and operator
    Gate 2; Level 2: also model Gate 2 and Gate 3 alone at its site. Every
    executable L1/L2 candidate gets formal T2; each executable L2 candidate also
-   gets single-site T3 against eager, replayed from a CUDA graph (T3-G, primary)
-   and launched eagerly (T3). Each agent's positive L2 candidates are
-   combined: positive means accepted and a successful single-site T3-G speedup
-   whose 95% interval lower bound is greater than 1 (T3 for a model whose
-   eager step cannot be captured: MegaFold, OLMoE). That combination gets
+   gets single-site T3 against eager, launched eagerly (T3, the result) and
+   replayed from a CUDA graph (T3-G, recorded beside it). Each agent's positive
+   L2 candidates are combined: positive means accepted and a successful
+   single-site T3 speedup whose 95% interval lower bound is greater than 1.
+   That combination gets
    model Gate 2 and Gate 3 (L3), then T3 against eager and whole-model compile.
    Rejected candidates' timings remain diagnostic and do not enter aggregates.
 4. **`summarize`** reports, per agent and level, the funnel (submitted,

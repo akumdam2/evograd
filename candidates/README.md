@@ -67,7 +67,7 @@ use two `--root`s. An evolver that finds nothing better delivers the seed.
 
 ## The benchmark run
 
-The comparison that counts is `evograd evaluate` (`evograd-evaluation-v5`:
+The comparison that counts is `evograd evaluate` (`evograd-evaluation-v6`:
 real-payload gates, Tier 2, single-site Tier 3 and the Level-3 combination), run
 on every agent's submissions by `bench.py`; `score`/`compare` below are
 single-configuration diagnostics. See
@@ -95,9 +95,9 @@ every baseline using the same autograd scope; it has no optimizer or `.grad`
 accumulation. Its fair timer retains warmup 10, repetitions 50 and 3 blocks.
 T1 remains search feedback or a separate pair diagnostic. Each agent's L3
 combination contains its accepted L2 candidates whose successful single-site
-T3-G speedup over eager (both replayed from a CUDA graph) has a 95% interval
-with lower bound greater than 1; a model whose eager step cannot be captured
-(MegaFold, OLMoE) uses the T3 interval.
+T3 speedup over eager (both launched eagerly) has a 95% interval with lower
+bound greater than 1. The same step replayed from a CUDA graph (T3-G) is
+recorded beside it and judges nothing.
 The summary retains these individual T3 results, gates and selection decisions;
 it does not average them into an end-to-end speedup. L3 is measured separately
 against eager and whole-model compile; its reported interval is against eager.

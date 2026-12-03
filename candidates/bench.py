@@ -422,11 +422,9 @@ def summary_table(rows: dict[str, dict]) -> str:
                 f"| {spent['evaluations']} | {calls} "
                 f"| {spent['wall_seconds'] / 3600:.2f} |")
         for model, m in summary["level3"]["models"].items():
-            for tier, execution, timed in (("T3-G", "cuda_graph", m["cuda_graph"]),
-                                           ("T3", "eager", m)):
-                primary = ", primary" if m.get("execution") == execution else ""
+            for tier, timed in (("T3", m), ("T3-G", m["cuda_graph"])):
                 lines.append(
-                    f"| {agent} | L3 / {tier} ({model}{primary}) | {len(m['cases'])} combined "
+                    f"| {agent} | L3 / {tier} ({model}) | {len(m['cases'])} combined "
                     f"| - | - | - "
                     f"| {'yes' if m['accepted'] else 'no'} | - | {_cell(timed['speedup'])} "
                     f"| {_cell(timed['speedup_vs_torch_compile'])} | - | - | - |")
@@ -436,26 +434,23 @@ def summary_table(rows: dict[str, dict]) -> str:
         return f"[{_cell(ci.get('low'))}, {_cell(ci.get('high'))}]"
 
     for agent, entry in rows.items():
-        executions = {model: m.get("execution")
-                      for model, m in entry["summary"]["level3"]["models"].items()}
         for model, cases in entry["summary"]["level2"].get("tier3_single_site", {}).items():
-            decides = "T3" if executions.get(model) == "eager" else "T3-G"
             for cid, case in cases.items():
                 launched = case.get("tier3") or {}
-                timed = launched.get("cuda_graph") or {}
+                graph = launched.get("cuda_graph") or {}
                 mark = "" if case["benchmark_row"] else " (not a benchmark row)"
                 singles.append(
                     f"| {agent} | {model}: {cid}{mark} | {'yes' if case.get('accepted') else 'no'} "
-                    f"| {_cell(timed.get('step_ms'))} | {_cell(timed.get('speedup'))} "
-                    f"| {interval(timed)} | {_cell(launched.get('speedup'))} | {interval(launched)} "
-                    f"| {decides} | {'yes' if case.get('positive') else 'no'} |")
+                    f"| {_cell(launched.get('step_ms'))} | {_cell(launched.get('speedup'))} "
+                    f"| {interval(launched)} | {'yes' if case.get('positive') else 'no'} "
+                    f"| {_cell(graph.get('speedup'))} | {interval(graph)} |")
     if singles:
-        lines += ["", "L2 single-site Tier 3 (against eager; the model's primary execution decides "
-                  "`positive`: T3-G, or T3 where the eager step cannot be captured; the benchmark "
-                  "rows, and any other submitted case marked)", "",
-                  "| agent | case | accepted | T3-G step ms | T3-G speedup | T3-G 95% interval "
-                  "| T3 speedup | T3 95% interval | decides | positive |",
-                  "|---|---|---|---|---|---|---|---|---|---|", *singles]
+        lines += ["", "L2 single-site Tier 3 (against eager; the eagerly launched step, T3, decides "
+                  "`positive`; T3-G is the same step replayed from a CUDA graph and judges nothing; "
+                  "the benchmark rows, and any other submitted case marked)", "",
+                  "| agent | case | accepted | T3 step ms | T3 speedup | T3 95% interval "
+                  "| positive | T3-G speedup | T3-G 95% interval |",
+                  "|---|---|---|---|---|---|---|---|---|", *singles]
     return "\n".join(lines) + "\n"
 
 
