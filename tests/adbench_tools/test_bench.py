@@ -53,15 +53,16 @@ def test_run_defaults_to_the_searched_cases(bench, tmp_path, monkeypatch):
         (root / "tasks" / bench.case_dir(cid) / "task.json").write_text("{}")
     launched = []
 
-    def run(command, **kwargs):
+    def popen(command, **kwargs):
         run_dir = Path(command[command.index("--run-dir") + 1])
         run_dir.mkdir()
         (run_dir / "run.json").write_text(json.dumps({"status": "completed"}))
         launched.append(run_dir.name)
-        return SimpleNamespace(returncode=0)
+        return SimpleNamespace(wait=lambda timeout: 0)
 
     monkeypatch.setattr(task_module, "load", lambda directory: SimpleNamespace(root=directory))
-    monkeypatch.setattr(bench.subprocess, "run", run)
+    monkeypatch.setattr(bench.subprocess, "Popen", popen)
+    monkeypatch.setattr(bench, "kill_group", lambda process, **kwargs: None)
     monkeypatch.setattr(bench, "submit", lambda task, run_dir, agent: {
         "submission": str(run_dir / "submission.py"), "status": "completed"})
     assert bench.main(["run", "--model", "a", "--agent", "seed", "--root", str(tmp_path)]) == 0

@@ -21,7 +21,7 @@ import sys
 import time
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
-from _common import search_set  # noqa: E402
+from _common import kill_group, search_set  # noqa: E402
 
 SHARED = Path("/work/hdd/bcjw/wzhan/ADBench")
 #: Which cases are searched: src/evograd/benchmark/search_set.json, every model in it.
@@ -160,29 +160,6 @@ def agent_lock(agent: str):
         except BlockingIOError:
             raise ValueError(f"Another batch is already searching for {agent}") from None
         yield
-
-
-def kill_group(proc: subprocess.Popen) -> None:
-    # The bench parent can exit before its driver/evaluator descendants do.
-    try:
-        os.killpg(proc.pid, signal.SIGTERM)
-    except ProcessLookupError:
-        proc.wait()
-        return
-    until = time.monotonic() + 5
-    while time.monotonic() < until:
-        proc.poll()  # Reap the group leader if it has exited.
-        try:
-            os.killpg(proc.pid, 0)
-        except ProcessLookupError:
-            break
-        time.sleep(0.1)
-    else:
-        try:
-            os.killpg(proc.pid, signal.SIGKILL)
-        except ProcessLookupError:
-            pass
-    proc.wait()
 
 
 def states(agent, selected):

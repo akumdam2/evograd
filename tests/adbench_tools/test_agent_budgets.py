@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import argparse
+import fcntl
 import importlib
 import importlib.util
 import json
@@ -539,7 +540,7 @@ def test_bench_refuses_to_reuse_finished_runs_with_an_incompatible_budget(
     run_dir.mkdir(parents=True)
     (run_dir / "run.json").write_text(json.dumps({"status": "completed", "config": config}))
     before = (run_dir / "run.json").read_text()
-    monkeypatch.setattr(bench.subprocess, "run", lambda *a, **k: pytest.fail("old run was relaunched"))
+    monkeypatch.setattr(bench.subprocess, "Popen", lambda *a, **k: pytest.fail("old run was relaunched"))
     args = argparse.Namespace(root=root, case_id=[cid], model="qwen3_0_6b", agent=agent,
                               budget=10, agent_args=[], time_limit=None)
     with pytest.raises(SystemExit, match="requested 10-request budget"):
@@ -555,8 +556,9 @@ def test_bench_passes_the_requested_api_cap_and_packages_an_exhausted_run(
     shutil.copytree(task.root, root / "tasks" / bench.case_dir(cid))
     launched = []
 
-    def run(command, **kwargs):
+    def popen(command, **kwargs):
         launched.append(command)
+        assert kwargs["start_new_session"]
         assert command.count("--budget") == 1
         assert command[command.index("--budget") + 1] == "4"
         assert command[command.index("--eval-budget") + 1] == "3"
@@ -569,9 +571,10 @@ def test_bench_passes_the_requested_api_cap_and_packages_an_exhausted_run(
         (run_dir / "run.json").write_text(json.dumps({
             "status": "budget_exhausted", "best_program": str(best),
             "config": {"budget": 4, "budget_unit": "api_requests"}}))
-        return SimpleNamespace(returncode=0)
+        return SimpleNamespace(wait=lambda timeout: 0)
 
-    monkeypatch.setattr(bench.subprocess, "run", run)
+    monkeypatch.setattr(bench.subprocess, "Popen", popen)
+    monkeypatch.setattr(bench, "kill_group", lambda process, **kwargs: None)
     args = argparse.Namespace(root=root, case_id=[cid], model="qwen3_0_6b", agent="codex",
                               budget=4, time_limit=None,
                               agent_args=["--model", "gpt-5.5", "--eval-budget", "3"])
@@ -597,7 +600,7 @@ def test_bench_preserves_an_interrupted_run_and_its_spent_api_budget(
         json.dumps({"call": 1, "method": "POST", "path": "/responses"}) + "\n")
     (run_dir / "candidate.py").write_text("# work from the interrupted run\n")
     before = {path.name: path.read_bytes() for path in run_dir.iterdir()}
-    monkeypatch.setattr(bench.subprocess, "run", lambda *a, **k: pytest.fail("run was relaunched"))
+    monkeypatch.setattr(bench.subprocess, "Popen", lambda *a, **k: pytest.fail("run was relaunched"))
     monkeypatch.setattr(shutil, "rmtree", lambda *a, **k: pytest.fail("run was deleted"))
     args = argparse.Namespace(root=root, case_id=[cid], model="qwen3_0_6b", agent="gepa",
                               budget=10, agent_args=[], time_limit=None)
@@ -605,6 +608,141 @@ def test_bench_preserves_an_interrupted_run_and_its_spent_api_budget(
         bench.cmd_run(args)
     assert {path.name: path.read_bytes() for path in run_dir.iterdir()} == before
     assert not run_dir.with_suffix(".log").exists()
+
+
+def test_kernelagent_generated_rmsnorm_test_passes_required_eps(task, tmp_path, monkeypatch, capsys):
+    import torch
+
+    from evograd.opdecl.inputs import case_scalars
+
+    driver = load_driver("kernelagent")
+    op = task.op()
+    eps = case_scalars(op, op.benchmark[0])["eps"]
+    kernel = ModuleType("kernel")
+    exec("""
+import torch
+
+def rmsnorm_forward_with_saved(x, weight, eps):
+    inv_rms = torch.rsqrt(x.square().mean(-1, keepdim=True) + eps)
+    return x * inv_rms * weight, (x, weight)
+
+def rmsnorm_backward_from_saved(dy, saved, *, eps):
+    x, weight = saved
+    inv_rms = torch.rsqrt(x.square().mean(-1, keepdim=True) + eps)
+    scaled = dy * weight
+    dx = inv_rms * (scaled - x * (scaled * x).mean(-1, keepdim=True) * inv_rms.square())
+    return dx, (dy * x * inv_rms).sum(0)
+""" + driver.kernel_function_source(task), kernel.__dict__)
+    problem = ModuleType("problem")
+    problem.get_inputs = lambda: [torch.arange(1, 9).reshape(2, 4).float(),
+                                  torch.ones(4), eps, torch.ones(2, 4)]
+    monkeypatch.setitem(sys.modules, "kernel", kernel)
+    monkeypatch.setitem(sys.modules, "problem", problem)
+    monkeypatch.syspath_prepend(str(tmp_path))
+    monkeypatch.setattr(subprocess, "run", lambda *args, **kwargs: SimpleNamespace(
+        stdout=json.dumps({"correct": True, "feedback": "CORRECT"})))
+    with pytest.raises(SystemExit) as finished:
+        exec(compile(driver.render_test(task, tmp_path), "test", "exec"), {})
+    assert finished.value.code == 0
+    assert capsys.readouterr().out.endswith("PASS\n")
+
+
+@pytest.mark.parametrize("outcome", ["before_ledger", "no_correct", "best_correct", "archive"])
+def test_bench_timeout_finalizes_search_and_stops_descendants(task, tmp_path, monkeypatch, outcome):
+    bench = load_driver("")
+    import adbench_search
+    import evaluate_model
+
+    agent = "openevolve" if outcome == "archive" else "codex"
+    model, cid = task.spec["model"], task.spec["case_id"]
+    shared_root = tmp_path / "shared"
+    root = shared_root / agent / model
+    case = bench.case_dir(cid)
+    shutil.copytree(task.root, root / "tasks" / case)
+    run_dir = root / "runs" / agent / case
+    staged = tmp_path / "staged"
+    seed = None
+    if outcome == "before_ledger":
+        seed = root / "runs" / "seed" / case / "seed" / bench.SEED_FILE
+        seed.parent.mkdir(parents=True)
+        shutil.copyfile(task.root / "skeleton.py", seed)
+    else:
+        staged.mkdir()
+        (staged / "run.json").write_text(json.dumps({"status": "running", "config": {
+            "model": "test-model", "budget": 10, "budget_unit": "api_requests"}}))
+        (staged / "api_calls.jsonl").write_text('{"call": 1}\n')
+        directory = Path("evolve/programs") if outcome == "archive" else Path(".")
+        (staged / directory).mkdir(parents=True, exist_ok=True)
+        index = "index.jsonl" if outcome == "archive" else "evaluations.jsonl"
+        source = (task.root / "skeleton.py").read_text()
+        with (staged / directory / index).open("w") as ledger:
+            for name, correct, score in [("best", True, 2), ("latest", True, 1), ("wrong", False, 100)]:
+                candidate = directory / f"{name}.py"
+                (staged / candidate).write_text(source + f"\n# {name}-before-timeout\n")
+                result = {"correct": correct and outcome != "no_correct", "combined_score": score}
+                row = ({"file": candidate.name, "metrics": result} if outcome == "archive"
+                       else {"program": str(run_dir / candidate), **result})
+                ledger.write(json.dumps(row) + "\n")
+
+    driver = tmp_path / "drivers" / agent / "run.py"
+    driver.parent.mkdir(parents=True)
+    driver.write_text("""
+import os
+import shutil
+import subprocess
+import sys
+import time
+from pathlib import Path
+
+run_dir = Path(sys.argv[sys.argv.index("--run-dir") + 1])
+staged = Path(os.environ["ADBENCH_TEST_STAGED"])
+if staged.exists():
+    shutil.copytree(staged, run_dir)
+worker = [sys.executable, "-c",
+          "import fcntl, sys, time; from pathlib import Path; "
+          "lock = open(sys.argv[1], 'w'); fcntl.flock(lock, fcntl.LOCK_EX); "
+          "Path(sys.argv[1] + '.ready').touch(); time.sleep(600)",
+          os.environ["ADBENCH_TEST_LOCK"]]
+if os.environ["ADBENCH_TEST_NESTED"] == "1":
+    from _coding_agent import launch
+    launch(worker, run_dir, dict(os.environ), run_dir / "events.jsonl", time_limit=600)
+else:
+    subprocess.Popen(worker)
+    time.sleep(600)
+""")
+    lock = tmp_path / "worker.lock"
+    monkeypatch.setattr(bench, "HERE", tmp_path / "drivers")
+    monkeypatch.setenv("ADBENCH_TEST_STAGED", str(staged))
+    monkeypatch.setenv("ADBENCH_TEST_LOCK", str(lock))
+    monkeypatch.setenv("ADBENCH_TEST_NESTED", str(int(outcome == "best_correct")))
+    monkeypatch.setenv("PYTHONPATH", str(REPO / "candidates"))
+    args = argparse.Namespace(root=root, case_id=[cid], model=model, agent=agent,
+                              budget=10, agent_args=["--model", "test-model"], time_limit=2,
+                              initial_from="seed" if seed else None)
+    recovered = outcome in ("best_correct", "archive")
+    assert bench.cmd_run(args) == (0 if recovered else 1)
+
+    assert lock.with_suffix(".lock.ready").exists()
+    with lock.open() as handle:
+        fcntl.flock(handle, fcntl.LOCK_EX | fcntl.LOCK_NB)
+    assert adbench_search.status(run_dir) == "time_limit"
+    run = json.loads((run_dir / "run.json").read_text())
+    assert run["config"]["model"] == "test-model"
+    assert run["config"].get("initial_program") == (str(seed) if seed else None)
+    if outcome != "before_ledger":
+        assert (run_dir / "api_calls.jsonl").read_text() == '{"call": 1}\n'
+    candidate, failure = evaluate_model.submission(
+        SimpleNamespace(shared_root=shared_root, submission_root=shared_root, agent=agent),
+        model, cid,
+    )
+    if recovered:
+        assert failure is None
+        assert Path(run["best_program"]).name == "best.py"
+        assert "best-before-timeout" in Path(candidate["path"]).read_text()
+    else:
+        assert candidate is None and run["best_program"] is None
+        assert failure["status"] == "time_limit"
+    assert bench.cmd_run(args) == (0 if recovered else 1)
 
 
 @pytest.mark.parametrize("agent, budget_unit, expected_calls", [

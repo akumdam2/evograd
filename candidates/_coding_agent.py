@@ -365,33 +365,35 @@ def launch(command: list[str], cwd: Path, env: dict[str, str], log: Path, time_l
     An interrupt (``run_all.sh``'s time limit) ends the session the same way
     and lets the driver go on to score.
     """
-    with log.open("w", encoding="utf-8") as out, \
+    with _common.exit_on_sigterm(), log.open("w", encoding="utf-8") as out, \
             log.with_suffix(".stderr.txt").open("w", encoding="utf-8") as err:
         process = subprocess.Popen(
             command, cwd=cwd, env=env, stdout=out, stderr=err, start_new_session=True,
             stdin=subprocess.DEVNULL if input_text is None else subprocess.PIPE)
-        if input_text is not None:
-            try:
-                process.stdin.write(input_text.encode())
-            except BrokenPipeError:
-                pass
-            finally:
-                process.stdin.close()
         try:
-            process.wait(timeout=time_limit)
-            status = "completed" if process.returncode == 0 else f"exit_{process.returncode}"
-        except subprocess.TimeoutExpired:
-            status = "time_limit"
-        except KeyboardInterrupt:
-            status = "interrupted"
-        if process.poll() is None:
-            _signal(process, signal.SIGINT)
+            if input_text is not None:
+                try:
+                    process.stdin.write(input_text.encode())
+                except BrokenPipeError:
+                    pass
+                finally:
+                    process.stdin.close()
             try:
-                process.wait(timeout=30)
+                process.wait(timeout=time_limit)
+                status = "completed" if process.returncode == 0 else f"exit_{process.returncode}"
             except subprocess.TimeoutExpired:
-                pass
-        _signal(process, signal.SIGKILL)
-        process.wait()
+                status = "time_limit"
+            except KeyboardInterrupt:
+                status = "interrupted"
+            if process.poll() is None:
+                _signal(process, signal.SIGINT)
+                try:
+                    process.wait(timeout=30)
+                except subprocess.TimeoutExpired:
+                    pass
+        finally:
+            _signal(process, signal.SIGKILL)
+            process.wait()
     return status
 
 

@@ -199,6 +199,8 @@ def render_test(task, run_dir: Path, initial: "_common.Initial | None" = None) -
     back (``kernel_artifact.py``), under the seed's contract."""
     abi = task.spec["abi"]
     contract = ["--contract", str(initial.contract)] if initial is not None else []
+    arguments = abi["arguments"]
+    scalar_indices = {arg["name"]: i for i, arg in enumerate(arguments) if arg["kind"] == "scalar"}
     restore = "" if initial is None else f'''
 from evograd.adbench_tools.artifact import PackagingError, restore_tail
 from pathlib import Path
@@ -246,10 +248,11 @@ import kernel
 from problem import get_inputs
 
 inputs = get_inputs()
-names = {[a["name"] for a in abi["arguments"]]!r}
-upstream = inputs[len(names):]
-outputs, saved = kernel.{abi['forward_fn']}(*inputs[: len(names)])
-grads = kernel.{abi['backward_fn']}(upstream[0] if len(upstream) == 1 else tuple(upstream), saved)
+upstream = inputs[{len(arguments)}:]
+scalars = {{name: inputs[i] for name, i in {scalar_indices!r}.items()}}
+outputs, saved = kernel.{abi['forward_fn']}(*inputs[:{len(arguments)}])
+grads = kernel.{abi['backward_fn']}(
+    upstream[0] if len(upstream) == 1 else tuple(upstream), saved, **scalars)
 outputs = outputs if isinstance(outputs, (tuple, list)) else (outputs,)
 grads = grads if isinstance(grads, (tuple, list)) else (grads,)
 expected = torch.cat([t.float().reshape(-1) for t in (*outputs, *grads)])

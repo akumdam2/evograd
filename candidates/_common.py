@@ -21,8 +21,11 @@ import argparse
 import atexit
 import json
 import os
+import signal
 import subprocess
 import sys
+import time
+from contextlib import contextmanager
 from pathlib import Path
 
 REPO = Path(__file__).resolve().parents[1]
@@ -216,8 +219,9 @@ def finish(args, task, ledger, best: Path | None, *, status: str | None = None,
     return 0 if result.get("accepted") and result.get("correct") else 1
 
 
-def best_evaluated(ledger, fallback: Path | None = None) -> Path | None:
-    """Recover a correct artifact, the native fallback, or the last attempted one."""
+def best_evaluated(ledger, fallback: Path | None = None, *,
+                   correct_only: bool = False) -> Path | None:
+    """Recover the highest-scoring correct artifact, with optional fallbacks."""
     from evograd.adbench_tools.ledger import EVALUATIONS_FILE, read_lines
 
     attempted = [entry for entry in read_lines(ledger.root / EVALUATIONS_FILE)
@@ -226,9 +230,55 @@ def best_evaluated(ledger, fallback: Path | None = None) -> Path | None:
     if choices:
         entry = max(choices, key=lambda e: float(e.get("combined_score") or 0.0))
         return Path(entry["program"])
+    if correct_only:
+        return None
     if fallback is not None and fallback.is_file():
         return fallback
     return Path(attempted[-1]["program"]) if attempted else None
+
+
+@contextmanager
+def exit_on_sigterm():
+    """Unwind process cleanup when the launcher receives SIGTERM."""
+    def terminate(signum, frame):
+        raise SystemExit(128 + signum)
+
+    previous = signal.signal(signal.SIGTERM, terminate)
+    try:
+        yield
+    finally:
+        signal.signal(signal.SIGTERM, previous)
+
+
+def kill_group(proc: subprocess.Popen, *, grace_seconds: float = 5) -> None:
+    """Stop a subprocess session and reap its leader."""
+    try:
+        os.killpg(proc.pid, signal.SIGTERM)
+    except ProcessLookupError:
+        proc.wait()
+        return
+    except PermissionError:
+        # macOS can report EPERM while the remaining group members exit.
+        pass
+    until = time.monotonic() + grace_seconds
+    while time.monotonic() < until:
+        proc.poll()
+        try:
+            os.killpg(proc.pid, 0)
+        except ProcessLookupError:
+            break
+        except PermissionError:
+            pass
+        time.sleep(0.1)
+    else:
+        try:
+            os.killpg(proc.pid, signal.SIGKILL)
+        except ProcessLookupError:
+            pass
+        except PermissionError:
+            if proc.poll() is None:
+                proc.kill()
+    proc.wait()
 
 
 def unified_seed(task, ledger, *, eval_timeout: int = 180) -> Path | None:
@@ -358,11 +408,13 @@ def initial_program(args, task, ledger) -> Initial | None:
 
 
 def import_evaluations_from_archive(ledger, archive: Path, origin: str) -> int:
-    """Copy an OpenEvolve program archive's index into the run ledger."""
-    from evograd.adbench_tools.ledger import read_lines
+    """Copy OpenEvolve evaluations beyond any already imported into the ledger."""
+    from evograd.adbench_tools.ledger import EVALUATIONS_FILE, read_lines
 
+    imported = sum(e.get("origin") == origin
+                   for e in read_lines(ledger.root / EVALUATIONS_FILE))
     count = 0
-    for entry in read_lines(archive / "index.jsonl"):
+    for entry in read_lines(archive / "index.jsonl")[imported:]:
         metrics = entry.get("metrics") or {}
         ledger.log_evaluation({
             "kind": "full", "origin": origin,

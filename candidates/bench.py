@@ -48,6 +48,8 @@ import json
 import os
 import subprocess
 import sys
+import time
+from datetime import datetime, timezone
 from pathlib import Path
 
 HERE = Path(__file__).resolve().parent
@@ -57,7 +59,16 @@ if str(HERE) not in sys.path:
 if str(REPO / "src") not in sys.path:
     sys.path.insert(0, str(REPO / "src"))
 
-from _common import DEFAULT_BUDGET, METERED_AGENTS, SEED_FILE  # noqa: E402
+from _common import (  # noqa: E402
+    DEFAULT_BUDGET,
+    METERED_AGENTS,
+    SEED_FILE,
+    best_evaluated,
+    exit_on_sigterm,
+    import_evaluations_from_archive,
+    kill_group,
+    parser as driver_parser,
+)
 
 SUBMISSION = "submission.py"
 SUBMISSION_RECORD = "submission.json"
@@ -179,6 +190,36 @@ def submit(task, run_dir: Path, agent: str) -> dict:
     return record
 
 
+def record_timeout(agent: str, task, run_dir: Path, driver_args: list[str], started: float) -> None:
+    from evograd.adbench_tools.ledger import RUN_FILE, RunLedger
+
+    if (run_dir / RUN_FILE).is_file():
+        ledger = RunLedger(run_dir)
+    else:
+        parser = driver_parser("Recover a timed-out search")
+        parser.allow_abbrev = False
+        if agent == "geak":
+            parser.add_argument("--backend", default="codex")
+            parser.add_argument("--geak-budget", type=int)
+        driver, _ = parser.parse_known_args(driver_args)
+        config = {"model": driver.model, "budget": driver.budget,
+                  "budget_unit": "api_requests" if agent in METERED_AGENTS else "none",
+                  "initial_program": str(driver.initial_program) if driver.initial_program else None}
+        if agent == "geak":
+            config.update(backend=driver.backend,
+                          api="openai" if driver.backend == "codex" else "anthropic",
+                          budget=driver.geak_budget or max(2, driver.budget // 5),
+                          budget_unit="optimization_directions")
+        ledger = RunLedger(run_dir, agent=agent, task=task, config=config)
+        ledger.record["started_unix"] = started
+        ledger.record["started"] = datetime.fromtimestamp(started, timezone.utc).isoformat(
+            timespec="seconds")
+    if agent in ("openevolve", "evograd"):
+        # These drivers usually import their evaluations when the search exits.
+        import_evaluations_from_archive(ledger, run_dir / "evolve" / "programs", "openevolve")
+    ledger.finish(status="time_limit", best_program=best_evaluated(ledger, correct_only=True))
+
+
 def cmd_run(args) -> int:
     from evograd.adbench_tools.task import load
 
@@ -234,10 +275,22 @@ def cmd_run(args) -> int:
             with open(run_dir.with_suffix(".log"), "w", encoding="utf-8") as log:
                 env = {**os.environ, "PYTHONPATH": os.pathsep.join(
                     [str(REPO / "src"), os.environ.get("PYTHONPATH", "")]).rstrip(os.pathsep)}
-                completed = subprocess.run(command, stdout=log, stderr=subprocess.STDOUT, env=env,
-                                           timeout=args.time_limit or None)
-            if completed.returncode != 0:
-                print(f"[{args.agent}] {cid}: driver exited {completed.returncode} "
+                started = time.time()
+                process = subprocess.Popen(command, stdout=log, stderr=subprocess.STDOUT, env=env,
+                                           start_new_session=True)
+                try:
+                    returncode = process.wait(timeout=args.time_limit or None)
+                except subprocess.TimeoutExpired:
+                    returncode = None
+                finally:
+                    # The batch launcher allows five seconds for bench itself to stop.
+                    kill_group(process, grace_seconds=2)
+            if returncode is None:
+                record_timeout(args.agent, task, run_dir, command[2:], started)
+                print(f"[{args.agent}] {cid}: time limit reached "
+                      f"(see {run_dir.with_suffix('.log')})", flush=True)
+            elif returncode != 0:
+                print(f"[{args.agent}] {cid}: driver exited {returncode} "
                       f"(see {run_dir.with_suffix('.log')})", flush=True)
         if not run_json.is_file():
             failures += 1
@@ -543,6 +596,9 @@ def main(argv: list[str] | None = None) -> int:
     args.base, args.root = args.root, root_for(args.model, args.root)
     if getattr(args, "agent_args", None) and args.agent_args[0] == "--":
         args.agent_args = args.agent_args[1:]
+    if args.command == "run":
+        with exit_on_sigterm():
+            return args.run(args)
     return args.run(args)
 
 
