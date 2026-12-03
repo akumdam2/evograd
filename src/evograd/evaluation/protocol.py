@@ -27,12 +27,12 @@ Every submission follows the same steps, whoever generated it:
    and gradients with the eager shapes and dtypes, and leaves its inputs
    unchanged; anything else is not timed.
 3. **Tier 3, single site**: the training step with each executable Level-2
-   candidate alone at its model site, against eager. Every provider is timed
-   twice: replayed from one CUDA graph (T3-G, the primary result) and launched
-   eagerly (T3).
-4. **Combination**: the accepted Level-2 candidates whose single-site T3-G
-   speedup has a 95% interval above one (:data:`COMBINATION_RULE`; T3 for a
-   model whose eager step cannot be captured, :func:`primary_execution`), judged
+   candidate alone at its model site, against eager. The result is the
+   eagerly launched step (T3), as a training loop runs it; each provider is
+   also timed replaying the step from one CUDA graph (T3-G), recorded beside
+   it and judging nothing.
+4. **Combination**: the accepted Level-2 candidates whose single-site T3
+   speedup has a 95% interval above one (:data:`COMBINATION_RULE`), judged
    together by model Gate 2 and Gate 3 (where it applies), then timed at
    Tier 3 against eager and the whole-model ``torch.compile``.
 5. **Summary** (:func:`summarize`): per level, the speedup over the accepted
@@ -72,8 +72,9 @@ from evograd.verification.integrations.gates import (
     verify_combination,
 )
 
-#: /5: case rows carry the search set's tag; the level summaries count only benchmark rows.
-PROTOCOL = "evograd-evaluation-v5"
+#: /6: the eagerly launched step (T3) is the Level 3 result and selects the combination;
+#: the CUDA-graph replay (T3-G) is recorded beside it and judges nothing.
+PROTOCOL = "evograd-evaluation-v6"
 #: /2: whole-model torch.compile takes the eager SDPA path (``traced_causal_mask_as_eager``).
 BASELINE_REVISION = "whole-model-baselines/2"
 REFERENCE = "eager"
@@ -87,7 +88,8 @@ TIER2_INPUTS = {"source": "real_training_payload", "split": "acceptance",
                            "in call order: all of them, or the subset the model declares"),
                 "speedup": "sum of the baseline's per-call medians over the candidate's"}
 #: ``cuda_graph``: each provider is also timed replaying the step from one CUDA
-#: graph (T3-G, ``runner.measure_cuda_graph``), beside the eager step (T3).
+#: graph (T3-G, ``runner.measure_cuda_graph``), recorded beside the eager step
+#: (T3), which is the result.
 TIER3_OPTIONS = {"warmup": 3, "steps": 10, "blocks": 10, "loss_steps": 5,
                  "learning_rate": 1e-4, "seed": 0, "cuda_graph": True}
 #: What an ``operator_level`` evaluation leaves out (:func:`evaluate`).
@@ -100,9 +102,8 @@ class _OperatorLevel(Exception):
 
 
 COMBINATION_RULE = ("every accepted Level-2 candidate whose single-site Tier 3 speedup over eager, "
-                    "both replayed from a CUDA graph (T3-G), has a 95% bootstrap interval with its "
-                    "lower bound above 1; for a model whose eager step cannot be captured, the "
-                    "eagerly launched step's speedup (T3)")
+                    "both launched eagerly (T3), has a 95% bootstrap interval with its lower "
+                    "bound above 1")
 #: Baselines included in the per-level aggregate; every T2 baseline uses autograd.
 ENGINE_BASELINES = ("eager", "torch_compile")
 #: The deployment manifest ``evaluate`` writes next to ``evaluation.json``.
@@ -507,27 +508,10 @@ def speedups_vs_compile(own: Mapping[str, Any], compiled: Mapping[str, Any]) -> 
     return out
 
 
-def primary_execution(baselines: Mapping[str, Any]) -> str:
-    """The model's primary Tier 3 execution: ``cuda_graph`` (T3-G) when its eager step
-    was captured in this run, else ``eager`` (T3). On GH200 (2026-11-10) MegaFold's
-    step reads tensor data back to the host and OLMoE's copies a pageable host tensor
-    to the device, so neither can be captured."""
-    captured = ((baselines.get(REFERENCE) or {}).get("cuda_graph") or {}).get("ok")
-    return "cuda_graph" if captured else "eager"
-
-
-def _primary(row: Mapping[str, Any], execution: str) -> Mapping[str, Any]:
-    """A Tier 3 row's result in the model's primary execution."""
-    return row if execution == "eager" else (row.get("cuda_graph") or {})
-
-
-def _positive(case: Mapping[str, Any], execution: str) -> bool:
-    """Accepted and faster than eager in the model's primary execution, with the
-    single-site 95% interval above one.
-
-    Under T3-G, a candidate whose step cannot be captured is not positive.
-    """
-    timed = _primary(case.get("tier3_single_site") or {}, execution)
+def _positive(case: Mapping[str, Any]) -> bool:
+    """Accepted and faster than eager in the eagerly launched step (T3), with the
+    single-site 95% interval above one."""
+    timed = case.get("tier3_single_site") or {}
     lower = (timed.get("ci95") or {}).get("low")
     return (bool(case.get("accepted")) and bool(timed.get("ok"))
             and isinstance(lower, (int, float)) and math.isfinite(lower) and lower > 1)
@@ -690,8 +674,6 @@ def evaluate(model, candidates: Mapping[str, str], corpus_path: str | Path, out:
                              options=tier3_options, isolate=isolate_tier3), run.deadline)
         tier3: dict[str, Any] = {"baselines": {
             name: _tier3_row(baseline_report, name) for name in ENGINE_BASELINES}}
-        execution = primary_execution(tier3["baselines"])
-        log("tier3 primary execution", execution)
         result["tier3"] = tier3
         if level2:
             key = {"baseline": baseline_key, "programs": {cid: run.programs[cid] for cid in level2},
@@ -708,12 +690,11 @@ def evaluate(model, candidates: Mapping[str, str], corpus_path: str | Path, out:
             tier3["single_site"] = single["rows"]
             for cid, row in single["rows"].items():
                 result["cases"][cid]["tier3_single_site"] = row
-            log(f"tier3 single site ({execution})",
-                {cid: _primary(row, execution).get("speedup", row.get("error"))
-                 for cid, row in single["rows"].items()})
+            log("tier3 single site",
+                {cid: row.get("speedup", row.get("error")) for cid, row in single["rows"].items()})
 
         # 4. The combination: its gates, then its training step.
-        chosen = [cid for cid in level2 if _positive(result["cases"][cid], execution)]
+        chosen = [cid for cid in level2 if _positive(result["cases"][cid])]
         configure()
         combination = verify_combination(run, chosen, single=result["cases"])
         for cid in chosen:
@@ -762,7 +743,7 @@ def evaluate(model, candidates: Mapping[str, str], corpus_path: str | Path, out:
 # ── deployment ───────────────────────────────────────────────────────────────
 
 
-def _why_native(case: Mapping[str, Any], execution: str) -> str:
+def _why_native(case: Mapping[str, Any]) -> str:
     """Why a Level-2 case's site keeps the model's own computation."""
     if not case.get("submitted"):
         return "no submission"
@@ -776,7 +757,7 @@ def _why_native(case: Mapping[str, Any], execution: str) -> str:
             if gates:
                 return f"rejected by {gates[0]}" if verdict == "failed" else f"{gates[0]} incomplete"
         return "not accepted"
-    timed = _primary(case.get("tier3_single_site") or {}, execution)
+    timed = case.get("tier3_single_site") or {}
     if not timed.get("ok"):
         return "no single-site training measurement"
     low = (timed.get("ci95") or {}).get("low")
@@ -811,38 +792,33 @@ def deployment(result: Mapping[str, Any]) -> dict[str, Any]:
     }
     if combination is None:
         return manifest
-    execution = primary_execution(tier3.get("baselines") or {})
     cases = result.get("cases") or {}
     members = list(combination.get("cases") or ())
     for cid in members:
         case = cases[cid]
-        timed = _primary(case.get("tier3_single_site") or {}, execution)
+        timed = case.get("tier3_single_site") or {}
         manifest["kernels"].append({
             "case_id": cid, "task": case.get("task"), "site": case.get("site"),
             "calls_per_step": case.get("frequency"), "program": case.get("program"),
             "program_sha256": case.get("program_sha256"),
             "gates": {gate: case.get(gate) for gate in GATES},
             "tier2_speedup": ((case.get("tier2") or {}).get(REFERENCE) or {}).get("speedup"),
-            "tier3_single_site": {k: timed.get(k) for k in ("speedup", "ci95", "step_ms")}
-                                 | {"peak_memory_ratio":
-                                    (case.get("tier3_single_site") or {}).get("peak_memory_ratio")},
+            "tier3_single_site": {k: timed.get(k) for k in ("speedup", "ci95", "step_ms",
+                                                            "peak_memory_ratio")},
         })
     from evograd.benchmark.search_set import benchmark_row
 
-    manifest["native"] = {cid: _why_native(case, execution) for cid, case in sorted(cases.items())
+    manifest["native"] = {cid: _why_native(case) for cid, case in sorted(cases.items())
                           if case.get("level") == 2 and benchmark_row(case) and cid not in members}
     own = combination.get("tier3") or {}
-    timed = _primary(own, execution)
     manifest["combination"] = {
         "accepted": bool(combination.get("accepted")),
         "patch_set": combination.get("patch_set"),
         **{gate: combination.get(gate) for gate in ("gate2_model", "gate3")},
-        "execution": execution, "step_ms": timed.get("step_ms"),
-        "speedup": timed.get("speedup"), "ci95": timed.get("ci95"),
+        "step_ms": own.get("step_ms"),
+        "speedup": own.get("speedup"), "ci95": own.get("ci95"),
         "peak_memory_ratio": own.get("peak_memory_ratio"),
-        "speedup_vs_torch_compile": combination.get(
-            "cuda_graph_speedup_vs_torch_compile" if execution == "cuda_graph"
-            else "speedup_vs_torch_compile"),
+        "speedup_vs_torch_compile": combination.get("speedup_vs_torch_compile"),
     }
     manifest["status"] = ("empty" if combination.get("empty") else
                           "not_applicable" if combination.get("not_applicable") else
@@ -897,9 +873,9 @@ def summarize(evaluations: Sequence[Mapping[str, Any]]) -> dict[str, Any]:
     funnel. Level 2 also retains each site's model-scope measurement without
     pooling it: every benchmark row, and a submitted row that is not one marked
     ``benchmark_row: false`` (it can still enter the combination); Level 3
-    reports each model's combination, its speedup in the
-    model's primary execution (T3-G where the step can be captured), both
-    executions' speedups and peak memory."""
+    reports each model's combination, its speedup and peak memory in the
+    eagerly launched step (T3), and beside them the speedup with the step
+    replayed from a CUDA graph (T3-G), where it was captured."""
     from evograd.benchmark.core.report import geomean
     from evograd.benchmark.search_set import benchmark_row
 
@@ -912,7 +888,6 @@ def summarize(evaluations: Sequence[Mapping[str, Any]]) -> dict[str, Any]:
     models, single_sites = {}, {}
     for ev in evaluations:
         baselines = (ev.get("tier3") or {}).get("baselines", {})
-        execution = primary_execution(baselines)
         combination = (ev.get("tier3") or {}).get("combination") or {}
         timed = combination.get("tier3") or {}
         selected = set(combination.get("cases", ()))
@@ -923,14 +898,13 @@ def summarize(evaluations: Sequence[Mapping[str, Any]]) -> dict[str, Any]:
                   "accepted": bool(row.get("accepted")),
                   **{gate: row.get(gate) for gate in
                      ("gate1_payloads", "gate2_operator", "gate2_model", "gate3")},
-                  "positive": _positive(row, execution),
+                  "positive": _positive(row),
                   "selected_for_combination": cid in selected,
                   "tier3": dict(row.get("tier3_single_site") or {})}
             for cid, row in sorted(ev["cases"].items())
             if row["level"] == 2 and (benchmark_row(row) or row.get("submitted"))}
         models[ev["model"]] = {
-            "baselines": baselines, "execution": execution,
-            "primary_speedup": _primary(timed, execution).get("speedup"),
+            "baselines": baselines,
             "cases": combination.get("cases", []),
             "accepted": bool(combination.get("accepted")),
             "gate2_model": combination.get("gate2_model"), "gate3": combination.get("gate3"),
@@ -942,27 +916,20 @@ def summarize(evaluations: Sequence[Mapping[str, Any]]) -> dict[str, Any]:
                            "ci95": (timed.get("cuda_graph") or {}).get("ci95"),
                            "speedup_vs_torch_compile":
                                combination.get("cuda_graph_speedup_vs_torch_compile")}}
-    # Level 3 counts a model by its primary execution; both executions are also reported.
-    counted = [m for m in models.values()
-               if m["accepted"] and _finite(m["primary_speedup"])]
+    # Level 3 counts a model by its eagerly launched step; T3-G is reported beside it.
+    counted = [m for m in models.values() if m["accepted"] and _finite(m["speedup"])]
     memory = [m["peak_memory_ratio"] for m in counted if _finite(m["peak_memory_ratio"])]
-    launched = [m["speedup"] for m in counted if _finite(m["speedup"])]
     graphed = [m["cuda_graph"]["speedup"] for m in counted if _finite(m["cuda_graph"]["speedup"])]
     return {
         "models": sorted(models),
         "level1": _level_summary(rows, 1),
         "level2": {**_level_summary(rows, 2), "tier3_single_site": single_sites},
         "level3": {"models": models,
-                   "primary_speedup": {
-                       "geomean": (geomean([m["primary_speedup"] for m in counted])
-                                   if counted else None),
-                       "models_covered": len(counted),
-                       "eager_only": sorted(name for name, m in models.items()
-                                            if m["execution"] == "eager")},
+                   "speedup": {"geomean": (geomean([m["speedup"] for m in counted])
+                                           if counted else None),
+                               "models_covered": len(counted)},
                    "cuda_graph_speedup": {"geomean": geomean(graphed) if graphed else None,
                                           "models_covered": len(graphed)},
-                   "speedup": {"geomean": geomean(launched) if launched else None,
-                               "models_covered": len(launched)},
                    "coverage": len(counted) / len(models) if models else None,
                    "peak_memory_ratio_geomean": geomean(memory) if memory else None},
     }
@@ -1040,7 +1007,6 @@ def summarize_main(argv: Sequence[str] | None = None) -> int:
 
 __all__ = ["evaluate", "summarize", "check_executable", "time_case",
            "tier2_payloads", "tier2_binding", "NotExecutable", "COMBINATION_RULE", "PROTOCOL",
-           "primary_execution",
            "TIER2_INPUTS", "main", "summarize_main"]
 
 

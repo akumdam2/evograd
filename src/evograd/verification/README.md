@@ -328,10 +328,8 @@ combination is a verification diagnostic, not a Level-3 result. The benchmark's
 Level-3 combination is the protocol's (`evograd evaluate`,
 `evaluation/protocol.py`, `COMBINATION_RULE`): each agent's accepted Level-2
 candidates whose single-site speedup over eager, both with the training step
-replayed from one CUDA graph (T3-G), has a 95% bootstrap interval with its
-lower bound strictly above one. A candidate without a T3-G result is not
-selected. A model whose eager step cannot be captured (on GH200, MegaFold and
-OLMoE) is judged by the eagerly launched step's interval (T3) instead. The
+launched eagerly (T3), has a 95% bootstrap interval with its lower bound
+strictly above one. The
 resulting combination still needs its own model Gate 2 and Gate 3; individual
 passes do not establish combined correctness. This deployment path installs
 Level-2 model sites, not independent Level-1 artifacts.

@@ -12,6 +12,11 @@ evaluations (see [Compatibility](#compatibility)).
 
 ## 1. Tier 3 timing: T3-G (on `main`)
 
+**Superseded 2026-12-02 (`evograd-evaluation-v6`):** the eagerly launched step (T3) is the
+Level-3 result and selects the combination again, because the end-to-end claim is about the
+training loop as it is run, kernel launches included. T3-G is still measured and recorded
+beside it, and judges nothing. The text below describes v4–v5.
+
 - **Why:** the old Tier 3 timer was CPU-bound (`cpu_bound_fraction` 0.94–1.0), so Level-3
   speedups mostly measured Python and kernel-launch overhead rather than GPU kernels.
 - **What T3-G does:** times the training step replayed from a CUDA graph, for eager and for every

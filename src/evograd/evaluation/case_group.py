@@ -184,10 +184,9 @@ def evaluate_group(plan, *, deadline, tier3_options=None, model=None, log=print,
         combinations, combination_jobs = {}, {}
         for agent, run in runs.items():
             baselines = {name: P._tier3_row(single_report, name) for name in P.ENGINE_BASELINES}
-            execution = P.primary_execution(baselines)
             chosen = [cid for cid in sorted(run.modules)
                       if run.cases[cid].level == 2
-                      and P._positive(results[agent]["cases"][cid], execution)]
+                      and P._positive(results[agent]["cases"][cid])]
             configure()
             combination = verify_combination(run, chosen)
             combinations[agent] = combination

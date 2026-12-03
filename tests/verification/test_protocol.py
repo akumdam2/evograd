@@ -205,11 +205,7 @@ class Evaluate(unittest.TestCase):
         self.assertEqual(single["gate3"], "passed")
         self.assertEqual(single["tier3"], case["tier3_single_site"])
         self.assertEqual(summary["level3"]["coverage"], 1.0)
-        toy = summary["level3"]["models"]["toy"]
-        self.assertEqual(toy["execution"], "cuda_graph")
-        self.assertEqual(toy["primary_speedup"], toy["cuda_graph"]["speedup"])
-        self.assertEqual(summary["level3"]["primary_speedup"]["models_covered"], 1)
-        self.assertEqual(summary["level3"]["primary_speedup"]["eager_only"], [])
+        self.assertEqual(summary["level3"]["speedup"]["models_covered"], 1)
         self.assertEqual(summary["level3"]["cuda_graph_speedup"]["models_covered"], 1)
         self.assertIsNotNone(summary["level3"]["models"]["toy"]["cuda_graph"]["speedup"])
         self.assertIsNotNone(summary["level3"]["models"]["toy"]["speedup"])
@@ -411,43 +407,42 @@ class Evaluate(unittest.TestCase):
         self.assertFalse(torch.backends.cudnn.benchmark)
         self.assertTrue(result["cases"][self.T.CASE_ID]["accepted"])
 
-    def test_a_cuda_graph_interval_that_reaches_one_leaves_the_candidate_out_of_the_combination(self):
-        """T3-G decides: the eagerly launched step's interval stays above one here."""
+    def test_an_eager_interval_that_reaches_one_leaves_the_candidate_out_of_the_combination(self):
+        """The eagerly launched step decides: the CUDA-graph interval stays above one here."""
         def straddles(report, reference="eager", *, seed=0, execution=None):
             real = faster_than_eager(report, reference, seed=seed, execution=execution)
-            if execution is not None:
+            if execution is None:
                 for row in (real.get("vs_reference") or {}).values():
                     row["ci95"]["low"] = 0.98
             return real
 
         result = self.evaluate("good", Path(self.tmp.name) / "straddles", intervals=straddles)
         self.assertTrue(result["cases"][self.T.CASE_ID]["accepted"])
-        self.assertGreater(result["cases"][self.T.CASE_ID]["tier3_single_site"]["ci95"]["low"], 1)
+        single = result["cases"][self.T.CASE_ID]["tier3_single_site"]
+        self.assertLess(single["ci95"]["low"], 1)
+        self.assertGreater(single["cuda_graph"]["ci95"]["low"], 1)
         self.assertEqual(result["tier3"]["combination"]["cases"], [])
         self.assertNotIn("tier3", result["tier3"]["combination"])
         self.assertEqual(result["summary"]["level2"]["coverage"], 1.0)
         self.assertEqual(result["summary"]["level3"]["coverage"], 0.0)
 
-    def test_a_candidate_whose_step_cannot_be_captured_is_not_combined(self):
+    def test_a_candidate_whose_step_cannot_be_captured_is_still_combined(self):
         result = self.evaluate("good", Path(self.tmp.name) / "uncaptured",
                                graph=candidate_not_capturable)
         single = result["cases"][self.T.CASE_ID]["tier3_single_site"]
         self.assertTrue(single["ok"] and result["cases"][self.T.CASE_ID]["accepted"])
         self.assertEqual(single["cuda_graph"]["failed_at"], "capture")
         self.assertTrue(result["tier3"]["baselines"]["eager"]["cuda_graph"]["ok"])
-        self.assertEqual(result["tier3"]["combination"]["cases"], [])
+        self.assertEqual(result["tier3"]["combination"]["cases"], [self.T.CASE_ID])
 
-    def test_a_model_whose_eager_step_cannot_be_captured_is_judged_at_t3(self):
-        """MegaFold's case: no provider has a T3-G row, so the eager step decides."""
+    def test_a_model_whose_eager_step_cannot_be_captured_is_judged_all_the_same(self):
+        """MegaFold's case: no provider has a T3-G row; the result does not depend on one."""
         result = self.evaluate("good", Path(self.tmp.name) / "eager_only", graph=not_capturable)
         self.assertFalse(result["tier3"]["baselines"]["eager"]["cuda_graph"]["ok"])
         self.assertEqual(result["tier3"]["combination"]["cases"], [self.T.CASE_ID])
         level3 = result["summary"]["level3"]
-        toy = level3["models"]["toy"]
-        self.assertEqual(toy["execution"], "eager")
-        self.assertEqual(toy["primary_speedup"], toy["speedup"])
-        self.assertEqual(level3["primary_speedup"]["eager_only"], ["toy"])
         self.assertEqual(level3["coverage"], 1.0)
+        self.assertEqual(level3["speedup"]["models_covered"], 1)
         self.assertEqual(level3["cuda_graph_speedup"]["models_covered"], 0)
 
     def test_summaries_pool_models_by_level(self):
@@ -616,7 +611,7 @@ class Summary(unittest.TestCase):
                 self.assertEqual(row[gate], "passed")
         self.assertNotIn("geomean", single)
 
-    def test_a_model_that_cannot_be_captured_is_judged_and_shown_at_t3(self):
+    def test_the_eager_step_is_judged_and_shown_whether_or_not_the_step_is_captured(self):
         from candidates.bench import summary_table
         from evograd.evaluation.protocol import summarize
 
@@ -627,32 +622,33 @@ class Summary(unittest.TestCase):
         other["cases"]["swiglu/site"]["tier3_single_site"]["cuda_graph"] = {
             "ok": False, "failed_at": "capture"}
         summary = summarize([good, other])
-        self.assertEqual(summary["level3"]["models"]["other"]["execution"], "eager")
-        self.assertEqual(summary["level3"]["primary_speedup"]["eager_only"], ["other"])
-        self.assertTrue(summary["level2"]["tier3_single_site"]["other"]["swiglu/site"]["positive"])
+        for model in ("toy", "other"):
+            self.assertNotIn("execution", summary["level3"]["models"][model])
+            self.assertTrue(summary["level2"]["tier3_single_site"][model]["swiglu/site"]["positive"])
         table = summary_table({"agent": {"summary": summary, "cost": {
             "evaluations": 0, "llm_calls_recorded": 0, "wall_seconds": 0.0}}})
-        self.assertIn("L3 / T3-G (toy, primary)", table)
-        self.assertIn("L3 / T3 (other, primary)", table)
+        for model in ("toy", "other"):
+            self.assertIn(f"L3 / T3 ({model})", table)
+            self.assertIn(f"L3 / T3-G ({model})", table)
+        self.assertNotIn("primary", table)
         rows = {line.split(" | ")[1]: line for line in table.splitlines() if "swiglu/site" in line}
-        self.assertTrue(rows["toy: swiglu/site"].endswith("| T3-G | yes |"))
-        self.assertTrue(rows["other: swiglu/site"].endswith("| T3 | yes |"))
+        # T3 step, speedup, interval and the verdict; then the T3-G columns.
+        self.assertTrue(rows["toy: swiglu/site"].endswith(
+            "| 10.00 | 1.20 | [1.10, 1.30] | yes | 1.15 | [1.05, 1.25] |"), rows["toy: swiglu/site"])
+        self.assertIn("| 10.00 | 1.20 | [1.10, 1.30] | yes |", rows["other: swiglu/site"])
 
     def test_rejected_or_unproven_single_sites_are_not_positive(self):
         from evograd.evaluation.protocol import summarize
 
-        for condition in ("rejected", "interval_touches_one", "not_captured", "timing_failed",
-                          "not_submitted"):
+        for condition in ("rejected", "interval_touches_one", "timing_failed", "not_submitted"):
             with self.subTest(condition=condition):
                 evaluation = self.evaluation(selected=False)
                 row = evaluation["cases"]["swiglu/site"]
                 if condition == "rejected":
                     row.update(accepted=False, gate3="failed")
                 elif condition == "interval_touches_one":
-                    # The eagerly launched step's interval (1.1) does not decide.
-                    row["tier3_single_site"]["cuda_graph"]["ci95"]["low"] = 1.0
-                elif condition == "not_captured":
-                    row["tier3_single_site"]["cuda_graph"] = {"ok": False, "failed_at": "capture"}
+                    # The CUDA-graph replay's interval (1.05) does not decide.
+                    row["tier3_single_site"]["ci95"]["low"] = 1.0
                 elif condition == "timing_failed":
                     row["tier3_single_site"] = {"ok": False, "error": "timing failed"}
                 else:
