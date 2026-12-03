@@ -71,7 +71,7 @@ class CaseGroupTests(unittest.TestCase):
     def provider(self, run, name, spec, options):
         self.events.append(("tier3", name))
         ms = 100 if name == "eager" else 70 if name == "torch_compile" else 60 if name.endswith("combination") else 80
-        graph = ms * 0.8        # T3-G keeps the same order; it decides the combination
+        graph = ms * 0.8        # T3-G, recorded beside the eager step that decides the combination
         return {"ok": True, "step_ms": ms, "per_block_ms": [ms] * 3,
                 "peak_memory_bytes": 100, "cpu_bound_fraction": .1,
                 "cuda_graph": {"ok": True, "step_ms": graph, "per_block_ms": [graph] * 3,

@@ -3,7 +3,7 @@
 ## The benchmark protocol
 
 Every submission is evaluated the same way, whoever generated it
-(`protocol.py`, `evograd-evaluation-v5`). Evaluate each agent's submissions as
+(`protocol.py`, `evograd-evaluation-v6`). Evaluate each agent's submissions as
 one run; its Level-3 combination is selected only from that agent's candidates:
 
 ```bash
@@ -46,19 +46,18 @@ evograd summarize RUN_A/evaluation.json RUN_B/evaluation.json --out summary.json
    (`tier2_inputs`). Correctness is judged separately by the gates.
 3. **Tier 3** times the training step with each executable Level-2 candidate
    alone at its site, against eager. Every provider is timed in two
-   executions on the same model, batch and AdamW: **T3-G**, the primary
-   result, replays forward, loss and backward from one CUDA graph and steps
-   the optimizer eagerly; **T3** launches the same step eagerly. T3-G is timed
-   only when the replayed loss reproduces the eager loss; a step that cannot
-   be captured has a T3 row and a recorded capture failure.
+   executions on the same model, batch and AdamW: **T3**, the result,
+   launches the step eagerly, as a training loop runs it, so the kernel-launch
+   and framework cost of the whole step is part of what is measured; **T3-G**
+   replays forward, loss and backward from one CUDA graph and steps the
+   optimizer eagerly. T3-G is recorded beside T3 and judges nothing; it is
+   timed only when the replayed loss reproduces the eager loss, and a step
+   that cannot be captured (MegaFold reads tensor data back to the host inside
+   the step; OLMoE copies a pageable host tensor to the device) has a recorded
+   capture failure.
 4. The **combination** contains that agent's positive Level-2 candidates:
-   *accepted* and single-site T3-G speedup over eager with a 95% bootstrap
-   interval whose lower bound is strictly above one. A candidate without a
-   T3-G result is not positive. A model whose eager step cannot be captured
-   (MegaFold reads tensor data back to the host inside the step; OLMoE copies
-   a pageable host tensor to the device) is
-   judged by its T3 interval instead, and the summary lists it under
-   `primary_speedup.eager_only`. These candidates are
+   *accepted* and single-site T3 speedup over eager with a 95% bootstrap
+   interval whose lower bound is strictly above one. These candidates are
    deployed together at their distinct model sites; Level-1 artifacts are not
    independently installed by this path. The combination gets model Gate 2
    and Gate 3 (where it applies) again, then Tier 3 timing against eager and whole-model
@@ -70,10 +69,10 @@ evograd summarize RUN_A/evaluation.json RUN_B/evaluation.json --out summary.json
    observed cases `src/evograd/benchmark/search_set.json` searches plus its
    `identical_config_of` cases; every observed case stays a row of
    `evaluation.json`, tagged `searched`/`reason`/`of`, and the rest count
-   nowhere (v5; a model the search set does not list counts every row). Level 2's
+   nowhere (since v5; a model the search set does not list counts every row). Level 2's
    single-site list shows the benchmark rows, and any other submitted row marked
    `benchmark_row: false`. Level 3 reports each model's
-   combination with its T3-G speedup, its T3 speedup and peak-memory ratio. There is no single
+   combination with its T3 speedup and peak-memory ratio, and its T3-G speedup beside them. There is no single
    overall score. Gate verdicts sit beside every runtime, so a rejected
    candidate's numbers are visible but counted nowhere.
 6. The **deployment manifest**, `deployment.json` beside `evaluation.json`
