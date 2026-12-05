@@ -266,6 +266,62 @@ class TestObjectiveRecording(unittest.TestCase):
         self.assertEqual(stepwise.objectives(run.to_dict(), label="x", reference=True)[1], [])
 
 
+class TestRunsDoNotOverlap(unittest.TestCase):
+    def test_the_model_of_an_earlier_run_is_freed_before_the_next_is_built(self):
+        """A patched module refers to itself and outlives its run until collected."""
+        import gc
+        import types
+        import weakref
+
+        from evograd.verification import gate3
+        from evograd.verification.common.execution import Deployment
+
+        class Patched(torch.nn.Module):
+            def __init__(self):
+                super().__init__()
+                self.p = torch.nn.Parameter(torch.ones(()))
+                # As the site patches install a replacement: a method bound to the module.
+                self.forward = types.MethodType(lambda module: module.p, self)
+
+        built, alive_at_build = [], []
+
+        class Adapter:
+            device = "cpu"
+
+            def identity(self):
+                return {"objective": "p"}
+
+            def data_identity(self):
+                return {"steps": "fixed"}
+
+            def optimizer_config(self):
+                return {"name": "SGD", "lr": 0.0}
+
+            def build_model(self, deployment, hooks):
+                alive_at_build.append(sum(ref() is not None for ref in built))
+                model = Patched()
+                built.append(weakref.ref(model))
+                return model
+
+            def build_optimizer(self, model):
+                return torch.optim.SGD(model.parameters(), lr=0.0)
+
+            def train_batch(self, index):
+                return index
+
+            def train_loss(self, model, batch):
+                return model(), 1
+
+        plan = gate3.TrainingPlan(steps=1, window=1, checkpoints=(), validation=False)
+        # Without the automatic collector nothing frees the first model by chance.
+        gc.disable()
+        self.addCleanup(gc.enable)
+        for _ in range(2):
+            run = gate3.measure_training(Adapter(), Deployment.native(), plan, seed=0)
+            self.assertTrue(run.completed, [f.to_dict() for f in run.findings])
+        self.assertEqual(alive_at_build, [0, 0])
+
+
 class TestStepwiseOnRealTraining(unittest.TestCase):
     def test_tiny_lm_fixed_sequence(self):
         from evograd.verification.common.execution import Deployment

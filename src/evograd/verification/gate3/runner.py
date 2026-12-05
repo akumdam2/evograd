@@ -22,6 +22,7 @@ never constitutes a verification pass.
 
 from __future__ import annotations
 
+import gc
 import math
 import time
 import traceback
@@ -182,6 +183,13 @@ def measure_training(adapter: TrainingAdapter, deployment: Deployment, plan: Tra
     hooks = SiteHooks()
     stage = "build"
     try:
+        # The model and optimizer state of an earlier run in this process are
+        # still allocated: a patched module refers to itself (its ``forward`` is
+        # a method bound to it), so only the cycle collector frees it, and two
+        # models at once do not fit the device for the larger workloads.
+        gc.collect()
+        if torch.cuda.is_available():
+            torch.cuda.empty_cache()
         with isolated_rng(seed, adapter.device):
             model = adapter.build_model(deployment, hooks)
             evaluator = None

@@ -296,14 +296,23 @@ def _prepare_single_process_run() -> None:
 
     if dist.is_available() and not dist.is_initialized():
         os.environ.setdefault("MASTER_ADDR", "127.0.0.1")
-        if "MASTER_PORT" not in os.environ:
+        own_port = "MASTER_PORT" not in os.environ
+        if own_port:
             # A free ephemeral port, because tier 3 runs each provider in its
             # own child process and a fixed one would collide between them.
             with socket.socket() as probe:
                 probe.bind(("127.0.0.1", 0))
                 os.environ["MASTER_PORT"] = str(probe.getsockname()[1])
         backend = "gloo" if dist.is_gloo_available() else "nccl"
-        dist.init_process_group(backend=backend, world_size=1, rank=0)
+        try:
+            dist.init_process_group(backend=backend, world_size=1, rank=0)
+        finally:
+            if own_port:
+                # This process now listens on the port. Left in the environment
+                # it would be inherited by every child spawned later (the model
+                # gates build a model in the protocol process before tier 3
+                # spawns its providers), and each child would fail to bind it.
+                os.environ.pop("MASTER_PORT", None)
 
     from megafold.distributed.parallel_info import get_parallel_info, set_parallel_info
 

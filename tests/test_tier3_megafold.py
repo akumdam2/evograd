@@ -120,6 +120,40 @@ def _yaml_model_section() -> dict:
 # -- the declaration half, which always runs ---------------------------------
 
 
+class TestTheProcessGroupPortStaysInItsProcess(unittest.TestCase):
+    @unittest.skipUnless(torch.distributed.is_available(), "torch.distributed is not available")
+    def test_a_child_of_a_process_that_built_a_model_gets_its_own_port(self):
+        """The model gates build a model in the process that later spawns tier 3.
+
+        A port left in that process's environment would be inherited by every
+        child, and no child could bind it while the parent listens on it.
+        """
+        import subprocess
+        import sys
+
+        code = (
+            "import subprocess, sys, types\n"
+            "import torch.distributed as dist\n"
+            "for name in ('megafold', 'megafold.distributed'):\n"
+            "    sys.modules.setdefault(name, types.ModuleType(name))\n"
+            "info = types.ModuleType('megafold.distributed.parallel_info')\n"
+            "info.get_parallel_info = lambda: {}\n"
+            "info.set_parallel_info = lambda value: None\n"
+            "sys.modules[info.__name__] = info\n"
+            "from evograd.evaluation.tier3.workloads.megafold.workload import (\n"
+            "    _prepare_single_process_run)\n"
+            "_prepare_single_process_run()\n"
+            "assert dist.is_initialized()\n"
+            "if len(sys.argv) > 1:   # the parent: start a child while its own group is up\n"
+            "    sys.exit(subprocess.run([sys.executable, '-c', sys.argv[1]]).returncode)\n"
+        )
+        env = {key: value for key, value in os.environ.items() if key != "MASTER_PORT"}
+        parent = subprocess.run([sys.executable, "-c", code, code], capture_output=True,
+                                text=True, env=env, timeout=600)
+        self.assertEqual(parent.returncode, 0, parent.stderr[-3000:])
+
+
+
 class TestModulesImportWithoutMegaFold(unittest.TestCase):
     def test_the_workload_module_imports(self):
         from evograd.evaluation.tier3.workloads.megafold import workload
