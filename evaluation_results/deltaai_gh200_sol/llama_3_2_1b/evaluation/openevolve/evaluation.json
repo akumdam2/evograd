@@ -1,0 +1,1560 @@
+{
+ "protocol": "evograd-evaluation-v6",
+ "model": "llama_3_2_1b",
+ "workload": {
+  "model": "llama_3_2_1b",
+  "device": "cuda",
+  "dtype": "bfloat16",
+  "batch_size": 2,
+  "seq_len": 2048,
+  "seed": 0,
+  "data_seed": 0,
+  "attn_implementation": "sdpa",
+  "weights": "pretrained:meta-llama/Llama-3.2-1B@4e20de362430cd3b72f300e6b0f18e50e7166e08",
+  "data": "wikitext-2-raw:b08601e04326c79dfdd32d625aee71d232d685c3"
+ },
+ "environment": {
+  "torch": "2.11.0+cu128",
+  "cuda": "12.8",
+  "gpu_name": "NVIDIA GH200 120GB",
+  "cuda_alloc_conf": "expandable_segments:True",
+  "evograd": {
+   "commit": "8166185e726b42a438b74176b4a69962727da413",
+   "dirty": false,
+   "host": "gh113.hsn.cm.delta.internal.ncsa.edu"
+  }
+ },
+ "reference": "eager",
+ "settings": {
+  "verification": {
+   "CUBLAS_WORKSPACE_CONFIG": ":4096:8",
+   "deterministic_algorithms": true,
+   "cudnn_deterministic": true,
+   "cudnn_benchmark": false,
+   "matmul_allow_tf32": false,
+   "float32_matmul_precision": "highest",
+   "sdp_flash": true,
+   "sdp_mem_efficient": true,
+   "sdp_cudnn": true,
+   "sdp_math": true,
+   "torch_num_threads": 8
+  },
+  "calibration_reuse": {
+   "version": "native-control-reuse/2",
+   "share_gate3_native": true
+  },
+  "tier2": {
+   "warmup": 10,
+   "reps": 50,
+   "blocks": 3,
+   "seed": 0
+  },
+  "tier2_inputs": {
+   "source": "real_training_payload",
+   "split": "acceptance",
+   "order": 303,
+   "calls": "every call of the case the corpus records in that order's training step, in call order: all of them, or the subset the model declares",
+   "speedup": "sum of the baseline's per-call medians over the candidate's"
+  },
+  "tier3": {
+   "warmup": 3,
+   "steps": 10,
+   "blocks": 10,
+   "loss_steps": 5,
+   "learning_rate": 0.0001,
+   "seed": 0,
+   "cuda_graph": true
+  },
+  "combination_rule": "every accepted Level-2 candidate whose single-site Tier 3 speedup over eager, both launched eagerly (T3), has a 95% bootstrap interval with its lower bound above 1",
+  "timing": {
+   "CUBLAS_WORKSPACE_CONFIG": ":4096:8",
+   "deterministic_algorithms": false,
+   "cudnn_deterministic": false,
+   "cudnn_benchmark": false,
+   "matmul_allow_tf32": false,
+   "float32_matmul_precision": "highest",
+   "sdp_flash": true,
+   "sdp_mem_efficient": true,
+   "sdp_cudnn": true,
+   "sdp_math": true,
+   "torch_num_threads": 8
+  }
+ },
+ "cases": {
+  "causal_gqa_attention/causal_gqa_sdpa": {
+   "task": "causal_gqa_attention",
+   "level": 1,
+   "family": "attention",
+   "frequency": 16,
+   "recorded": 0,
+   "searched": false,
+   "reason": "vendor",
+   "of": null,
+   "submitted": false
+  },
+  "cross_entropy/logits": {
+   "task": "cross_entropy",
+   "level": 1,
+   "family": "loss",
+   "frequency": 1,
+   "recorded": 1,
+   "searched": true,
+   "reason": null,
+   "of": null,
+   "submitted": true,
+   "program": "/work/hdd/bcjw/hding4/adbench-sol-azure/openevolve/llama_3_2_1b/runs/openevolve/cross_entropy__logits/submission.py",
+   "program_sha256": "0465664afecc2dc7bf78c59e7e2c2d9840b9bb0638116c97d688205d6ad27260",
+   "gate1_payloads": "passed",
+   "gate2_operator": "passed",
+   "accepted": true,
+   "executable": true,
+   "tier2_inputs": {
+    "source": "real_training_payload",
+    "split": "acceptance",
+    "order": 303,
+    "calls": "every call of the case the corpus records in that order's training step, in call order: all of them, or the subset the model declares",
+    "speedup": "sum of the baseline's per-call medians over the candidate's",
+    "corpus": {
+     "corpus_id": "llama_3_2_1b-real-training-payloads@69a6b4291a0c24e7",
+     "corpus_sha256": "69a6b4291a0c24e7d6e264b1a9f5974521fc1547877749584bc9957e42ebd156",
+     "schema": "evograd-real-payload-corpus/1",
+     "reference": null
+    },
+    "payload_ids": [
+     "o303/cross_entropy/logits/loss_function#fixed_cross_entropy"
+    ]
+   },
+   "tier2": {
+    "eager": {
+     "route": "autograd",
+     "speedup": 3.0771393906328774,
+     "ci95": {
+      "iterations": 2000,
+      "low": 3.0767068141186242,
+      "high": 3.0772513349921953
+     },
+     "candidate_ms": 1.713055968284607,
+     "baseline_ms": 5.27131199836731,
+     "speedup_forward": 4.108398650846501,
+     "speedup_backward": 2.5539941261118453
+    },
+    "torch_compile": {
+     "route": "autograd",
+     "speedup": 1.167502370199737,
+     "ci95": {
+      "iterations": 2000,
+      "low": 1.1650964003006112,
+      "high": 1.1802476469593917
+     },
+     "candidate_ms": 1.7135519981384277,
+     "baseline_ms": 2.0005760192871094,
+     "speedup_forward": 1.2847622765635762,
+     "speedup_backward": 1.074367904253618
+    }
+   }
+  },
+  "linear_no_bias/mlp_up": {
+   "task": "linear_no_bias",
+   "level": 1,
+   "family": "gemm",
+   "frequency": 32,
+   "recorded": 0,
+   "searched": false,
+   "reason": "vendor",
+   "of": null,
+   "submitted": false
+  },
+  "linear_no_bias/attn_kv_proj": {
+   "task": "linear_no_bias",
+   "level": 1,
+   "family": "gemm",
+   "frequency": 32,
+   "recorded": 0,
+   "searched": false,
+   "reason": "vendor",
+   "of": null,
+   "submitted": false
+  },
+  "linear_no_bias/attn_out_proj": {
+   "task": "linear_no_bias",
+   "level": 1,
+   "family": "gemm",
+   "frequency": 32,
+   "recorded": 0,
+   "searched": false,
+   "reason": "vendor",
+   "of": null,
+   "submitted": false
+  },
+  "linear_no_bias/mlp_down": {
+   "task": "linear_no_bias",
+   "level": 1,
+   "family": "gemm",
+   "frequency": 16,
+   "recorded": 0,
+   "searched": false,
+   "reason": "vendor",
+   "of": null,
+   "submitted": false
+  },
+  "linear_no_bias/lm_head": {
+   "task": "linear_no_bias",
+   "level": 1,
+   "family": "gemm",
+   "frequency": 1,
+   "recorded": 0,
+   "searched": false,
+   "reason": "vendor",
+   "of": null,
+   "submitted": false
+  },
+  "rmsnorm/rmsnorm": {
+   "task": "rmsnorm",
+   "level": 1,
+   "family": "norm",
+   "frequency": 33,
+   "recorded": 33,
+   "searched": false,
+   "reason": "identical_config_of",
+   "of": "olmoe_1b_7b:rmsnorm/residual_norm",
+   "submitted": true,
+   "program": "/work/hdd/bcjw/hding4/adbench-sol-azure/openevolve/olmoe_1b_7b/runs/openevolve/rmsnorm__residual_norm/submission.py",
+   "program_sha256": "33ee4eee878391d46dede41e71e36b1bb75bcec11e69cbf730b48f2735f9edd3",
+   "gate1_payloads": "passed",
+   "gate2_operator": "passed",
+   "accepted": true,
+   "executable": true,
+   "tier2_inputs": {
+    "source": "real_training_payload",
+    "split": "acceptance",
+    "order": 303,
+    "calls": "every call of the case the corpus records in that order's training step, in call order: all of them, or the subset the model declares",
+    "speedup": "sum of the baseline's per-call medians over the candidate's",
+    "corpus": {
+     "corpus_id": "llama_3_2_1b-real-training-payloads@69a6b4291a0c24e7",
+     "corpus_sha256": "69a6b4291a0c24e7d6e264b1a9f5974521fc1547877749584bc9957e42ebd156",
+     "schema": "evograd-real-payload-corpus/1",
+     "reference": null
+    },
+    "payload_ids": [
+     "o303/rmsnorm/rmsnorm/model.layers.0.input_layernorm",
+     "o303/rmsnorm/rmsnorm/model.layers.0.post_attention_layernorm",
+     "o303/rmsnorm/rmsnorm/model.layers.1.input_layernorm",
+     "o303/rmsnorm/rmsnorm/model.layers.1.post_attention_layernorm",
+     "o303/rmsnorm/rmsnorm/model.layers.2.input_layernorm",
+     "o303/rmsnorm/rmsnorm/model.layers.2.post_attention_layernorm",
+     "o303/rmsnorm/rmsnorm/model.layers.3.input_layernorm",
+     "o303/rmsnorm/rmsnorm/model.layers.3.post_attention_layernorm",
+     "o303/rmsnorm/rmsnorm/model.layers.4.input_layernorm",
+     "o303/rmsnorm/rmsnorm/model.layers.4.post_attention_layernorm",
+     "o303/rmsnorm/rmsnorm/model.layers.5.input_layernorm",
+     "o303/rmsnorm/rmsnorm/model.layers.5.post_attention_layernorm",
+     "o303/rmsnorm/rmsnorm/model.layers.6.input_layernorm",
+     "o303/rmsnorm/rmsnorm/model.layers.6.post_attention_layernorm",
+     "o303/rmsnorm/rmsnorm/model.layers.7.input_layernorm",
+     "o303/rmsnorm/rmsnorm/model.layers.7.post_attention_layernorm",
+     "o303/rmsnorm/rmsnorm/model.layers.8.input_layernorm",
+     "o303/rmsnorm/rmsnorm/model.layers.8.post_attention_layernorm",
+     "o303/rmsnorm/rmsnorm/model.layers.9.input_layernorm",
+     "o303/rmsnorm/rmsnorm/model.layers.9.post_attention_layernorm",
+     "o303/rmsnorm/rmsnorm/model.layers.10.input_layernorm",
+     "o303/rmsnorm/rmsnorm/model.layers.10.post_attention_layernorm",
+     "o303/rmsnorm/rmsnorm/model.layers.11.input_layernorm",
+     "o303/rmsnorm/rmsnorm/model.layers.11.post_attention_layernorm",
+     "o303/rmsnorm/rmsnorm/model.layers.12.input_layernorm",
+     "o303/rmsnorm/rmsnorm/model.layers.12.post_attention_layernorm",
+     "o303/rmsnorm/rmsnorm/model.layers.13.input_layernorm",
+     "o303/rmsnorm/rmsnorm/model.layers.13.post_attention_layernorm",
+     "o303/rmsnorm/rmsnorm/model.layers.14.input_layernorm",
+     "o303/rmsnorm/rmsnorm/model.layers.14.post_attention_layernorm",
+     "o303/rmsnorm/rmsnorm/model.layers.15.input_layernorm",
+     "o303/rmsnorm/rmsnorm/model.layers.15.post_attention_layernorm",
+     "o303/rmsnorm/rmsnorm/model.norm"
+    ]
+   },
+   "tier2": {
+    "eager": {
+     "route": "autograd",
+     "speedup": 1.7878522368305563,
+     "ci95": {
+      "iterations": 2000,
+      "low": 1.7775826942321191,
+      "high": 1.7956125774663712
+     },
+     "candidate_ms": 7.979872010648251,
+     "baseline_ms": 14.266832023859024,
+     "speedup_forward": 6.963373890614614,
+     "speedup_backward": 1.8301829770428164
+    },
+    "torch_compile": {
+     "route": "autograd",
+     "speedup": 1.3332212997264616,
+     "ci95": {
+      "iterations": 2000,
+      "low": 1.326176565010863,
+      "high": 1.342473138186483
+     },
+     "candidate_ms": 8.045632019639015,
+     "baseline_ms": 10.726607978343964,
+     "speedup_forward": 4.57422023788153,
+     "speedup_backward": 1.0907917513917786
+    }
+   }
+  },
+  "rope/rope": {
+   "task": "rope",
+   "level": 1,
+   "family": "positional",
+   "frequency": 16,
+   "recorded": 16,
+   "searched": true,
+   "reason": null,
+   "of": null,
+   "submitted": true,
+   "program": "/work/hdd/bcjw/hding4/adbench-sol-azure/openevolve/llama_3_2_1b/runs/openevolve/rope__rope/submission.py",
+   "program_sha256": "3c79562cc27074f2a260451d9021659979470296f99f1165bd8cd2e74dc1b57a",
+   "gate1_payloads": "passed",
+   "gate2_operator": "passed",
+   "accepted": true,
+   "executable": true,
+   "tier2_inputs": {
+    "source": "real_training_payload",
+    "split": "acceptance",
+    "order": 303,
+    "calls": "every call of the case the corpus records in that order's training step, in call order: all of them, or the subset the model declares",
+    "speedup": "sum of the baseline's per-call medians over the candidate's",
+    "corpus": {
+     "corpus_id": "llama_3_2_1b-real-training-payloads@69a6b4291a0c24e7",
+     "corpus_sha256": "69a6b4291a0c24e7d6e264b1a9f5974521fc1547877749584bc9957e42ebd156",
+     "schema": "evograd-real-payload-corpus/1",
+     "reference": null
+    },
+    "payload_ids": [
+     "o303/rope/rope/model.layers.0.self_attn#rope_q",
+     "o303/rope/rope/model.layers.1.self_attn#rope_q",
+     "o303/rope/rope/model.layers.2.self_attn#rope_q",
+     "o303/rope/rope/model.layers.3.self_attn#rope_q",
+     "o303/rope/rope/model.layers.4.self_attn#rope_q",
+     "o303/rope/rope/model.layers.5.self_attn#rope_q",
+     "o303/rope/rope/model.layers.6.self_attn#rope_q",
+     "o303/rope/rope/model.layers.7.self_attn#rope_q",
+     "o303/rope/rope/model.layers.8.self_attn#rope_q",
+     "o303/rope/rope/model.layers.9.self_attn#rope_q",
+     "o303/rope/rope/model.layers.10.self_attn#rope_q",
+     "o303/rope/rope/model.layers.11.self_attn#rope_q",
+     "o303/rope/rope/model.layers.12.self_attn#rope_q",
+     "o303/rope/rope/model.layers.13.self_attn#rope_q",
+     "o303/rope/rope/model.layers.14.self_attn#rope_q",
+     "o303/rope/rope/model.layers.15.self_attn#rope_q"
+    ]
+   },
+   "tier2": {
+    "eager": {
+     "route": "autograd",
+     "speedup": 1.423624978423622,
+     "ci95": {
+      "iterations": 2000,
+      "low": 1.4099247324580373,
+      "high": 1.4381421141014974
+     },
+     "candidate_ms": 3.1990559846162796,
+     "baseline_ms": 4.55425600707531,
+     "speedup_forward": 8.043370717875446,
+     "speedup_backward": 1.237960435887585
+    },
+    "torch_compile": {
+     "route": "autograd",
+     "speedup": 1.377149438083672,
+     "ci95": {
+      "iterations": 2000,
+      "low": 1.367087441655419,
+      "high": 1.3890738303476915
+     },
+     "candidate_ms": 3.2129439935088158,
+     "baseline_ms": 4.424704015254974,
+     "speedup_forward": 5.114275193632688,
+     "speedup_backward": 1.088136619282559
+    }
+   }
+  },
+  "rope/rope_kv": {
+   "task": "rope",
+   "level": 1,
+   "family": "positional",
+   "frequency": 16,
+   "recorded": 0,
+   "searched": false,
+   "reason": "not_time_max_config",
+   "of": null,
+   "submitted": false
+  },
+  "swiglu/mlp_activation": {
+   "task": "swiglu",
+   "level": 1,
+   "family": "activation",
+   "frequency": 16,
+   "recorded": 16,
+   "searched": true,
+   "reason": null,
+   "of": null,
+   "submitted": true,
+   "program": "/work/hdd/bcjw/hding4/adbench-sol-azure/openevolve/llama_3_2_1b/runs/openevolve/swiglu__mlp_activation/submission.py",
+   "program_sha256": "0565d1fe982a58bf18885a20a578630f648657482db9bc7f5f94f84d7c9c65d1",
+   "gate1_payloads": "passed",
+   "gate2_operator": "passed",
+   "accepted": true,
+   "executable": true,
+   "tier2_inputs": {
+    "source": "real_training_payload",
+    "split": "acceptance",
+    "order": 303,
+    "calls": "every call of the case the corpus records in that order's training step, in call order: all of them, or the subset the model declares",
+    "speedup": "sum of the baseline's per-call medians over the candidate's",
+    "corpus": {
+     "corpus_id": "llama_3_2_1b-real-training-payloads@69a6b4291a0c24e7",
+     "corpus_sha256": "69a6b4291a0c24e7d6e264b1a9f5974521fc1547877749584bc9957e42ebd156",
+     "schema": "evograd-real-payload-corpus/1",
+     "reference": null
+    },
+    "payload_ids": [
+     "o303/swiglu/mlp_activation/model.layers.0.mlp#act_mul",
+     "o303/swiglu/mlp_activation/model.layers.1.mlp#act_mul",
+     "o303/swiglu/mlp_activation/model.layers.2.mlp#act_mul",
+     "o303/swiglu/mlp_activation/model.layers.3.mlp#act_mul",
+     "o303/swiglu/mlp_activation/model.layers.4.mlp#act_mul",
+     "o303/swiglu/mlp_activation/model.layers.5.mlp#act_mul",
+     "o303/swiglu/mlp_activation/model.layers.6.mlp#act_mul",
+     "o303/swiglu/mlp_activation/model.layers.7.mlp#act_mul",
+     "o303/swiglu/mlp_activation/model.layers.8.mlp#act_mul",
+     "o303/swiglu/mlp_activation/model.layers.9.mlp#act_mul",
+     "o303/swiglu/mlp_activation/model.layers.10.mlp#act_mul",
+     "o303/swiglu/mlp_activation/model.layers.11.mlp#act_mul",
+     "o303/swiglu/mlp_activation/model.layers.12.mlp#act_mul",
+     "o303/swiglu/mlp_activation/model.layers.13.mlp#act_mul",
+     "o303/swiglu/mlp_activation/model.layers.14.mlp#act_mul",
+     "o303/swiglu/mlp_activation/model.layers.15.mlp#act_mul"
+    ]
+   },
+   "tier2": {
+    "eager": {
+     "route": "autograd",
+     "speedup": 3.9687619198106656,
+     "ci95": {
+      "iterations": 2000,
+      "low": 3.941803917863065,
+      "high": 3.9910052451298563
+     },
+     "candidate_ms": 2.7597120106220245,
+     "baseline_ms": 10.952639937400818,
+     "speedup_forward": 4.889405305460818,
+     "speedup_backward": 3.825711864190305
+    },
+    "torch_compile": {
+     "route": "autograd",
+     "speedup": 1.6222672419852935,
+     "ci95": {
+      "iterations": 2000,
+      "low": 1.6126540090060573,
+      "high": 1.6394895974154868
+     },
+     "candidate_ms": 2.716671995818615,
+     "baseline_ms": 4.407167986035347,
+     "speedup_forward": 1.5183584853391963,
+     "speedup_backward": 1.433472080330982
+    },
+    "megafold": {
+     "error": "ModuleNotFoundError: No module named 'megafold'"
+    }
+   }
+  },
+  "llama3_attention_block/attention_block": {
+   "task": "llama3_attention_block",
+   "level": 2,
+   "family": "attention",
+   "frequency": 16,
+   "recorded": 16,
+   "searched": true,
+   "reason": null,
+   "of": null,
+   "submitted": true,
+   "program": "/work/hdd/bcjw/hding4/adbench-sol-azure/openevolve/llama_3_2_1b/runs/openevolve/llama3_attention_block__attention_block/submission.py",
+   "program_sha256": "d4580dc9a8443fad9bd8da61e177055a36b8a32e2ede224f485807a637bf1143",
+   "gate1_payloads": "passed",
+   "gate2_operator": "passed",
+   "gate2_model": "passed",
+   "gate3_calibration": "calibrated",
+   "gate3": "passed",
+   "accepted": true,
+   "executable": true,
+   "tier2_inputs": {
+    "source": "real_training_payload",
+    "split": "acceptance",
+    "order": 303,
+    "calls": "every call of the case the corpus records in that order's training step, in call order: all of them, or the subset the model declares",
+    "speedup": "sum of the baseline's per-call medians over the candidate's",
+    "corpus": {
+     "corpus_id": "llama_3_2_1b-real-training-payloads@69a6b4291a0c24e7",
+     "corpus_sha256": "69a6b4291a0c24e7d6e264b1a9f5974521fc1547877749584bc9957e42ebd156",
+     "schema": "evograd-real-payload-corpus/1",
+     "reference": null
+    },
+    "payload_ids": [
+     "o303/llama3_attention_block/attention_block/model.layers.0.self_attn#attention_block",
+     "o303/llama3_attention_block/attention_block/model.layers.1.self_attn#attention_block",
+     "o303/llama3_attention_block/attention_block/model.layers.2.self_attn#attention_block",
+     "o303/llama3_attention_block/attention_block/model.layers.3.self_attn#attention_block",
+     "o303/llama3_attention_block/attention_block/model.layers.4.self_attn#attention_block",
+     "o303/llama3_attention_block/attention_block/model.layers.5.self_attn#attention_block",
+     "o303/llama3_attention_block/attention_block/model.layers.6.self_attn#attention_block",
+     "o303/llama3_attention_block/attention_block/model.layers.7.self_attn#attention_block",
+     "o303/llama3_attention_block/attention_block/model.layers.8.self_attn#attention_block",
+     "o303/llama3_attention_block/attention_block/model.layers.9.self_attn#attention_block",
+     "o303/llama3_attention_block/attention_block/model.layers.10.self_attn#attention_block",
+     "o303/llama3_attention_block/attention_block/model.layers.11.self_attn#attention_block",
+     "o303/llama3_attention_block/attention_block/model.layers.12.self_attn#attention_block",
+     "o303/llama3_attention_block/attention_block/model.layers.13.self_attn#attention_block",
+     "o303/llama3_attention_block/attention_block/model.layers.14.self_attn#attention_block",
+     "o303/llama3_attention_block/attention_block/model.layers.15.self_attn#attention_block"
+    ]
+   },
+   "tier2": {
+    "eager": {
+     "route": "autograd",
+     "speedup": 1.8069966385619576,
+     "ci95": {
+      "iterations": 2000,
+      "low": 1.7975330117145925,
+      "high": 1.8213476694343902
+     },
+     "candidate_ms": 16.380895972251892,
+     "baseline_ms": 29.60022395849228,
+     "speedup_forward": 1.8271576236849947,
+     "speedup_backward": 1.5767737989023587
+    },
+    "torch_compile": {
+     "route": "autograd",
+     "speedup": 1.3825969114242986,
+     "ci95": {
+      "iterations": 2000,
+      "low": 1.3741048092866246,
+      "high": 1.3917114045283092
+     },
+     "candidate_ms": 16.376336127519608,
+     "baseline_ms": 22.641871750354767,
+     "speedup_forward": 1.4670885614559843,
+     "speedup_backward": 1.151333595300579
+    }
+   },
+   "tier3_single_site": {
+    "ok": true,
+    "step_ms": 105.51924710161984,
+    "peak_memory_bytes": 21177530368,
+    "cpu_bound_fraction": 0.9593492711502769,
+    "dynamo": null,
+    "speedup": 1.0702598431735768,
+    "ci95": {
+     "iterations": 2000,
+     "low": 1.0683620778966492,
+     "high": 1.0729547803690067
+    },
+    "peak_memory_ratio": 1.009597067844658,
+    "cuda_graph": {
+     "ok": true,
+     "step_ms": 103.91265909420326,
+     "cpu_bound_fraction": 0.8933309030430877,
+     "capture_s": 0.5150915978010744,
+     "check": {
+      "eager_repeats": [
+       {
+        "loss": 0.0,
+        "grad": 0.017934861445496542
+       },
+       {
+        "loss": 0.0,
+        "grad": 0.012822463110221404
+       }
+      ],
+      "replay": {
+       "loss": 0.0,
+       "grad": 0.021327679258305345
+      },
+      "margin": 2.0,
+      "agrees": true
+     },
+     "speedup": 1.062620661985674,
+     "ci95": {
+      "iterations": 2000,
+      "low": 1.0607791058834988,
+      "high": 1.06518994607036
+     }
+    }
+   },
+   "site": "attention_block"
+  },
+  "llama3_residual_rmsnorm/residual_rmsnorm": {
+   "task": "llama3_residual_rmsnorm",
+   "level": 2,
+   "family": "norm",
+   "frequency": 32,
+   "recorded": 32,
+   "searched": true,
+   "reason": null,
+   "of": null,
+   "submitted": true,
+   "program": "/work/hdd/bcjw/hding4/adbench-sol-azure/openevolve/llama_3_2_1b/runs/openevolve/llama3_residual_rmsnorm__residual_rmsnorm/submission.py",
+   "program_sha256": "61d70f666327c027ee7fa7952a7cda97d27e631bba4b664b3599d71b32118972",
+   "gate1_payloads": "passed",
+   "gate2_operator": "passed",
+   "gate2_model": "passed",
+   "gate3_calibration": "calibrated",
+   "gate3": "passed",
+   "accepted": true,
+   "executable": true,
+   "tier2_inputs": {
+    "source": "real_training_payload",
+    "split": "acceptance",
+    "order": 303,
+    "calls": "every call of the case the corpus records in that order's training step, in call order: all of them, or the subset the model declares",
+    "speedup": "sum of the baseline's per-call medians over the candidate's",
+    "corpus": {
+     "corpus_id": "llama_3_2_1b-real-training-payloads@69a6b4291a0c24e7",
+     "corpus_sha256": "69a6b4291a0c24e7d6e264b1a9f5974521fc1547877749584bc9957e42ebd156",
+     "schema": "evograd-real-payload-corpus/1",
+     "reference": null
+    },
+    "payload_ids": [
+     "o303/llama3_residual_rmsnorm/residual_rmsnorm/model.layers.0#residual_post_attention",
+     "o303/llama3_residual_rmsnorm/residual_rmsnorm/model.layers.0#residual_mlp_to_next",
+     "o303/llama3_residual_rmsnorm/residual_rmsnorm/model.layers.1#residual_post_attention",
+     "o303/llama3_residual_rmsnorm/residual_rmsnorm/model.layers.1#residual_mlp_to_next",
+     "o303/llama3_residual_rmsnorm/residual_rmsnorm/model.layers.2#residual_post_attention",
+     "o303/llama3_residual_rmsnorm/residual_rmsnorm/model.layers.2#residual_mlp_to_next",
+     "o303/llama3_residual_rmsnorm/residual_rmsnorm/model.layers.3#residual_post_attention",
+     "o303/llama3_residual_rmsnorm/residual_rmsnorm/model.layers.3#residual_mlp_to_next",
+     "o303/llama3_residual_rmsnorm/residual_rmsnorm/model.layers.4#residual_post_attention",
+     "o303/llama3_residual_rmsnorm/residual_rmsnorm/model.layers.4#residual_mlp_to_next",
+     "o303/llama3_residual_rmsnorm/residual_rmsnorm/model.layers.5#residual_post_attention",
+     "o303/llama3_residual_rmsnorm/residual_rmsnorm/model.layers.5#residual_mlp_to_next",
+     "o303/llama3_residual_rmsnorm/residual_rmsnorm/model.layers.6#residual_post_attention",
+     "o303/llama3_residual_rmsnorm/residual_rmsnorm/model.layers.6#residual_mlp_to_next",
+     "o303/llama3_residual_rmsnorm/residual_rmsnorm/model.layers.7#residual_post_attention",
+     "o303/llama3_residual_rmsnorm/residual_rmsnorm/model.layers.7#residual_mlp_to_next",
+     "o303/llama3_residual_rmsnorm/residual_rmsnorm/model.layers.8#residual_post_attention",
+     "o303/llama3_residual_rmsnorm/residual_rmsnorm/model.layers.8#residual_mlp_to_next",
+     "o303/llama3_residual_rmsnorm/residual_rmsnorm/model.layers.9#residual_post_attention",
+     "o303/llama3_residual_rmsnorm/residual_rmsnorm/model.layers.9#residual_mlp_to_next",
+     "o303/llama3_residual_rmsnorm/residual_rmsnorm/model.layers.10#residual_post_attention",
+     "o303/llama3_residual_rmsnorm/residual_rmsnorm/model.layers.10#residual_mlp_to_next",
+     "o303/llama3_residual_rmsnorm/residual_rmsnorm/model.layers.11#residual_post_attention",
+     "o303/llama3_residual_rmsnorm/residual_rmsnorm/model.layers.11#residual_mlp_to_next",
+     "o303/llama3_residual_rmsnorm/residual_rmsnorm/model.layers.12#residual_post_attention",
+     "o303/llama3_residual_rmsnorm/residual_rmsnorm/model.layers.12#residual_mlp_to_next",
+     "o303/llama3_residual_rmsnorm/residual_rmsnorm/model.layers.13#residual_post_attention",
+     "o303/llama3_residual_rmsnorm/residual_rmsnorm/model.layers.13#residual_mlp_to_next",
+     "o303/llama3_residual_rmsnorm/residual_rmsnorm/model.layers.14#residual_post_attention",
+     "o303/llama3_residual_rmsnorm/residual_rmsnorm/model.layers.14#residual_mlp_to_next",
+     "o303/llama3_residual_rmsnorm/residual_rmsnorm/model.layers.15#residual_post_attention",
+     "o303/llama3_residual_rmsnorm/residual_rmsnorm/model.layers.15#residual_mlp_to_final"
+    ]
+   },
+   "tier2": {
+    "eager": {
+     "route": "autograd",
+     "speedup": 1.6330582915761358,
+     "ci95": {
+      "iterations": 2000,
+      "low": 1.6267529997120584,
+      "high": 1.6382753375284294
+     },
+     "candidate_ms": 8.982528075575829,
+     "baseline_ms": 14.668991953134537,
+     "speedup_forward": 5.050907709493222,
+     "speedup_backward": 1.6368041866728829
+    },
+    "torch_compile": {
+     "route": "autograd",
+     "speedup": 1.2649888803204792,
+     "ci95": {
+      "iterations": 2000,
+      "low": 1.260058704408438,
+      "high": 1.2696753770473688
+     },
+     "candidate_ms": 9.062719956040382,
+     "baseline_ms": 11.464239969849586,
+     "speedup_forward": 3.2757297413165047,
+     "speedup_backward": 1.0576598680593374
+    }
+   },
+   "tier3_single_site": {
+    "ok": true,
+    "step_ms": 102.73829423822463,
+    "peak_memory_bytes": 19902478336,
+    "cpu_bound_fraction": 0.958536068759539,
+    "dynamo": null,
+    "speedup": 1.0992299774114402,
+    "ci95": {
+     "iterations": 2000,
+     "low": 1.0931277693233514,
+     "high": 1.1029401579045015
+    },
+    "peak_memory_ratio": 0.9488114724287867,
+    "cuda_graph": {
+     "ok": true,
+     "step_ms": 99.66967930085957,
+     "cpu_bound_fraction": 0.8896036193687691,
+     "capture_s": 0.4948647751007229,
+     "check": {
+      "eager_repeats": [
+       {
+        "loss": 0.0,
+        "grad": 0.019319060988950802
+       },
+       {
+        "loss": 0.0,
+        "grad": 0.020675635964291103
+       }
+      ],
+      "replay": {
+       "loss": 0.0,
+       "grad": 0.03194577732062185
+      },
+      "margin": 2.0,
+      "agrees": true
+     },
+     "speedup": 1.1078568665006394,
+     "ci95": {
+      "iterations": 2000,
+      "low": 1.1050683877890561,
+      "high": 1.1115531382566106
+     }
+    }
+   },
+   "site": "residual_rmsnorm"
+  },
+  "llama3_swiglu_mlp/swiglu_mlp": {
+   "task": "llama3_swiglu_mlp",
+   "level": 2,
+   "family": "mlp",
+   "frequency": 16,
+   "recorded": 16,
+   "searched": true,
+   "reason": null,
+   "of": null,
+   "submitted": true,
+   "program": "/work/hdd/bcjw/hding4/adbench-sol-azure/openevolve/llama_3_2_1b/runs/openevolve/llama3_swiglu_mlp__swiglu_mlp/submission.py",
+   "program_sha256": "a80da8ca35ea8aa799cdc0868398ccd00cd3e479a1d64e80d013a6782c2d77cd",
+   "gate1_payloads": "passed",
+   "gate2_operator": "passed",
+   "gate2_model": "passed",
+   "gate3_calibration": "calibrated",
+   "gate3": "passed",
+   "accepted": true,
+   "executable": true,
+   "tier2_inputs": {
+    "source": "real_training_payload",
+    "split": "acceptance",
+    "order": 303,
+    "calls": "every call of the case the corpus records in that order's training step, in call order: all of them, or the subset the model declares",
+    "speedup": "sum of the baseline's per-call medians over the candidate's",
+    "corpus": {
+     "corpus_id": "llama_3_2_1b-real-training-payloads@69a6b4291a0c24e7",
+     "corpus_sha256": "69a6b4291a0c24e7d6e264b1a9f5974521fc1547877749584bc9957e42ebd156",
+     "schema": "evograd-real-payload-corpus/1",
+     "reference": null
+    },
+    "payload_ids": [
+     "o303/llama3_swiglu_mlp/swiglu_mlp/model.layers.0.mlp#swiglu_mlp",
+     "o303/llama3_swiglu_mlp/swiglu_mlp/model.layers.1.mlp#swiglu_mlp",
+     "o303/llama3_swiglu_mlp/swiglu_mlp/model.layers.2.mlp#swiglu_mlp",
+     "o303/llama3_swiglu_mlp/swiglu_mlp/model.layers.3.mlp#swiglu_mlp",
+     "o303/llama3_swiglu_mlp/swiglu_mlp/model.layers.4.mlp#swiglu_mlp",
+     "o303/llama3_swiglu_mlp/swiglu_mlp/model.layers.5.mlp#swiglu_mlp",
+     "o303/llama3_swiglu_mlp/swiglu_mlp/model.layers.6.mlp#swiglu_mlp",
+     "o303/llama3_swiglu_mlp/swiglu_mlp/model.layers.7.mlp#swiglu_mlp",
+     "o303/llama3_swiglu_mlp/swiglu_mlp/model.layers.8.mlp#swiglu_mlp",
+     "o303/llama3_swiglu_mlp/swiglu_mlp/model.layers.9.mlp#swiglu_mlp",
+     "o303/llama3_swiglu_mlp/swiglu_mlp/model.layers.10.mlp#swiglu_mlp",
+     "o303/llama3_swiglu_mlp/swiglu_mlp/model.layers.11.mlp#swiglu_mlp",
+     "o303/llama3_swiglu_mlp/swiglu_mlp/model.layers.12.mlp#swiglu_mlp",
+     "o303/llama3_swiglu_mlp/swiglu_mlp/model.layers.13.mlp#swiglu_mlp",
+     "o303/llama3_swiglu_mlp/swiglu_mlp/model.layers.14.mlp#swiglu_mlp",
+     "o303/llama3_swiglu_mlp/swiglu_mlp/model.layers.15.mlp#swiglu_mlp"
+    ]
+   },
+   "tier2": {
+    "eager": {
+     "route": "autograd",
+     "speedup": 1.0510315786634206,
+     "ci95": {
+      "iterations": 2000,
+      "low": 1.0474696275539044,
+      "high": 1.0537793778218214
+     },
+     "candidate_ms": 36.30849623680115,
+     "baseline_ms": 38.16137611865997,
+     "speedup_forward": 1.0642657798914743,
+     "speedup_backward": 1.047022341230617
+    },
+    "torch_compile": {
+     "route": "autograd",
+     "speedup": 0.9985458343629309,
+     "ci95": {
+      "iterations": 2000,
+      "low": 0.9950589388838806,
+      "high": 1.0034105315443582
+     },
+     "candidate_ms": 36.397648215293884,
+     "baseline_ms": 36.344720005989075,
+     "speedup_forward": 0.9948547946367424,
+     "speedup_backward": 0.9976303067150445
+    }
+   },
+   "tier3_single_site": {
+    "ok": true,
+    "step_ms": 110.53987345658243,
+    "peak_memory_bytes": 19902478336,
+    "cpu_bound_fraction": 0.9660888425759027,
+    "dynamo": null,
+    "speedup": 1.021649557968158,
+    "ci95": {
+     "iterations": 2000,
+     "low": 1.0193043024821031,
+     "high": 1.0273349258890452
+    },
+    "peak_memory_ratio": 0.9488114724287867,
+    "cuda_graph": {
+     "ok": true,
+     "step_ms": 108.5801599547267,
+     "cpu_bound_fraction": 0.8929294683678082,
+     "capture_s": 0.5155068619642407,
+     "check": {
+      "eager_repeats": [
+       {
+        "loss": 0.0,
+        "grad": 0.0167319365082449
+       },
+       {
+        "loss": 0.0,
+        "grad": 0.07593583083459501
+       }
+      ],
+      "replay": {
+       "loss": 0.0,
+       "grad": 0.03599922540584669
+      },
+      "margin": 2.0,
+      "agrees": true
+     },
+     "speedup": 1.0169421249831854,
+     "ci95": {
+      "iterations": 2000,
+      "low": 1.0139927781432243,
+      "high": 1.019843045180743
+     }
+    }
+   },
+   "site": "swiglu_mlp"
+  }
+ },
+ "corpus": {
+  "corpus_id": "llama_3_2_1b-real-training-payloads@69a6b4291a0c24e7",
+  "corpus_sha256": "69a6b4291a0c24e7d6e264b1a9f5974521fc1547877749584bc9957e42ebd156",
+  "schema": "evograd-real-payload-corpus/1",
+  "reference": null
+ },
+ "tier3": {
+  "baselines": {
+   "eager": {
+    "ok": true,
+    "step_ms": 112.93301285477355,
+    "peak_memory_bytes": 20976220160,
+    "cpu_bound_fraction": 0.9674429243367269,
+    "dynamo": null,
+    "peak_memory_ratio": 1.0,
+    "cuda_graph": {
+     "ok": true,
+     "step_ms": 110.41973859537393,
+     "cpu_bound_fraction": 0.8928149298787487,
+     "capture_s": 0.5385367418639362,
+     "check": {
+      "eager_repeats": [
+       {
+        "loss": 0.0,
+        "grad": 0.02364447687391301
+       },
+       {
+        "loss": 0.0,
+        "grad": 0.027364208316424728
+       }
+      ],
+      "replay": {
+       "loss": 0.0,
+       "grad": 0.017916851715520054
+      },
+      "margin": 2.0,
+      "agrees": true
+     }
+    }
+   },
+   "torch_compile": {
+    "ok": true,
+    "step_ms": 87.62771440669894,
+    "peak_memory_bytes": 15642967040,
+    "cpu_bound_fraction": 0.931701692874285,
+    "dynamo": {
+     "graph_breaks": 0,
+     "graph_break_reasons": {},
+     "unique_graphs": 1,
+     "calls_captured": 936
+    },
+    "compile_settings": {
+     "backend": "inductor",
+     "mode": null,
+     "dynamic": false,
+     "fullgraph": false
+    },
+    "speedup": 1.2887819067221966,
+    "ci95": {
+     "iterations": 2000,
+     "low": 1.2863462299760977,
+     "high": 1.2924294719284977
+    },
+    "peak_memory_ratio": 0.745747657141295,
+    "cuda_graph": {
+     "ok": true,
+     "step_ms": 87.34312255401164,
+     "cpu_bound_fraction": 0.8874461792133387,
+     "capture_s": 0.3580967008601874,
+     "check": {
+      "eager_repeats": [
+       {
+        "loss": 0.0,
+        "grad": 0.012557389811665686
+       },
+       {
+        "loss": 0.0,
+        "grad": 0.026850776240497334
+       }
+      ],
+      "replay": {
+       "loss": 0.0,
+       "grad": 0.019700907785568704
+      },
+      "margin": 2.0,
+      "agrees": true
+     },
+     "speedup": 1.2642064465589957,
+     "ci95": {
+      "iterations": 2000,
+      "low": 1.2620155357482465,
+      "high": 1.2663519020246299
+     }
+    }
+   }
+  },
+  "single_site": {
+   "llama3_attention_block/attention_block": {
+    "ok": true,
+    "step_ms": 105.51924710161984,
+    "peak_memory_bytes": 21177530368,
+    "cpu_bound_fraction": 0.9593492711502769,
+    "dynamo": null,
+    "speedup": 1.0702598431735768,
+    "ci95": {
+     "iterations": 2000,
+     "low": 1.0683620778966492,
+     "high": 1.0729547803690067
+    },
+    "peak_memory_ratio": 1.009597067844658,
+    "cuda_graph": {
+     "ok": true,
+     "step_ms": 103.91265909420326,
+     "cpu_bound_fraction": 0.8933309030430877,
+     "capture_s": 0.5150915978010744,
+     "check": {
+      "eager_repeats": [
+       {
+        "loss": 0.0,
+        "grad": 0.017934861445496542
+       },
+       {
+        "loss": 0.0,
+        "grad": 0.012822463110221404
+       }
+      ],
+      "replay": {
+       "loss": 0.0,
+       "grad": 0.021327679258305345
+      },
+      "margin": 2.0,
+      "agrees": true
+     },
+     "speedup": 1.062620661985674,
+     "ci95": {
+      "iterations": 2000,
+      "low": 1.0607791058834988,
+      "high": 1.06518994607036
+     }
+    }
+   },
+   "llama3_residual_rmsnorm/residual_rmsnorm": {
+    "ok": true,
+    "step_ms": 102.73829423822463,
+    "peak_memory_bytes": 19902478336,
+    "cpu_bound_fraction": 0.958536068759539,
+    "dynamo": null,
+    "speedup": 1.0992299774114402,
+    "ci95": {
+     "iterations": 2000,
+     "low": 1.0931277693233514,
+     "high": 1.1029401579045015
+    },
+    "peak_memory_ratio": 0.9488114724287867,
+    "cuda_graph": {
+     "ok": true,
+     "step_ms": 99.66967930085957,
+     "cpu_bound_fraction": 0.8896036193687691,
+     "capture_s": 0.4948647751007229,
+     "check": {
+      "eager_repeats": [
+       {
+        "loss": 0.0,
+        "grad": 0.019319060988950802
+       },
+       {
+        "loss": 0.0,
+        "grad": 0.020675635964291103
+       }
+      ],
+      "replay": {
+       "loss": 0.0,
+       "grad": 0.03194577732062185
+      },
+      "margin": 2.0,
+      "agrees": true
+     },
+     "speedup": 1.1078568665006394,
+     "ci95": {
+      "iterations": 2000,
+      "low": 1.1050683877890561,
+      "high": 1.1115531382566106
+     }
+    }
+   },
+   "llama3_swiglu_mlp/swiglu_mlp": {
+    "ok": true,
+    "step_ms": 110.53987345658243,
+    "peak_memory_bytes": 19902478336,
+    "cpu_bound_fraction": 0.9660888425759027,
+    "dynamo": null,
+    "speedup": 1.021649557968158,
+    "ci95": {
+     "iterations": 2000,
+     "low": 1.0193043024821031,
+     "high": 1.0273349258890452
+    },
+    "peak_memory_ratio": 0.9488114724287867,
+    "cuda_graph": {
+     "ok": true,
+     "step_ms": 108.5801599547267,
+     "cpu_bound_fraction": 0.8929294683678082,
+     "capture_s": 0.5155068619642407,
+     "check": {
+      "eager_repeats": [
+       {
+        "loss": 0.0,
+        "grad": 0.0167319365082449
+       },
+       {
+        "loss": 0.0,
+        "grad": 0.07593583083459501
+       }
+      ],
+      "replay": {
+       "loss": 0.0,
+       "grad": 0.03599922540584669
+      },
+      "margin": 2.0,
+      "agrees": true
+     },
+     "speedup": 1.0169421249831854,
+     "ci95": {
+      "iterations": 2000,
+      "low": 1.0139927781432243,
+      "high": 1.019843045180743
+     }
+    }
+   }
+  },
+  "combination": {
+   "cases": [
+    "llama3_attention_block/attention_block",
+    "llama3_residual_rmsnorm/residual_rmsnorm",
+    "llama3_swiglu_mlp/swiglu_mlp"
+   ],
+   "patch_set": [
+    "attention_block",
+    "residual_rmsnorm",
+    "swiglu_mlp"
+   ],
+   "gate2_model": "passed",
+   "gate3_calibration": "calibrated",
+   "gate3": "passed",
+   "accepted": true,
+   "tier3": {
+    "ok": true,
+    "step_ms": 91.9980553444475,
+    "peak_memory_bytes": 19030046720,
+    "cpu_bound_fraction": 0.9478788316924129,
+    "dynamo": null,
+    "speedup": 1.227558696017476,
+    "ci95": {
+     "iterations": 2000,
+     "low": 1.2237146589869705,
+     "high": 1.23021480822105
+    },
+    "peak_memory_ratio": 0.9072200127022313,
+    "cuda_graph": {
+     "ok": true,
+     "step_ms": 90.59790059691295,
+     "cpu_bound_fraction": 0.8901220872045363,
+     "capture_s": 0.4237621598877013,
+     "check": {
+      "eager_repeats": [
+       {
+        "loss": 0.0,
+        "grad": 0.04871884844348306
+       },
+       {
+        "loss": 0.0,
+        "grad": 0.02589433474763107
+       }
+      ],
+      "replay": {
+       "loss": 0.0,
+       "grad": 0.06089902858993094
+      },
+      "margin": 2.0,
+      "agrees": true
+     },
+     "speedup": 1.2187891536985174,
+     "ci95": {
+      "iterations": 2000,
+      "low": 1.214817555103491,
+      "high": 1.2209422592808008
+     }
+    }
+   },
+   "torch_compile_tier3": {
+    "ok": true,
+    "step_ms": 87.62771440669894,
+    "peak_memory_bytes": 15642967040,
+    "cpu_bound_fraction": 0.931701692874285,
+    "dynamo": {
+     "graph_breaks": 0,
+     "graph_break_reasons": {},
+     "unique_graphs": 1,
+     "calls_captured": 936
+    },
+    "compile_settings": {
+     "backend": "inductor",
+     "mode": null,
+     "dynamic": false,
+     "fullgraph": false
+    },
+    "speedup": 1.2887819067221966,
+    "ci95": {
+     "iterations": 2000,
+     "low": 1.2864364372334374,
+     "high": 1.2923821186690745
+    },
+    "peak_memory_ratio": 0.745747657141295,
+    "cuda_graph": {
+     "ok": true,
+     "step_ms": 87.34312255401164,
+     "cpu_bound_fraction": 0.8874461792133387,
+     "capture_s": 0.3580967008601874,
+     "check": {
+      "eager_repeats": [
+       {
+        "loss": 0.0,
+        "grad": 0.012557389811665686
+       },
+       {
+        "loss": 0.0,
+        "grad": 0.026850776240497334
+       }
+      ],
+      "replay": {
+       "loss": 0.0,
+       "grad": 0.019700907785568704
+      },
+      "margin": 2.0,
+      "agrees": true
+     },
+     "speedup": 1.2642064465589957,
+     "ci95": {
+      "iterations": 2000,
+      "low": 1.2622839650111644,
+      "high": 1.2663515312038691
+     }
+    }
+   },
+   "speedup_vs_torch_compile": 0.9524952900212328,
+   "cuda_graph_speedup_vs_torch_compile": 0.9640744650653393
+  }
+ },
+ "summary": {
+  "models": [
+   "llama_3_2_1b"
+  ],
+  "level1": {
+   "funnel": {
+    "configurations": 4,
+    "submitted": 4,
+    "violation": 0,
+    "executable": 4,
+    "gate1": 4,
+    "accepted": 4
+   },
+   "speedup": {
+    "eager": {
+     "geomean": 2.361197743797591,
+     "configurations_covered": 4
+    },
+    "torch_compile": {
+     "geomean": 1.3655759846266529,
+     "configurations_covered": 4
+    }
+   },
+   "coverage": 1.0
+  },
+  "level2": {
+   "funnel": {
+    "configurations": 3,
+    "submitted": 3,
+    "violation": 0,
+    "executable": 3,
+    "gate1": 3,
+    "accepted": 3
+   },
+   "speedup": {
+    "eager": {
+     "geomean": 1.4583382455207723,
+     "configurations_covered": 3
+    },
+    "torch_compile": {
+     "geomean": 1.2042503046635369,
+     "configurations_covered": 3
+    }
+   },
+   "coverage": 1.0,
+   "tier3_single_site": {
+    "llama_3_2_1b": {
+     "llama3_attention_block/attention_block": {
+      "task": "llama3_attention_block",
+      "benchmark_row": true,
+      "submitted": true,
+      "executable": true,
+      "accepted": true,
+      "gate1_payloads": "passed",
+      "gate2_operator": "passed",
+      "gate2_model": "passed",
+      "gate3": "passed",
+      "positive": true,
+      "selected_for_combination": true,
+      "tier3": {
+       "ok": true,
+       "step_ms": 105.51924710161984,
+       "peak_memory_bytes": 21177530368,
+       "cpu_bound_fraction": 0.9593492711502769,
+       "dynamo": null,
+       "speedup": 1.0702598431735768,
+       "ci95": {
+        "iterations": 2000,
+        "low": 1.0683620778966492,
+        "high": 1.0729547803690067
+       },
+       "peak_memory_ratio": 1.009597067844658,
+       "cuda_graph": {
+        "ok": true,
+        "step_ms": 103.91265909420326,
+        "cpu_bound_fraction": 0.8933309030430877,
+        "capture_s": 0.5150915978010744,
+        "check": {
+         "eager_repeats": [
+          {
+           "loss": 0.0,
+           "grad": 0.017934861445496542
+          },
+          {
+           "loss": 0.0,
+           "grad": 0.012822463110221404
+          }
+         ],
+         "replay": {
+          "loss": 0.0,
+          "grad": 0.021327679258305345
+         },
+         "margin": 2.0,
+         "agrees": true
+        },
+        "speedup": 1.062620661985674,
+        "ci95": {
+         "iterations": 2000,
+         "low": 1.0607791058834988,
+         "high": 1.06518994607036
+        }
+       }
+      }
+     },
+     "llama3_residual_rmsnorm/residual_rmsnorm": {
+      "task": "llama3_residual_rmsnorm",
+      "benchmark_row": true,
+      "submitted": true,
+      "executable": true,
+      "accepted": true,
+      "gate1_payloads": "passed",
+      "gate2_operator": "passed",
+      "gate2_model": "passed",
+      "gate3": "passed",
+      "positive": true,
+      "selected_for_combination": true,
+      "tier3": {
+       "ok": true,
+       "step_ms": 102.73829423822463,
+       "peak_memory_bytes": 19902478336,
+       "cpu_bound_fraction": 0.958536068759539,
+       "dynamo": null,
+       "speedup": 1.0992299774114402,
+       "ci95": {
+        "iterations": 2000,
+        "low": 1.0931277693233514,
+        "high": 1.1029401579045015
+       },
+       "peak_memory_ratio": 0.9488114724287867,
+       "cuda_graph": {
+        "ok": true,
+        "step_ms": 99.66967930085957,
+        "cpu_bound_fraction": 0.8896036193687691,
+        "capture_s": 0.4948647751007229,
+        "check": {
+         "eager_repeats": [
+          {
+           "loss": 0.0,
+           "grad": 0.019319060988950802
+          },
+          {
+           "loss": 0.0,
+           "grad": 0.020675635964291103
+          }
+         ],
+         "replay": {
+          "loss": 0.0,
+          "grad": 0.03194577732062185
+         },
+         "margin": 2.0,
+         "agrees": true
+        },
+        "speedup": 1.1078568665006394,
+        "ci95": {
+         "iterations": 2000,
+         "low": 1.1050683877890561,
+         "high": 1.1115531382566106
+        }
+       }
+      }
+     },
+     "llama3_swiglu_mlp/swiglu_mlp": {
+      "task": "llama3_swiglu_mlp",
+      "benchmark_row": true,
+      "submitted": true,
+      "executable": true,
+      "accepted": true,
+      "gate1_payloads": "passed",
+      "gate2_operator": "passed",
+      "gate2_model": "passed",
+      "gate3": "passed",
+      "positive": true,
+      "selected_for_combination": true,
+      "tier3": {
+       "ok": true,
+       "step_ms": 110.53987345658243,
+       "peak_memory_bytes": 19902478336,
+       "cpu_bound_fraction": 0.9660888425759027,
+       "dynamo": null,
+       "speedup": 1.021649557968158,
+       "ci95": {
+        "iterations": 2000,
+        "low": 1.0193043024821031,
+        "high": 1.0273349258890452
+       },
+       "peak_memory_ratio": 0.9488114724287867,
+       "cuda_graph": {
+        "ok": true,
+        "step_ms": 108.5801599547267,
+        "cpu_bound_fraction": 0.8929294683678082,
+        "capture_s": 0.5155068619642407,
+        "check": {
+         "eager_repeats": [
+          {
+           "loss": 0.0,
+           "grad": 0.0167319365082449
+          },
+          {
+           "loss": 0.0,
+           "grad": 0.07593583083459501
+          }
+         ],
+         "replay": {
+          "loss": 0.0,
+          "grad": 0.03599922540584669
+         },
+         "margin": 2.0,
+         "agrees": true
+        },
+        "speedup": 1.0169421249831854,
+        "ci95": {
+         "iterations": 2000,
+         "low": 1.0139927781432243,
+         "high": 1.019843045180743
+        }
+       }
+      }
+     }
+    }
+   }
+  },
+  "level3": {
+   "models": {
+    "llama_3_2_1b": {
+     "baselines": {
+      "eager": {
+       "ok": true,
+       "step_ms": 112.93301285477355,
+       "peak_memory_bytes": 20976220160,
+       "cpu_bound_fraction": 0.9674429243367269,
+       "dynamo": null,
+       "peak_memory_ratio": 1.0,
+       "cuda_graph": {
+        "ok": true,
+        "step_ms": 110.41973859537393,
+        "cpu_bound_fraction": 0.8928149298787487,
+        "capture_s": 0.5385367418639362,
+        "check": {
+         "eager_repeats": [
+          {
+           "loss": 0.0,
+           "grad": 0.02364447687391301
+          },
+          {
+           "loss": 0.0,
+           "grad": 0.027364208316424728
+          }
+         ],
+         "replay": {
+          "loss": 0.0,
+          "grad": 0.017916851715520054
+         },
+         "margin": 2.0,
+         "agrees": true
+        }
+       }
+      },
+      "torch_compile": {
+       "ok": true,
+       "step_ms": 87.62771440669894,
+       "peak_memory_bytes": 15642967040,
+       "cpu_bound_fraction": 0.931701692874285,
+       "dynamo": {
+        "graph_breaks": 0,
+        "graph_break_reasons": {},
+        "unique_graphs": 1,
+        "calls_captured": 936
+       },
+       "compile_settings": {
+        "backend": "inductor",
+        "mode": null,
+        "dynamic": false,
+        "fullgraph": false
+       },
+       "speedup": 1.2887819067221966,
+       "ci95": {
+        "iterations": 2000,
+        "low": 1.2863462299760977,
+        "high": 1.2924294719284977
+       },
+       "peak_memory_ratio": 0.745747657141295,
+       "cuda_graph": {
+        "ok": true,
+        "step_ms": 87.34312255401164,
+        "cpu_bound_fraction": 0.8874461792133387,
+        "capture_s": 0.3580967008601874,
+        "check": {
+         "eager_repeats": [
+          {
+           "loss": 0.0,
+           "grad": 0.012557389811665686
+          },
+          {
+           "loss": 0.0,
+           "grad": 0.026850776240497334
+          }
+         ],
+         "replay": {
+          "loss": 0.0,
+          "grad": 0.019700907785568704
+         },
+         "margin": 2.0,
+         "agrees": true
+        },
+        "speedup": 1.2642064465589957,
+        "ci95": {
+         "iterations": 2000,
+         "low": 1.2620155357482465,
+         "high": 1.2663519020246299
+        }
+       }
+      }
+     },
+     "cases": [
+      "llama3_attention_block/attention_block",
+      "llama3_residual_rmsnorm/residual_rmsnorm",
+      "llama3_swiglu_mlp/swiglu_mlp"
+     ],
+     "accepted": true,
+     "gate2_model": "passed",
+     "gate3": "passed",
+     "speedup": 1.227558696017476,
+     "ci95": {
+      "iterations": 2000,
+      "low": 1.2237146589869705,
+      "high": 1.23021480822105
+     },
+     "speedup_vs_torch_compile": 0.9524952900212328,
+     "peak_memory_ratio": 0.9072200127022313,
+     "cpu_bound_fraction": 0.9478788316924129,
+     "cuda_graph": {
+      "speedup": 1.2187891536985174,
+      "ci95": {
+       "iterations": 2000,
+       "low": 1.214817555103491,
+       "high": 1.2209422592808008
+      },
+      "speedup_vs_torch_compile": 0.9640744650653393
+     }
+    }
+   },
+   "speedup": {
+    "geomean": 1.227558696017476,
+    "models_covered": 1
+   },
+   "cuda_graph_speedup": {
+    "geomean": 1.2187891536985174,
+    "models_covered": 1
+   },
+   "coverage": 1.0,
+   "peak_memory_ratio_geomean": 0.9072200127022313
+  }
+ }
+}

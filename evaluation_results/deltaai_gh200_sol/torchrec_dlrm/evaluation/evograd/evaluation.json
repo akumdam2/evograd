@@ -1,0 +1,639 @@
+{
+ "protocol": "evograd-evaluation-v6",
+ "model": "torchrec_dlrm",
+ "workload": {
+  "model": "torchrec_dlrm",
+  "device": "cuda",
+  "input_mode": "real",
+  "stream": true
+ },
+ "environment": {
+  "torch": "2.11.0+cu128",
+  "cuda": "12.8",
+  "gpu_name": "NVIDIA GH200 120GB",
+  "cuda_alloc_conf": "expandable_segments:True",
+  "evograd": {
+   "commit": "8166185e726b42a438b74176b4a69962727da413",
+   "dirty": false,
+   "host": "gh113.hsn.cm.delta.internal.ncsa.edu"
+  }
+ },
+ "reference": "eager",
+ "settings": {
+  "verification": {
+   "CUBLAS_WORKSPACE_CONFIG": ":4096:8",
+   "deterministic_algorithms": true,
+   "cudnn_deterministic": true,
+   "cudnn_benchmark": false,
+   "matmul_allow_tf32": false,
+   "float32_matmul_precision": "highest",
+   "sdp_flash": true,
+   "sdp_mem_efficient": true,
+   "sdp_cudnn": true,
+   "sdp_math": true,
+   "torch_num_threads": 8
+  },
+  "calibration_reuse": {
+   "version": "native-control-reuse/2",
+   "share_gate3_native": true
+  },
+  "tier2": {
+   "warmup": 10,
+   "reps": 50,
+   "blocks": 3,
+   "seed": 0
+  },
+  "tier2_inputs": {
+   "source": "real_training_payload",
+   "split": "acceptance",
+   "order": 303,
+   "calls": "every call of the case the corpus records in that order's training step, in call order: all of them, or the subset the model declares",
+   "speedup": "sum of the baseline's per-call medians over the candidate's"
+  },
+  "tier3": {
+   "warmup": 3,
+   "steps": 10,
+   "blocks": 10,
+   "loss_steps": 5,
+   "learning_rate": 0.0001,
+   "seed": 0,
+   "cuda_graph": true
+  },
+  "combination_rule": "every accepted Level-2 candidate whose single-site Tier 3 speedup over eager, both launched eagerly (T3), has a 95% bootstrap interval with its lower bound above 1",
+  "timing": {
+   "CUBLAS_WORKSPACE_CONFIG": ":4096:8",
+   "deterministic_algorithms": false,
+   "cudnn_deterministic": false,
+   "cudnn_benchmark": false,
+   "matmul_allow_tf32": false,
+   "float32_matmul_precision": "highest",
+   "sdp_flash": true,
+   "sdp_mem_efficient": true,
+   "sdp_cudnn": true,
+   "sdp_math": true,
+   "torch_num_threads": 8
+  }
+ },
+ "cases": {
+  "linear/dense_layers": {
+   "task": "linear",
+   "level": 1,
+   "family": "gemm",
+   "frequency": 1,
+   "recorded": 0,
+   "searched": false,
+   "reason": "vendor",
+   "of": null,
+   "submitted": false
+  },
+  "linear/dense_layers_2": {
+   "task": "linear",
+   "level": 1,
+   "family": "gemm",
+   "frequency": 2,
+   "recorded": 0,
+   "searched": false,
+   "reason": "vendor",
+   "of": null,
+   "submitted": false
+  },
+  "linear/dense_layers_3": {
+   "task": "linear",
+   "level": 1,
+   "family": "gemm",
+   "frequency": 1,
+   "recorded": 0,
+   "searched": false,
+   "reason": "vendor",
+   "of": null,
+   "submitted": false
+  },
+  "linear/over_layers": {
+   "task": "linear",
+   "level": 1,
+   "family": "gemm",
+   "frequency": 1,
+   "recorded": 0,
+   "searched": false,
+   "reason": "vendor",
+   "of": null,
+   "submitted": false
+  },
+  "linear/over_layers_2": {
+   "task": "linear",
+   "level": 1,
+   "family": "gemm",
+   "frequency": 1,
+   "recorded": 0,
+   "searched": false,
+   "reason": "vendor",
+   "of": null,
+   "submitted": false
+  },
+  "linear/over_layers_3": {
+   "task": "linear",
+   "level": 1,
+   "family": "gemm",
+   "frequency": 1,
+   "recorded": 0,
+   "searched": false,
+   "reason": "vendor",
+   "of": null,
+   "submitted": false
+  },
+  "embedding_bag/tables": {
+   "task": "embedding_bag",
+   "level": 1,
+   "family": "embedding",
+   "frequency": 26,
+   "recorded": 26,
+   "searched": true,
+   "reason": null,
+   "of": null,
+   "submitted": false
+  },
+  "torchrec_dlrm_dlrm_interaction/interaction": {
+   "task": "torchrec_dlrm_dlrm_interaction",
+   "level": 2,
+   "family": "interaction",
+   "frequency": 1,
+   "recorded": 1,
+   "searched": true,
+   "reason": null,
+   "of": null,
+   "submitted": true,
+   "program": "/work/hdd/bcjw/hding4/adbench-sol-azure/evograd/torchrec_dlrm/runs/evograd/torchrec_dlrm_dlrm_interaction__interaction/submission.py",
+   "program_sha256": "9716ec788e8be83eb8afd0708fed1f4a01618018aa3a0e8177cb2e80daced78e",
+   "gate1_payloads": "passed",
+   "gate2_operator": "passed",
+   "gate2_model": "passed",
+   "gate3_calibration": "calibrated",
+   "gate3": "passed",
+   "accepted": true,
+   "executable": true,
+   "tier2_inputs": {
+    "source": "real_training_payload",
+    "split": "acceptance",
+    "order": 303,
+    "calls": "every call of the case the corpus records in that order's training step, in call order: all of them, or the subset the model declares",
+    "speedup": "sum of the baseline's per-call medians over the candidate's",
+    "corpus": {
+     "corpus_id": "torchrec_dlrm-real-training-payloads@209f439bcaeb6c76",
+     "corpus_sha256": "209f439bcaeb6c7654050d597e8a39de52e09054d3afa8945414af09f2876392",
+     "schema": "evograd-real-payload-corpus/1",
+     "reference": null
+    },
+    "payload_ids": [
+     "o303/torchrec_dlrm_dlrm_interaction/interaction/interaction_fn"
+    ]
+   },
+   "tier2": {
+    "eager": {
+     "route": "autograd",
+     "speedup": 1.1247469103777845,
+     "ci95": {
+      "iterations": 2000,
+      "low": 1.107009759907746,
+      "high": 1.130700120136011
+     },
+     "candidate_ms": 0.5295840203762054,
+     "baseline_ms": 0.5956479907035828,
+     "speedup_forward": 1.226895373476484,
+     "speedup_backward": 1.098286236764692
+    },
+    "torch_compile": {
+     "route": "autograd",
+     "speedup": 1.2269544860303025,
+     "ci95": {
+      "iterations": 2000,
+      "low": 1.203902124010766,
+      "high": 1.240142088109694
+     },
+     "candidate_ms": 0.5255679786205292,
+     "baseline_ms": 0.6448479890823364,
+     "speedup_forward": 1.8698771598694208,
+     "speedup_backward": 1.000499403008122
+    }
+   },
+   "tier3_single_site": {
+    "ok": true,
+    "step_ms": 7.890340255107731,
+    "peak_memory_bytes": 3411414528,
+    "cpu_bound_fraction": 0.9521454051058797,
+    "dynamo": null,
+    "speedup": 0.9552355103083189,
+    "ci95": {
+     "iterations": 2000,
+     "low": 0.9390529442384871,
+     "high": 0.9852620807223211
+    },
+    "peak_memory_ratio": 1.0,
+    "cuda_graph": {
+     "ok": true,
+     "step_ms": 5.829969793558121,
+     "cpu_bound_fraction": 0.12367639516930856,
+     "capture_s": 0.050907855154946446,
+     "check": {
+      "eager_repeats": [
+       {
+        "loss": 0.0,
+        "grad": 0.0
+       },
+       {
+        "loss": 0.0,
+        "grad": 0.0
+       }
+      ],
+      "replay": {
+       "loss": 0.0,
+       "grad": 0.0
+      },
+      "margin": 2.0,
+      "agrees": true
+     },
+     "speedup": 1.0048989478620238,
+     "ci95": {
+      "iterations": 2000,
+      "low": 1.0044843306186362,
+      "high": 1.0053002554446144
+     }
+    }
+   }
+  }
+ },
+ "corpus": {
+  "corpus_id": "torchrec_dlrm-real-training-payloads@209f439bcaeb6c76",
+  "corpus_sha256": "209f439bcaeb6c7654050d597e8a39de52e09054d3afa8945414af09f2876392",
+  "schema": "evograd-real-payload-corpus/1",
+  "reference": null
+ },
+ "tier3": {
+  "baselines": {
+   "eager": {
+    "ok": true,
+    "step_ms": 7.537133200094104,
+    "peak_memory_bytes": 3411414528,
+    "cpu_bound_fraction": 0.9497429293572935,
+    "dynamo": null,
+    "peak_memory_ratio": 1.0,
+    "cuda_graph": {
+     "ok": true,
+     "step_ms": 5.858530511613935,
+     "cpu_bound_fraction": 0.12264336925268499,
+     "capture_s": 0.05045564495958388,
+     "check": {
+      "eager_repeats": [
+       {
+        "loss": 0.0,
+        "grad": 0.0
+       },
+       {
+        "loss": 0.0,
+        "grad": 0.0
+       }
+      ],
+      "replay": {
+       "loss": 0.0,
+       "grad": 0.0
+      },
+      "margin": 2.0,
+      "agrees": true
+     }
+    }
+   },
+   "torch_compile": {
+    "ok": true,
+    "step_ms": 7.374193996656686,
+    "peak_memory_bytes": 3411414528,
+    "cpu_bound_fraction": 0.9487375410394265,
+    "dynamo": {
+     "graph_breaks": 0,
+     "graph_break_reasons": {},
+     "unique_graphs": 1,
+     "calls_captured": 129
+    },
+    "compile_settings": {
+     "backend": "inductor",
+     "mode": null,
+     "dynamic": false,
+     "fullgraph": false
+    },
+    "speedup": 1.0220958661395796,
+    "ci95": {
+     "iterations": 2000,
+     "low": 1.0105629918947718,
+     "high": 1.0451111443204204
+    },
+    "peak_memory_ratio": 1.0,
+    "cuda_graph": {
+     "ok": true,
+     "step_ms": 5.786935891956091,
+     "cpu_bound_fraction": 0.12667773825161616,
+     "capture_s": 0.053699130890890956,
+     "check": {
+      "eager_repeats": [
+       {
+        "loss": 0.0,
+        "grad": 0.0
+       },
+       {
+        "loss": 0.0,
+        "grad": 0.0
+       }
+      ],
+      "replay": {
+       "loss": 0.0,
+       "grad": 0.0
+      },
+      "margin": 2.0,
+      "agrees": true
+     },
+     "speedup": 1.012371766509002,
+     "ci95": {
+      "iterations": 2000,
+      "low": 1.01200619489418,
+      "high": 1.0130963315370196
+     }
+    }
+   }
+  },
+  "single_site": {
+   "torchrec_dlrm_dlrm_interaction/interaction": {
+    "ok": true,
+    "step_ms": 7.890340255107731,
+    "peak_memory_bytes": 3411414528,
+    "cpu_bound_fraction": 0.9521454051058797,
+    "dynamo": null,
+    "speedup": 0.9552355103083189,
+    "ci95": {
+     "iterations": 2000,
+     "low": 0.9390529442384871,
+     "high": 0.9852620807223211
+    },
+    "peak_memory_ratio": 1.0,
+    "cuda_graph": {
+     "ok": true,
+     "step_ms": 5.829969793558121,
+     "cpu_bound_fraction": 0.12367639516930856,
+     "capture_s": 0.050907855154946446,
+     "check": {
+      "eager_repeats": [
+       {
+        "loss": 0.0,
+        "grad": 0.0
+       },
+       {
+        "loss": 0.0,
+        "grad": 0.0
+       }
+      ],
+      "replay": {
+       "loss": 0.0,
+       "grad": 0.0
+      },
+      "margin": 2.0,
+      "agrees": true
+     },
+     "speedup": 1.0048989478620238,
+     "ci95": {
+      "iterations": 2000,
+      "low": 1.0044843306186362,
+      "high": 1.0053002554446144
+     }
+    }
+   }
+  },
+  "combination": {
+   "cases": [],
+   "accepted": false,
+   "empty": "no Level-2 candidate was selected"
+  }
+ },
+ "summary": {
+  "models": [
+   "torchrec_dlrm"
+  ],
+  "level1": {
+   "funnel": {
+    "configurations": 1,
+    "submitted": 0,
+    "violation": 0,
+    "executable": 0,
+    "gate1": 0,
+    "accepted": 0
+   },
+   "speedup": {
+    "eager": {
+     "geomean": null,
+     "configurations_covered": 0
+    },
+    "torch_compile": {
+     "geomean": null,
+     "configurations_covered": 0
+    }
+   },
+   "coverage": 0.0
+  },
+  "level2": {
+   "funnel": {
+    "configurations": 1,
+    "submitted": 1,
+    "violation": 0,
+    "executable": 1,
+    "gate1": 1,
+    "accepted": 1
+   },
+   "speedup": {
+    "eager": {
+     "geomean": 1.1247469103777845,
+     "configurations_covered": 1
+    },
+    "torch_compile": {
+     "geomean": 1.2269544860303025,
+     "configurations_covered": 1
+    }
+   },
+   "coverage": 1.0,
+   "tier3_single_site": {
+    "torchrec_dlrm": {
+     "torchrec_dlrm_dlrm_interaction/interaction": {
+      "task": "torchrec_dlrm_dlrm_interaction",
+      "benchmark_row": true,
+      "submitted": true,
+      "executable": true,
+      "accepted": true,
+      "gate1_payloads": "passed",
+      "gate2_operator": "passed",
+      "gate2_model": "passed",
+      "gate3": "passed",
+      "positive": false,
+      "selected_for_combination": false,
+      "tier3": {
+       "ok": true,
+       "step_ms": 7.890340255107731,
+       "peak_memory_bytes": 3411414528,
+       "cpu_bound_fraction": 0.9521454051058797,
+       "dynamo": null,
+       "speedup": 0.9552355103083189,
+       "ci95": {
+        "iterations": 2000,
+        "low": 0.9390529442384871,
+        "high": 0.9852620807223211
+       },
+       "peak_memory_ratio": 1.0,
+       "cuda_graph": {
+        "ok": true,
+        "step_ms": 5.829969793558121,
+        "cpu_bound_fraction": 0.12367639516930856,
+        "capture_s": 0.050907855154946446,
+        "check": {
+         "eager_repeats": [
+          {
+           "loss": 0.0,
+           "grad": 0.0
+          },
+          {
+           "loss": 0.0,
+           "grad": 0.0
+          }
+         ],
+         "replay": {
+          "loss": 0.0,
+          "grad": 0.0
+         },
+         "margin": 2.0,
+         "agrees": true
+        },
+        "speedup": 1.0048989478620238,
+        "ci95": {
+         "iterations": 2000,
+         "low": 1.0044843306186362,
+         "high": 1.0053002554446144
+        }
+       }
+      }
+     }
+    }
+   }
+  },
+  "level3": {
+   "models": {
+    "torchrec_dlrm": {
+     "baselines": {
+      "eager": {
+       "ok": true,
+       "step_ms": 7.537133200094104,
+       "peak_memory_bytes": 3411414528,
+       "cpu_bound_fraction": 0.9497429293572935,
+       "dynamo": null,
+       "peak_memory_ratio": 1.0,
+       "cuda_graph": {
+        "ok": true,
+        "step_ms": 5.858530511613935,
+        "cpu_bound_fraction": 0.12264336925268499,
+        "capture_s": 0.05045564495958388,
+        "check": {
+         "eager_repeats": [
+          {
+           "loss": 0.0,
+           "grad": 0.0
+          },
+          {
+           "loss": 0.0,
+           "grad": 0.0
+          }
+         ],
+         "replay": {
+          "loss": 0.0,
+          "grad": 0.0
+         },
+         "margin": 2.0,
+         "agrees": true
+        }
+       }
+      },
+      "torch_compile": {
+       "ok": true,
+       "step_ms": 7.374193996656686,
+       "peak_memory_bytes": 3411414528,
+       "cpu_bound_fraction": 0.9487375410394265,
+       "dynamo": {
+        "graph_breaks": 0,
+        "graph_break_reasons": {},
+        "unique_graphs": 1,
+        "calls_captured": 129
+       },
+       "compile_settings": {
+        "backend": "inductor",
+        "mode": null,
+        "dynamic": false,
+        "fullgraph": false
+       },
+       "speedup": 1.0220958661395796,
+       "ci95": {
+        "iterations": 2000,
+        "low": 1.0105629918947718,
+        "high": 1.0451111443204204
+       },
+       "peak_memory_ratio": 1.0,
+       "cuda_graph": {
+        "ok": true,
+        "step_ms": 5.786935891956091,
+        "cpu_bound_fraction": 0.12667773825161616,
+        "capture_s": 0.053699130890890956,
+        "check": {
+         "eager_repeats": [
+          {
+           "loss": 0.0,
+           "grad": 0.0
+          },
+          {
+           "loss": 0.0,
+           "grad": 0.0
+          }
+         ],
+         "replay": {
+          "loss": 0.0,
+          "grad": 0.0
+         },
+         "margin": 2.0,
+         "agrees": true
+        },
+        "speedup": 1.012371766509002,
+        "ci95": {
+         "iterations": 2000,
+         "low": 1.01200619489418,
+         "high": 1.0130963315370196
+        }
+       }
+      }
+     },
+     "cases": [],
+     "accepted": false,
+     "gate2_model": null,
+     "gate3": null,
+     "speedup": null,
+     "ci95": null,
+     "speedup_vs_torch_compile": null,
+     "peak_memory_ratio": null,
+     "cpu_bound_fraction": null,
+     "cuda_graph": {
+      "speedup": null,
+      "ci95": null,
+      "speedup_vs_torch_compile": null
+     }
+    }
+   },
+   "speedup": {
+    "geomean": null,
+    "models_covered": 0
+   },
+   "cuda_graph_speedup": {
+    "geomean": null,
+    "models_covered": 0
+   },
+   "coverage": 0.0,
+   "peak_memory_ratio_geomean": null
+  }
+ }
+}

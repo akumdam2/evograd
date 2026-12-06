@@ -1,0 +1,4283 @@
+{
+ "protocol": "evograd-evaluation-v6",
+ "model": "megafold",
+ "workload": {
+  "model": "megafold",
+  "megafold": "Supercomputing-System-AI-Lab/MegaFold@845905e7c707cf4004404354156df97f2efc4fde",
+  "config": "configs/megafold_1x1.yaml",
+  "sample": "7a4d-assembly1",
+  "sample_sha256": "611d1c75a2842e6e09654f04d851cc24b579007b26982a5b26972d5e46383104",
+  "batch": 1,
+  "residues": 384,
+  "recycling": 1,
+  "confidence_head": true,
+  "init_seed": 0,
+  "weights": "warm start: 200 updates of MegaFold's trainer recipe on the pinned structure, seeds of order 909",
+  "init_checkpoint": "/work/hdd/bcjw/wzhan/ADBench_payload/megafold/warm_start_order909_200/state.pt",
+  "init_checkpoint_sha256": "abf6060a3cc9f42b6b6da6b678a0495e15ae18d547ac5e948f54de89396bbf79",
+  "orders": "the pinned structure at every order; the order seeds the step",
+  "recording": "per case and order: first, middle and last training call; first only above 2 GiB"
+ },
+ "environment": {
+  "torch": "2.11.0+cu128",
+  "cuda": "12.8",
+  "gpu_name": "NVIDIA GH200 120GB",
+  "cuda_alloc_conf": "expandable_segments:True",
+  "evograd": {
+   "commit": "8166185e726b42a438b74176b4a69962727da413",
+   "dirty": false,
+   "host": "gh118.hsn.cm.delta.internal.ncsa.edu"
+  }
+ },
+ "reference": "eager",
+ "settings": {
+  "verification": {
+   "CUBLAS_WORKSPACE_CONFIG": ":4096:8",
+   "deterministic_algorithms": true,
+   "cudnn_deterministic": true,
+   "cudnn_benchmark": false,
+   "matmul_allow_tf32": false,
+   "float32_matmul_precision": "highest",
+   "sdp_flash": true,
+   "sdp_mem_efficient": true,
+   "sdp_cudnn": true,
+   "sdp_math": true,
+   "torch_num_threads": 8
+  },
+  "calibration_reuse": {
+   "version": "native-control-reuse/2",
+   "share_gate3_native": true
+  },
+  "tier2": {
+   "warmup": 10,
+   "reps": 50,
+   "blocks": 3,
+   "seed": 0
+  },
+  "tier2_inputs": {
+   "source": "real_training_payload",
+   "split": "acceptance",
+   "order": 303,
+   "calls": "every call of the case the corpus records in that order's training step, in call order: all of them, or the subset the model declares",
+   "speedup": "sum of the baseline's per-call medians over the candidate's"
+  },
+  "tier3": {
+   "warmup": 3,
+   "steps": 10,
+   "blocks": 2,
+   "loss_steps": 5,
+   "learning_rate": 0.0001,
+   "seed": 0,
+   "cuda_graph": true
+  },
+  "combination_rule": "every accepted Level-2 candidate whose single-site Tier 3 speedup over eager, both launched eagerly (T3), has a 95% bootstrap interval with its lower bound above 1",
+  "timing": {
+   "CUBLAS_WORKSPACE_CONFIG": ":4096:8",
+   "deterministic_algorithms": false,
+   "cudnn_deterministic": false,
+   "cudnn_benchmark": false,
+   "matmul_allow_tf32": false,
+   "float32_matmul_precision": "highest",
+   "sdp_flash": true,
+   "sdp_mem_efficient": true,
+   "sdp_cudnn": true,
+   "sdp_math": true,
+   "torch_num_threads": 8
+  }
+ },
+ "cases": {
+  "linear_no_bias/input_embedder.to_atom_feats": {
+   "task": "linear_no_bias",
+   "level": 1,
+   "family": "gemm",
+   "frequency": 1,
+   "recorded": 1,
+   "searched": false,
+   "reason": "vendor",
+   "of": null,
+   "submitted": false
+  },
+  "linear_no_bias/input_embedder.to_atompair_feats": {
+   "task": "linear_no_bias",
+   "level": 1,
+   "family": "gemm",
+   "frequency": 1,
+   "recorded": 1,
+   "searched": false,
+   "reason": "vendor",
+   "of": null,
+   "submitted": false
+  },
+  "linear_no_bias/input_embedder.atom_repr_to_atompair_feat_cond": {
+   "task": "linear_no_bias",
+   "level": 1,
+   "family": "gemm",
+   "frequency": 1,
+   "recorded": 1,
+   "searched": false,
+   "reason": "vendor",
+   "of": null,
+   "submitted": false
+  },
+  "linear_no_bias/input_embedder.atom_transformer.layers.0.adaptive_norm.to_beta": {
+   "task": "linear_no_bias",
+   "level": 1,
+   "family": "gemm",
+   "frequency": 6,
+   "recorded": 3,
+   "searched": false,
+   "reason": "vendor",
+   "of": null,
+   "submitted": false
+  },
+  "linear_no_bias/input_embedder.atom_transformer.layers.0.2.fn.to_attn_bias": {
+   "task": "linear_no_bias",
+   "level": 1,
+   "family": "gemm",
+   "frequency": 3,
+   "recorded": 3,
+   "searched": false,
+   "reason": "vendor",
+   "of": null,
+   "submitted": false
+  },
+  "linear_no_bias/input_embedder.atom_transformer.layers.0.fn.attn.to_kv": {
+   "task": "linear_no_bias",
+   "level": 1,
+   "family": "gemm",
+   "frequency": 3,
+   "recorded": 3,
+   "searched": false,
+   "reason": "vendor",
+   "of": null,
+   "submitted": false
+  },
+  "linear_no_bias/input_embedder.atom_transformer.layers.0.fn.attn.to_out": {
+   "task": "linear_no_bias",
+   "level": 1,
+   "family": "gemm",
+   "frequency": 3,
+   "recorded": 3,
+   "searched": false,
+   "reason": "vendor",
+   "of": null,
+   "submitted": false
+  },
+  "linear_no_bias/input_embedder.atom_transformer.layers.0.3.fn.ff": {
+   "task": "linear_no_bias",
+   "level": 1,
+   "family": "gemm",
+   "frequency": 3,
+   "recorded": 3,
+   "searched": false,
+   "reason": "vendor",
+   "of": null,
+   "submitted": false
+  },
+  "linear_no_bias/input_embedder.atom_transformer.layers.0.3.fn.ff_2": {
+   "task": "linear_no_bias",
+   "level": 1,
+   "family": "gemm",
+   "frequency": 3,
+   "recorded": 3,
+   "searched": false,
+   "reason": "vendor",
+   "of": null,
+   "submitted": false
+  },
+  "linear_no_bias/input_embedder.atompair_feats_mlp": {
+   "task": "linear_no_bias",
+   "level": 1,
+   "family": "gemm",
+   "frequency": 3,
+   "recorded": 3,
+   "searched": false,
+   "reason": "vendor",
+   "of": null,
+   "submitted": false
+  },
+  "linear_no_bias/input_embedder.atom_feats_to_pooled_token.proj": {
+   "task": "linear_no_bias",
+   "level": 1,
+   "family": "gemm",
+   "frequency": 1,
+   "recorded": 1,
+   "searched": false,
+   "reason": "vendor",
+   "of": null,
+   "submitted": false
+  },
+  "linear_no_bias/input_embedder.single_input_to_single_init": {
+   "task": "linear_no_bias",
+   "level": 1,
+   "family": "gemm",
+   "frequency": 1,
+   "recorded": 1,
+   "searched": false,
+   "reason": "vendor",
+   "of": null,
+   "submitted": false
+  },
+  "linear_no_bias/input_embedder.single_input_to_pairwise_init.proj": {
+   "task": "linear_no_bias",
+   "level": 1,
+   "family": "gemm",
+   "frequency": 1,
+   "recorded": 1,
+   "searched": false,
+   "reason": "vendor",
+   "of": null,
+   "submitted": false
+  },
+  "linear_no_bias/constraint_embeds": {
+   "task": "linear_no_bias",
+   "level": 1,
+   "family": "gemm",
+   "frequency": 2,
+   "recorded": 2,
+   "searched": false,
+   "reason": "vendor",
+   "of": null,
+   "submitted": false
+  },
+  "linear_no_bias/constraint_embeds_2": {
+   "task": "linear_no_bias",
+   "level": 1,
+   "family": "gemm",
+   "frequency": 1,
+   "recorded": 1,
+   "searched": false,
+   "reason": "vendor",
+   "of": null,
+   "submitted": false
+  },
+  "linear_no_bias/relative_position_encoding.out_embedder": {
+   "task": "linear_no_bias",
+   "level": 1,
+   "family": "gemm",
+   "frequency": 1,
+   "recorded": 1,
+   "searched": false,
+   "reason": "vendor",
+   "of": null,
+   "submitted": false
+  },
+  "linear_no_bias/token_bond_to_pairwise_feat": {
+   "task": "linear_no_bias",
+   "level": 1,
+   "family": "gemm",
+   "frequency": 1,
+   "recorded": 1,
+   "searched": false,
+   "reason": "vendor",
+   "of": null,
+   "submitted": false
+  },
+  "linear_no_bias/msa_module.msa_init_proj": {
+   "task": "linear_no_bias",
+   "level": 1,
+   "family": "gemm",
+   "frequency": 1,
+   "recorded": 1,
+   "searched": false,
+   "reason": "vendor",
+   "of": null,
+   "submitted": false
+  },
+  "linear_no_bias/msa_module.single_to_msa_feats": {
+   "task": "linear_no_bias",
+   "level": 1,
+   "family": "gemm",
+   "frequency": 1,
+   "recorded": 1,
+   "searched": false,
+   "reason": "vendor",
+   "of": null,
+   "submitted": false
+  },
+  "linear_no_bias/msa_module.layers.0.to_hidden": {
+   "task": "linear_no_bias",
+   "level": 1,
+   "family": "gemm",
+   "frequency": 4,
+   "recorded": 3,
+   "searched": false,
+   "reason": "vendor",
+   "of": null,
+   "submitted": false
+  },
+  "linear_no_bias/msa_module.layers.0.1.pairwise_repr_to_attn": {
+   "task": "linear_no_bias",
+   "level": 1,
+   "family": "gemm",
+   "frequency": 4,
+   "recorded": 3,
+   "searched": false,
+   "reason": "vendor",
+   "of": null,
+   "submitted": false
+  },
+  "linear_no_bias/msa_module.layers.0.1.msa_to_values_and_gates": {
+   "task": "linear_no_bias",
+   "level": 1,
+   "family": "gemm",
+   "frequency": 4,
+   "recorded": 1,
+   "searched": false,
+   "reason": "vendor",
+   "of": null,
+   "submitted": false
+  },
+  "linear_no_bias/msa_module.layers.0.1.to_out": {
+   "task": "linear_no_bias",
+   "level": 1,
+   "family": "gemm",
+   "frequency": 4,
+   "recorded": 1,
+   "searched": false,
+   "reason": "vendor",
+   "of": null,
+   "submitted": false
+  },
+  "linear_no_bias/msa_module.layers.0.2.ff": {
+   "task": "linear_no_bias",
+   "level": 1,
+   "family": "gemm",
+   "frequency": 4,
+   "recorded": 1,
+   "searched": false,
+   "reason": "vendor",
+   "of": null,
+   "submitted": false
+  },
+  "linear_no_bias/msa_module.layers.0.2.ff_2": {
+   "task": "linear_no_bias",
+   "level": 1,
+   "family": "gemm",
+   "frequency": 4,
+   "recorded": 1,
+   "searched": false,
+   "reason": "vendor",
+   "of": null,
+   "submitted": false
+  },
+  "linear_no_bias/msa_module.layers.0.3.tri_mult_outgoing.to_out": {
+   "task": "linear_no_bias",
+   "level": 1,
+   "family": "gemm",
+   "frequency": 52,
+   "recorded": 3,
+   "searched": false,
+   "reason": "vendor",
+   "of": null,
+   "submitted": false
+  },
+  "linear_no_bias/msa_module.layers.0.3.tri_mult_incoming.to_out": {
+   "task": "linear_no_bias",
+   "level": 1,
+   "family": "gemm",
+   "frequency": 52,
+   "recorded": 3,
+   "searched": false,
+   "reason": "vendor",
+   "of": null,
+   "submitted": false
+  },
+  "linear_no_bias/msa_module.layers.0.3.tri_attn_starting.fn.to_attn_bias": {
+   "task": "linear_no_bias",
+   "level": 1,
+   "family": "gemm",
+   "frequency": 104,
+   "recorded": 3,
+   "searched": false,
+   "reason": "vendor",
+   "of": null,
+   "submitted": false
+  },
+  "linear_no_bias/msa_module.layers.0.tri_attn_starting.fn.attn.to_kv": {
+   "task": "linear_no_bias",
+   "level": 1,
+   "family": "gemm",
+   "frequency": 104,
+   "recorded": 3,
+   "searched": false,
+   "reason": "vendor",
+   "of": null,
+   "submitted": false
+  },
+  "linear_no_bias/msa_module.layers.0.tri_attn_starting.fn.attn.to_out": {
+   "task": "linear_no_bias",
+   "level": 1,
+   "family": "gemm",
+   "frequency": 104,
+   "recorded": 3,
+   "searched": false,
+   "reason": "vendor",
+   "of": null,
+   "submitted": false
+  },
+  "linear_no_bias/msa_module.layers.0.3.pairwise_transition.ff": {
+   "task": "linear_no_bias",
+   "level": 1,
+   "family": "gemm",
+   "frequency": 52,
+   "recorded": 3,
+   "searched": false,
+   "reason": "vendor",
+   "of": null,
+   "submitted": false
+  },
+  "linear_no_bias/msa_module.layers.0.3.pairwise_transition.ff_2": {
+   "task": "linear_no_bias",
+   "level": 1,
+   "family": "gemm",
+   "frequency": 52,
+   "recorded": 3,
+   "searched": false,
+   "reason": "vendor",
+   "of": null,
+   "submitted": false
+  },
+  "linear_no_bias/pairformer.layers.0.1.fn.to_attn_bias": {
+   "task": "linear_no_bias",
+   "level": 1,
+   "family": "gemm",
+   "frequency": 48,
+   "recorded": 3,
+   "searched": false,
+   "reason": "vendor",
+   "of": null,
+   "submitted": false
+  },
+  "linear_no_bias/pairformer.layers.0.fn.attn.to_kv": {
+   "task": "linear_no_bias",
+   "level": 1,
+   "family": "gemm",
+   "frequency": 48,
+   "recorded": 3,
+   "searched": false,
+   "reason": "vendor",
+   "of": null,
+   "submitted": false
+  },
+  "linear_no_bias/pairformer.layers.0.fn.attn.to_out": {
+   "task": "linear_no_bias",
+   "level": 1,
+   "family": "gemm",
+   "frequency": 48,
+   "recorded": 3,
+   "searched": false,
+   "reason": "vendor",
+   "of": null,
+   "submitted": false
+  },
+  "linear_no_bias/pairformer.layers.0.2.ff": {
+   "task": "linear_no_bias",
+   "level": 1,
+   "family": "gemm",
+   "frequency": 48,
+   "recorded": 3,
+   "searched": false,
+   "reason": "vendor",
+   "of": null,
+   "submitted": false
+  },
+  "linear_no_bias/pairformer.layers.0.2.ff_2": {
+   "task": "linear_no_bias",
+   "level": 1,
+   "family": "gemm",
+   "frequency": 48,
+   "recorded": 3,
+   "searched": false,
+   "reason": "vendor",
+   "of": null,
+   "submitted": false
+  },
+  "linear_no_bias/distogram_head.to_distogram_logits": {
+   "task": "linear_no_bias",
+   "level": 1,
+   "family": "gemm",
+   "frequency": 1,
+   "recorded": 1,
+   "searched": false,
+   "reason": "vendor",
+   "of": null,
+   "submitted": false
+  },
+  "linear_no_bias/diffusion_module.single_conditioner.fourier_to_single": {
+   "task": "linear_no_bias",
+   "level": 1,
+   "family": "gemm",
+   "frequency": 12,
+   "recorded": 3,
+   "searched": false,
+   "reason": "vendor",
+   "of": null,
+   "submitted": false
+  },
+  "linear_no_bias/diffusion_module.single_conditioner.transitions.0.ff": {
+   "task": "linear_no_bias",
+   "level": 1,
+   "family": "gemm",
+   "frequency": 24,
+   "recorded": 3,
+   "searched": false,
+   "reason": "vendor",
+   "of": null,
+   "submitted": false
+  },
+  "linear_no_bias/diffusion_module.single_conditioner.transitions.0.ff_2": {
+   "task": "linear_no_bias",
+   "level": 1,
+   "family": "gemm",
+   "frequency": 24,
+   "recorded": 3,
+   "searched": false,
+   "reason": "vendor",
+   "of": null,
+   "submitted": false
+  },
+  "linear_no_bias/diffusion_module.pairwise_conditioner.dim_pairwise_init_proj": {
+   "task": "linear_no_bias",
+   "level": 1,
+   "family": "gemm",
+   "frequency": 12,
+   "recorded": 3,
+   "searched": false,
+   "reason": "vendor",
+   "of": null,
+   "submitted": false
+  },
+  "linear_no_bias/diffusion_module.pairwise_conditioner.transitions.0.ff": {
+   "task": "linear_no_bias",
+   "level": 1,
+   "family": "gemm",
+   "frequency": 24,
+   "recorded": 3,
+   "searched": false,
+   "reason": "vendor",
+   "of": null,
+   "submitted": false
+  },
+  "linear_no_bias/diffusion_module.pairwise_conditioner.transitions.0.ff_2": {
+   "task": "linear_no_bias",
+   "level": 1,
+   "family": "gemm",
+   "frequency": 24,
+   "recorded": 3,
+   "searched": false,
+   "reason": "vendor",
+   "of": null,
+   "submitted": false
+  },
+  "linear_no_bias/diffusion_module.atom_pos_to_atom_feat": {
+   "task": "linear_no_bias",
+   "level": 1,
+   "family": "gemm",
+   "frequency": 12,
+   "recorded": 3,
+   "searched": false,
+   "reason": "vendor",
+   "of": null,
+   "submitted": false
+  },
+  "linear_no_bias/diffusion_module.single_repr_to_atom_feat_cond": {
+   "task": "linear_no_bias",
+   "level": 1,
+   "family": "gemm",
+   "frequency": 12,
+   "recorded": 3,
+   "searched": false,
+   "reason": "vendor",
+   "of": null,
+   "submitted": false
+  },
+  "linear_no_bias/diffusion_module.pairwise_repr_to_atompair_feat_cond": {
+   "task": "linear_no_bias",
+   "level": 1,
+   "family": "gemm",
+   "frequency": 12,
+   "recorded": 3,
+   "searched": false,
+   "reason": "vendor",
+   "of": null,
+   "submitted": false
+  },
+  "linear_no_bias/diffusion_module.atom_repr_to_atompair_feat_cond": {
+   "task": "linear_no_bias",
+   "level": 1,
+   "family": "gemm",
+   "frequency": 12,
+   "recorded": 3,
+   "searched": false,
+   "reason": "vendor",
+   "of": null,
+   "submitted": false
+  },
+  "linear_no_bias/diffusion_module.atompair_feats_mlp": {
+   "task": "linear_no_bias",
+   "level": 1,
+   "family": "gemm",
+   "frequency": 36,
+   "recorded": 3,
+   "searched": false,
+   "reason": "vendor",
+   "of": null,
+   "submitted": false
+  },
+  "linear_no_bias/diffusion_module.atom_encoder.layers.0.adaptive_norm.to_beta": {
+   "task": "linear_no_bias",
+   "level": 1,
+   "family": "gemm",
+   "frequency": 144,
+   "recorded": 3,
+   "searched": false,
+   "reason": "vendor",
+   "of": null,
+   "submitted": false
+  },
+  "linear_no_bias/diffusion_module.atom_encoder.layers.0.2.fn.to_attn_bias": {
+   "task": "linear_no_bias",
+   "level": 1,
+   "family": "gemm",
+   "frequency": 72,
+   "recorded": 3,
+   "searched": false,
+   "reason": "vendor",
+   "of": null,
+   "submitted": false
+  },
+  "linear_no_bias/diffusion_module.atom_encoder.layers.0.fn.attn.to_kv": {
+   "task": "linear_no_bias",
+   "level": 1,
+   "family": "gemm",
+   "frequency": 72,
+   "recorded": 3,
+   "searched": false,
+   "reason": "vendor",
+   "of": null,
+   "submitted": false
+  },
+  "linear_no_bias/diffusion_module.atom_encoder.layers.0.fn.attn.to_out": {
+   "task": "linear_no_bias",
+   "level": 1,
+   "family": "gemm",
+   "frequency": 72,
+   "recorded": 3,
+   "searched": false,
+   "reason": "vendor",
+   "of": null,
+   "submitted": false
+  },
+  "linear_no_bias/diffusion_module.atom_encoder.layers.0.3.fn.ff": {
+   "task": "linear_no_bias",
+   "level": 1,
+   "family": "gemm",
+   "frequency": 72,
+   "recorded": 3,
+   "searched": false,
+   "reason": "vendor",
+   "of": null,
+   "submitted": false
+  },
+  "linear_no_bias/diffusion_module.atom_encoder.layers.0.3.fn.ff_2": {
+   "task": "linear_no_bias",
+   "level": 1,
+   "family": "gemm",
+   "frequency": 72,
+   "recorded": 3,
+   "searched": false,
+   "reason": "vendor",
+   "of": null,
+   "submitted": false
+  },
+  "linear_no_bias/diffusion_module.atom_feats_to_pooled_token.proj": {
+   "task": "linear_no_bias",
+   "level": 1,
+   "family": "gemm",
+   "frequency": 12,
+   "recorded": 3,
+   "searched": false,
+   "reason": "vendor",
+   "of": null,
+   "submitted": false
+  },
+  "linear_no_bias/diffusion_module.cond_tokens_with_cond_single": {
+   "task": "linear_no_bias",
+   "level": 1,
+   "family": "gemm",
+   "frequency": 12,
+   "recorded": 3,
+   "searched": false,
+   "reason": "vendor",
+   "of": null,
+   "submitted": false
+  },
+  "linear_no_bias/diffusion_module.token_transformer.layers.0.adaptive_norm.to_beta": {
+   "task": "linear_no_bias",
+   "level": 1,
+   "family": "gemm",
+   "frequency": 576,
+   "recorded": 3,
+   "searched": false,
+   "reason": "vendor",
+   "of": null,
+   "submitted": false
+  },
+  "linear_no_bias/diffusion_module.token_transformer.layers.0.2.fn.to_attn_bias": {
+   "task": "linear_no_bias",
+   "level": 1,
+   "family": "gemm",
+   "frequency": 292,
+   "recorded": 3,
+   "searched": false,
+   "reason": "vendor",
+   "of": null,
+   "submitted": false
+  },
+  "linear_no_bias/diffusion_module.token_transformer.layers.0.fn.attn.to_kv": {
+   "task": "linear_no_bias",
+   "level": 1,
+   "family": "gemm",
+   "frequency": 288,
+   "recorded": 3,
+   "searched": false,
+   "reason": "vendor",
+   "of": null,
+   "submitted": false
+  },
+  "linear_no_bias/diffusion_module.token_transformer.layers.0.fn.attn.to_out": {
+   "task": "linear_no_bias",
+   "level": 1,
+   "family": "gemm",
+   "frequency": 288,
+   "recorded": 3,
+   "searched": false,
+   "reason": "vendor",
+   "of": null,
+   "submitted": false
+  },
+  "linear_no_bias/diffusion_module.token_transformer.layers.0.3.fn.ff": {
+   "task": "linear_no_bias",
+   "level": 1,
+   "family": "gemm",
+   "frequency": 288,
+   "recorded": 3,
+   "searched": false,
+   "reason": "vendor",
+   "of": null,
+   "submitted": false
+  },
+  "linear_no_bias/diffusion_module.token_transformer.layers.0.3.fn.ff_2": {
+   "task": "linear_no_bias",
+   "level": 1,
+   "family": "gemm",
+   "frequency": 288,
+   "recorded": 3,
+   "searched": false,
+   "reason": "vendor",
+   "of": null,
+   "submitted": false
+  },
+  "linear_no_bias/diffusion_module.tokens_to_atom_decoder_input_cond": {
+   "task": "linear_no_bias",
+   "level": 1,
+   "family": "gemm",
+   "frequency": 12,
+   "recorded": 3,
+   "searched": false,
+   "reason": "vendor",
+   "of": null,
+   "submitted": false
+  },
+  "linear_no_bias/diffusion_module.atom_feat_to_atom_pos_update": {
+   "task": "linear_no_bias",
+   "level": 1,
+   "family": "gemm",
+   "frequency": 12,
+   "recorded": 3,
+   "searched": false,
+   "reason": "vendor",
+   "of": null,
+   "submitted": false
+  },
+  "linear_no_bias/confidence_head.single_repr_embed": {
+   "task": "linear_no_bias",
+   "level": 1,
+   "family": "gemm",
+   "frequency": 1,
+   "recorded": 1,
+   "searched": false,
+   "reason": "vendor",
+   "of": null,
+   "submitted": false
+  },
+  "linear_no_bias/confidence_head.single_inputs_embed": {
+   "task": "linear_no_bias",
+   "level": 1,
+   "family": "gemm",
+   "frequency": 1,
+   "recorded": 1,
+   "searched": false,
+   "reason": "vendor",
+   "of": null,
+   "submitted": false
+  },
+  "linear_no_bias/confidence_head.pairwise_repr_embed": {
+   "task": "linear_no_bias",
+   "level": 1,
+   "family": "gemm",
+   "frequency": 1,
+   "recorded": 1,
+   "searched": false,
+   "reason": "vendor",
+   "of": null,
+   "submitted": false
+  },
+  "linear_no_bias/confidence_head.single_inputs_to_pairwise.proj": {
+   "task": "linear_no_bias",
+   "level": 1,
+   "family": "gemm",
+   "frequency": 1,
+   "recorded": 1,
+   "searched": false,
+   "reason": "vendor",
+   "of": null,
+   "submitted": false
+  },
+  "linear_no_bias/confidence_head.pairformer_stack.layers.0.0.tri_mult_outgoing.to_out": {
+   "task": "linear_no_bias",
+   "level": 1,
+   "family": "gemm",
+   "frequency": 4,
+   "recorded": 3,
+   "searched": false,
+   "reason": "vendor",
+   "of": null,
+   "submitted": false
+  },
+  "linear_no_bias/confidence_head.pairformer_stack.layers.0.0.tri_mult_incoming.to_out": {
+   "task": "linear_no_bias",
+   "level": 1,
+   "family": "gemm",
+   "frequency": 4,
+   "recorded": 3,
+   "searched": false,
+   "reason": "vendor",
+   "of": null,
+   "submitted": false
+  },
+  "linear_no_bias/confidence_head.pairformer_stack.layers.0.0.tri_attn_starting.fn.to_attn_bias": {
+   "task": "linear_no_bias",
+   "level": 1,
+   "family": "gemm",
+   "frequency": 4,
+   "recorded": 3,
+   "searched": false,
+   "reason": "vendor",
+   "of": null,
+   "submitted": false
+  },
+  "linear_no_bias/confidence_head.pairformer_stack.layers.0.tri_attn_starting.fn.attn.to_kv": {
+   "task": "linear_no_bias",
+   "level": 1,
+   "family": "gemm",
+   "frequency": 8,
+   "recorded": 3,
+   "searched": false,
+   "reason": "vendor",
+   "of": null,
+   "submitted": false
+  },
+  "linear_no_bias/confidence_head.pairformer_stack.layers.0.tri_attn_starting.fn.attn.to_out": {
+   "task": "linear_no_bias",
+   "level": 1,
+   "family": "gemm",
+   "frequency": 8,
+   "recorded": 3,
+   "searched": false,
+   "reason": "vendor",
+   "of": null,
+   "submitted": false
+  },
+  "linear_no_bias/confidence_head.pairformer_stack.layers.0.0.tri_attn_ending.fn.to_attn_bias": {
+   "task": "linear_no_bias",
+   "level": 1,
+   "family": "gemm",
+   "frequency": 4,
+   "recorded": 3,
+   "searched": false,
+   "reason": "vendor",
+   "of": null,
+   "submitted": false
+  },
+  "linear_no_bias/confidence_head.pairformer_stack.layers.0.0.pairwise_transition.ff": {
+   "task": "linear_no_bias",
+   "level": 1,
+   "family": "gemm",
+   "frequency": 4,
+   "recorded": 3,
+   "searched": false,
+   "reason": "vendor",
+   "of": null,
+   "submitted": false
+  },
+  "linear_no_bias/confidence_head.pairformer_stack.layers.0.0.pairwise_transition.ff_2": {
+   "task": "linear_no_bias",
+   "level": 1,
+   "family": "gemm",
+   "frequency": 4,
+   "recorded": 3,
+   "searched": false,
+   "reason": "vendor",
+   "of": null,
+   "submitted": false
+  },
+  "linear_no_bias/confidence_head.pairformer_stack.layers.0.fn.attn.to_kv": {
+   "task": "linear_no_bias",
+   "level": 1,
+   "family": "gemm",
+   "frequency": 4,
+   "recorded": 3,
+   "searched": false,
+   "reason": "vendor",
+   "of": null,
+   "submitted": false
+  },
+  "linear_no_bias/confidence_head.pairformer_stack.layers.0.fn.attn.to_out": {
+   "task": "linear_no_bias",
+   "level": 1,
+   "family": "gemm",
+   "frequency": 4,
+   "recorded": 3,
+   "searched": false,
+   "reason": "vendor",
+   "of": null,
+   "submitted": false
+  },
+  "linear_no_bias/confidence_head.pairformer_stack.layers.0.2.ff": {
+   "task": "linear_no_bias",
+   "level": 1,
+   "family": "gemm",
+   "frequency": 4,
+   "recorded": 3,
+   "searched": false,
+   "reason": "vendor",
+   "of": null,
+   "submitted": false
+  },
+  "linear_no_bias/confidence_head.pairformer_stack.layers.0.2.ff_2": {
+   "task": "linear_no_bias",
+   "level": 1,
+   "family": "gemm",
+   "frequency": 4,
+   "recorded": 3,
+   "searched": false,
+   "reason": "vendor",
+   "of": null,
+   "submitted": false
+  },
+  "linear_no_bias/confidence_head.atom_feats_to_single": {
+   "task": "linear_no_bias",
+   "level": 1,
+   "family": "gemm",
+   "frequency": 1,
+   "recorded": 1,
+   "searched": false,
+   "reason": "vendor",
+   "of": null,
+   "submitted": false
+  },
+  "linear_no_bias/confidence_head.to_pde_logits": {
+   "task": "linear_no_bias",
+   "level": 1,
+   "family": "gemm",
+   "frequency": 1,
+   "recorded": 1,
+   "searched": false,
+   "reason": "vendor",
+   "of": null,
+   "submitted": false
+  },
+  "linear_no_bias/confidence_head.to_plddt_logits": {
+   "task": "linear_no_bias",
+   "level": 1,
+   "family": "gemm",
+   "frequency": 1,
+   "recorded": 1,
+   "searched": false,
+   "reason": "vendor",
+   "of": null,
+   "submitted": false
+  },
+  "linear_no_bias/confidence_head.to_resolved_logits": {
+   "task": "linear_no_bias",
+   "level": 1,
+   "family": "gemm",
+   "frequency": 1,
+   "recorded": 1,
+   "searched": false,
+   "reason": "vendor",
+   "of": null,
+   "submitted": false
+  },
+  "linear_no_bias/confidence_head.to_pae_logits": {
+   "task": "linear_no_bias",
+   "level": 1,
+   "family": "gemm",
+   "frequency": 1,
+   "recorded": 1,
+   "searched": false,
+   "reason": "vendor",
+   "of": null,
+   "submitted": false
+  },
+  "linear_no_bias/confidence_head.to_affinity_logits": {
+   "task": "linear_no_bias",
+   "level": 1,
+   "family": "gemm",
+   "frequency": 1,
+   "recorded": 1,
+   "searched": false,
+   "reason": "vendor",
+   "of": null,
+   "submitted": false
+  },
+  "layernorm/input_embedder.atom_repr_to_atompair_feat_cond": {
+   "task": "layernorm",
+   "level": 1,
+   "family": "norm",
+   "frequency": 1,
+   "recorded": 1,
+   "searched": false,
+   "reason": "not_time_max_config",
+   "of": null,
+   "submitted": false
+  },
+  "layernorm/input_embedder.atom_transformer.layers.0.2.fn.to_attn_bias": {
+   "task": "layernorm",
+   "level": 1,
+   "family": "norm",
+   "frequency": 3,
+   "recorded": 3,
+   "searched": false,
+   "reason": "not_time_max_config",
+   "of": null,
+   "submitted": false
+  },
+  "layernorm/msa_module.layers.0.to_hidden": {
+   "task": "layernorm",
+   "level": 1,
+   "family": "norm",
+   "frequency": 4,
+   "recorded": 1,
+   "searched": false,
+   "reason": "not_time_max_config",
+   "of": null,
+   "submitted": false
+  },
+  "layernorm/msa_module.layers.0.1.pairwise_repr_to_attn": {
+   "task": "layernorm",
+   "level": 1,
+   "family": "norm",
+   "frequency": 4,
+   "recorded": 3,
+   "searched": false,
+   "reason": "not_time_max_config",
+   "of": null,
+   "submitted": false
+  },
+  "layernorm/msa_module.layers.0.1.msa_to_values_and_gates": {
+   "task": "layernorm",
+   "level": 1,
+   "family": "norm",
+   "frequency": 4,
+   "recorded": 1,
+   "searched": false,
+   "reason": "not_time_max_config",
+   "of": null,
+   "submitted": false
+  },
+  "layernorm/msa_module.layers.0.2.ff": {
+   "task": "layernorm",
+   "level": 1,
+   "family": "norm",
+   "frequency": 4,
+   "recorded": 1,
+   "searched": false,
+   "reason": "not_time_max_config",
+   "of": null,
+   "submitted": false
+  },
+  "layernorm/msa_module.layers.0.tri_mult_outgoing.combined": {
+   "task": "layernorm",
+   "level": 1,
+   "family": "norm",
+   "frequency": 56,
+   "recorded": 3,
+   "searched": false,
+   "reason": "not_time_max_config",
+   "of": null,
+   "submitted": false
+  },
+  "layernorm/msa_module.layers.0.3.tri_mult_outgoing.to_out": {
+   "task": "layernorm",
+   "level": 1,
+   "family": "norm",
+   "frequency": 52,
+   "recorded": 3,
+   "searched": false,
+   "reason": "not_time_max_config",
+   "of": null,
+   "submitted": false
+  },
+  "layernorm/msa_module.layers.0.tri_mult_incoming.combined": {
+   "task": "layernorm",
+   "level": 1,
+   "family": "norm",
+   "frequency": 56,
+   "recorded": 3,
+   "searched": false,
+   "reason": "not_time_max_config",
+   "of": null,
+   "submitted": false
+  },
+  "layernorm/msa_module.layers.0.3.tri_mult_incoming.to_out": {
+   "task": "layernorm",
+   "level": 1,
+   "family": "norm",
+   "frequency": 52,
+   "recorded": 3,
+   "searched": false,
+   "reason": "not_time_max_config",
+   "of": null,
+   "submitted": false
+  },
+  "layernorm/msa_module.layers.0.tri_attn_starting.norm": {
+   "task": "layernorm",
+   "level": 1,
+   "family": "norm",
+   "frequency": 56,
+   "recorded": 3,
+   "searched": false,
+   "reason": "not_time_max_config",
+   "of": null,
+   "submitted": false
+  },
+  "layernorm/msa_module.layers.0.tri_attn_ending.norm": {
+   "task": "layernorm",
+   "level": 1,
+   "family": "norm",
+   "frequency": 56,
+   "recorded": 3,
+   "searched": false,
+   "reason": "not_time_max_config",
+   "of": null,
+   "submitted": false
+  },
+  "layernorm/msa_module.layers.0.3.pairwise_transition.ff": {
+   "task": "layernorm",
+   "level": 1,
+   "family": "norm",
+   "frequency": 56,
+   "recorded": 3,
+   "searched": false,
+   "reason": "not_time_max_config",
+   "of": null,
+   "submitted": false
+  },
+  "layernorm/pairformer.layers.0.norm": {
+   "task": "layernorm",
+   "level": 1,
+   "family": "norm",
+   "frequency": 52,
+   "recorded": 3,
+   "searched": false,
+   "reason": "not_time_max_config",
+   "of": null,
+   "submitted": false
+  },
+  "layernorm/pairformer.layers.0.1.fn.to_attn_bias": {
+   "task": "layernorm",
+   "level": 1,
+   "family": "norm",
+   "frequency": 340,
+   "recorded": 3,
+   "searched": true,
+   "reason": null,
+   "of": null,
+   "submitted": true,
+   "program": "/work/hdd/bcjw/hding4/adbench-sol-azure/openevolve/megafold/runs/openevolve/layernorm__pairformer.layers.0.1.fn.to_attn_bias/submission.py",
+   "program_sha256": "137d1807847cb50f5466f7549c71e541eb5d73de11a9bd56d71feb74d078cd51",
+   "gate1_payloads": "failed",
+   "gate2_operator": "failed",
+   "accepted": false,
+   "executable": false,
+   "error": "NotImplementedError: layernorm_forward_with_saved is not implemented yet",
+   "tier2_inputs": {
+    "source": "real_training_payload",
+    "split": "acceptance",
+    "order": 303,
+    "calls": "every call of the case the corpus records in that order's training step, in call order: all of them, or the subset the model declares",
+    "speedup": "sum of the baseline's per-call medians over the candidate's",
+    "corpus": {
+     "corpus_id": "megafold-real-training-payloads@02756ec482916d94",
+     "corpus_sha256": "02756ec482916d945dfdd59e6afbaec124284f2740bd562196ee52c048844c3c",
+     "schema": "evograd-real-payload-corpus/1",
+     "reference": null
+    },
+    "payload_ids": [
+     "o303/layernorm/pairformer.layers.0.1.fn.to_attn_bias/pairformer.layers.0.1.fn.to_attn_bias.0#0",
+     "o303/layernorm/pairformer.layers.0.1.fn.to_attn_bias/diffusion_module.token_transformer.layers.1.2.fn.to_attn_bias.0#169",
+     "o303/layernorm/pairformer.layers.0.1.fn.to_attn_bias/confidence_head.pairformer_stack.layers.3.1.fn.to_attn_bias.0#339"
+    ]
+   }
+  },
+  "layernorm/pairformer.layers.0.2.ff": {
+   "task": "layernorm",
+   "level": 1,
+   "family": "norm",
+   "frequency": 52,
+   "recorded": 3,
+   "searched": false,
+   "reason": "not_time_max_config",
+   "of": null,
+   "submitted": false
+  },
+  "layernorm/diffusion_module.single_conditioner.norm_single": {
+   "task": "layernorm",
+   "level": 1,
+   "family": "norm",
+   "frequency": 12,
+   "recorded": 3,
+   "searched": false,
+   "reason": "not_time_max_config",
+   "of": null,
+   "submitted": false
+  },
+  "layernorm/diffusion_module.single_conditioner.norm_fourier": {
+   "task": "layernorm",
+   "level": 1,
+   "family": "norm",
+   "frequency": 12,
+   "recorded": 3,
+   "searched": false,
+   "reason": "not_time_max_config",
+   "of": null,
+   "submitted": false
+  },
+  "layernorm/diffusion_module.single_conditioner.transitions.0.ff": {
+   "task": "layernorm",
+   "level": 1,
+   "family": "norm",
+   "frequency": 24,
+   "recorded": 3,
+   "searched": false,
+   "reason": "not_time_max_config",
+   "of": null,
+   "submitted": false
+  },
+  "layernorm/diffusion_module.pairwise_conditioner.dim_pairwise_init_proj": {
+   "task": "layernorm",
+   "level": 1,
+   "family": "norm",
+   "frequency": 12,
+   "recorded": 3,
+   "searched": false,
+   "reason": "not_time_max_config",
+   "of": null,
+   "submitted": false
+  },
+  "layernorm/diffusion_module.pairwise_conditioner.transitions.0.ff": {
+   "task": "layernorm",
+   "level": 1,
+   "family": "norm",
+   "frequency": 24,
+   "recorded": 3,
+   "searched": false,
+   "reason": "not_time_max_config",
+   "of": null,
+   "submitted": false
+  },
+  "layernorm/diffusion_module.single_repr_to_atom_feat_cond": {
+   "task": "layernorm",
+   "level": 1,
+   "family": "norm",
+   "frequency": 12,
+   "recorded": 3,
+   "searched": false,
+   "reason": "not_time_max_config",
+   "of": null,
+   "submitted": false
+  },
+  "layernorm/diffusion_module.pairwise_repr_to_atompair_feat_cond": {
+   "task": "layernorm",
+   "level": 1,
+   "family": "norm",
+   "frequency": 12,
+   "recorded": 3,
+   "searched": false,
+   "reason": "not_time_max_config",
+   "of": null,
+   "submitted": false
+  },
+  "layernorm/diffusion_module.atom_repr_to_atompair_feat_cond": {
+   "task": "layernorm",
+   "level": 1,
+   "family": "norm",
+   "frequency": 12,
+   "recorded": 3,
+   "searched": false,
+   "reason": "not_time_max_config",
+   "of": null,
+   "submitted": false
+  },
+  "layernorm/diffusion_module.atom_encoder.layers.0.2.fn.to_attn_bias": {
+   "task": "layernorm",
+   "level": 1,
+   "family": "norm",
+   "frequency": 72,
+   "recorded": 3,
+   "searched": false,
+   "reason": "not_time_max_config",
+   "of": null,
+   "submitted": false
+  },
+  "layernorm/diffusion_module.cond_tokens_with_cond_single": {
+   "task": "layernorm",
+   "level": 1,
+   "family": "norm",
+   "frequency": 12,
+   "recorded": 3,
+   "searched": false,
+   "reason": "not_time_max_config",
+   "of": null,
+   "submitted": false
+  },
+  "layernorm/diffusion_module.tokens_to_atom_decoder_input_cond": {
+   "task": "layernorm",
+   "level": 1,
+   "family": "norm",
+   "frequency": 12,
+   "recorded": 3,
+   "searched": false,
+   "reason": "not_time_max_config",
+   "of": null,
+   "submitted": false
+  },
+  "layernorm/diffusion_module.atom_feat_to_atom_pos_update": {
+   "task": "layernorm",
+   "level": 1,
+   "family": "norm",
+   "frequency": 12,
+   "recorded": 3,
+   "searched": false,
+   "reason": "not_time_max_config",
+   "of": null,
+   "submitted": false
+  },
+  "layernorm/confidence_head.single_repr_embed": {
+   "task": "layernorm",
+   "level": 1,
+   "family": "norm",
+   "frequency": 1,
+   "recorded": 1,
+   "searched": false,
+   "reason": "not_time_max_config",
+   "of": null,
+   "submitted": false
+  },
+  "layernorm/confidence_head.pairwise_repr_embed": {
+   "task": "layernorm",
+   "level": 1,
+   "family": "norm",
+   "frequency": 1,
+   "recorded": 1,
+   "searched": false,
+   "reason": "not_time_max_config",
+   "of": null,
+   "submitted": false
+  },
+  "layernorm/confidence_head.pairformer_stack.layers.0.0.tri_mult_outgoing.to_out": {
+   "task": "layernorm",
+   "level": 1,
+   "family": "norm",
+   "frequency": 4,
+   "recorded": 3,
+   "searched": false,
+   "reason": "not_time_max_config",
+   "of": null,
+   "submitted": false
+  },
+  "layernorm/confidence_head.pairformer_stack.layers.0.0.tri_mult_incoming.to_out": {
+   "task": "layernorm",
+   "level": 1,
+   "family": "norm",
+   "frequency": 4,
+   "recorded": 3,
+   "searched": false,
+   "reason": "not_time_max_config",
+   "of": null,
+   "submitted": false
+  },
+  "relu/input_embedder.atom_repr_to_atompair_feat_cond": {
+   "task": "relu",
+   "level": 1,
+   "family": "activation",
+   "frequency": 1,
+   "recorded": 1,
+   "searched": false,
+   "reason": "not_time_max_config",
+   "of": null,
+   "submitted": false
+  },
+  "relu/input_embedder.atompair_feats_mlp": {
+   "task": "relu",
+   "level": 1,
+   "family": "activation",
+   "frequency": 2,
+   "recorded": 2,
+   "searched": false,
+   "reason": "not_time_max_config",
+   "of": null,
+   "submitted": false
+  },
+  "relu/input_embedder.atom_feats_to_pooled_token.proj": {
+   "task": "relu",
+   "level": 1,
+   "family": "activation",
+   "frequency": 1,
+   "recorded": 1,
+   "searched": false,
+   "reason": "not_time_max_config",
+   "of": null,
+   "submitted": false
+  },
+  "relu/diffusion_module.atom_repr_to_atompair_feat_cond": {
+   "task": "relu",
+   "level": 1,
+   "family": "activation",
+   "frequency": 12,
+   "recorded": 3,
+   "searched": false,
+   "reason": "not_time_max_config",
+   "of": null,
+   "submitted": false
+  },
+  "relu/diffusion_module.atompair_feats_mlp": {
+   "task": "relu",
+   "level": 1,
+   "family": "activation",
+   "frequency": 24,
+   "recorded": 3,
+   "searched": true,
+   "reason": null,
+   "of": null,
+   "submitted": true,
+   "program": "/work/hdd/bcjw/hding4/adbench-sol-azure/openevolve/megafold/runs/openevolve/relu__diffusion_module.atompair_feats_mlp/submission.py",
+   "program_sha256": "3e5066a64bb07230f4fab67e7775f138b631ab048d1e2abf2dc719d85a5ee145",
+   "gate1_payloads": "passed",
+   "gate2_operator": "passed",
+   "accepted": true,
+   "executable": true,
+   "tier2_inputs": {
+    "source": "real_training_payload",
+    "split": "acceptance",
+    "order": 303,
+    "calls": "every call of the case the corpus records in that order's training step, in call order: all of them, or the subset the model declares",
+    "speedup": "sum of the baseline's per-call medians over the candidate's",
+    "corpus": {
+     "corpus_id": "megafold-real-training-payloads@02756ec482916d94",
+     "corpus_sha256": "02756ec482916d945dfdd59e6afbaec124284f2740bd562196ee52c048844c3c",
+     "schema": "evograd-real-payload-corpus/1",
+     "reference": null
+    },
+    "payload_ids": [
+     "o303/relu/diffusion_module.atompair_feats_mlp/diffusion_module.atompair_feats_mlp.1#0",
+     "o303/relu/diffusion_module.atompair_feats_mlp/diffusion_module.atompair_feats_mlp.3#11",
+     "o303/relu/diffusion_module.atompair_feats_mlp/diffusion_module.atompair_feats_mlp.3#23"
+    ]
+   },
+   "tier2": {
+    "eager": {
+     "route": "autograd",
+     "speedup": 0.4081404890454979,
+     "ci95": {
+      "iterations": 2000,
+      "low": 0.39597579371825137,
+      "high": 0.427057202646321
+     },
+     "candidate_ms": 0.4728960022330284,
+     "baseline_ms": 0.19300800561904907,
+     "speedup_forward": 1.0080550254287428,
+     "speedup_backward": 0.43140602139467393
+    },
+    "torch_compile": {
+     "route": "autograd",
+     "speedup": 1.5577478206131201,
+     "ci95": {
+      "iterations": 2000,
+      "low": 1.4924740600100843,
+      "high": 1.6469635051748834
+     },
+     "candidate_ms": 0.47683199495077133,
+     "baseline_ms": 0.7427840009331703,
+     "speedup_forward": 3.1417896279189996,
+     "speedup_backward": 1.302429059357655
+    }
+   }
+  },
+  "relu/diffusion_module.atom_feats_to_pooled_token.proj": {
+   "task": "relu",
+   "level": 1,
+   "family": "activation",
+   "frequency": 12,
+   "recorded": 3,
+   "searched": false,
+   "reason": "not_time_max_config",
+   "of": null,
+   "submitted": false
+  },
+  "layernorm_no_affine/input_embedder.atom_transformer.layers.0.adaptive_norm.norm": {
+   "task": "layernorm_no_affine",
+   "level": 1,
+   "family": "norm",
+   "frequency": 6,
+   "recorded": 3,
+   "searched": false,
+   "reason": "not_time_max_config",
+   "of": null,
+   "submitted": false
+  },
+  "layernorm_no_affine/diffusion_module.atom_encoder.layers.0.adaptive_norm.norm": {
+   "task": "layernorm_no_affine",
+   "level": 1,
+   "family": "norm",
+   "frequency": 144,
+   "recorded": 3,
+   "searched": false,
+   "reason": "not_time_max_config",
+   "of": null,
+   "submitted": false
+  },
+  "layernorm_no_affine/diffusion_module.token_transformer.layers.0.adaptive_norm.norm": {
+   "task": "layernorm_no_affine",
+   "level": 1,
+   "family": "norm",
+   "frequency": 576,
+   "recorded": 3,
+   "searched": true,
+   "reason": null,
+   "of": null,
+   "submitted": true,
+   "program": "/work/hdd/bcjw/hding4/adbench-sol-azure/openevolve/megafold/runs/openevolve/layernorm_no_affine__diffusion_module.token_transformer.layers.0.adaptive_norm.norm/submission.py",
+   "program_sha256": "accfde2d3ff7069a36ccce87ec2fcb36bb5b9b52e0a830a34e73c8222a59db38",
+   "gate1_payloads": "passed",
+   "gate2_operator": "passed",
+   "accepted": true,
+   "executable": true,
+   "tier2_inputs": {
+    "source": "real_training_payload",
+    "split": "acceptance",
+    "order": 303,
+    "calls": "every call of the case the corpus records in that order's training step, in call order: all of them, or the subset the model declares",
+    "speedup": "sum of the baseline's per-call medians over the candidate's",
+    "corpus": {
+     "corpus_id": "megafold-real-training-payloads@02756ec482916d94",
+     "corpus_sha256": "02756ec482916d945dfdd59e6afbaec124284f2740bd562196ee52c048844c3c",
+     "schema": "evograd-real-payload-corpus/1",
+     "reference": null
+    },
+    "payload_ids": [
+     "o303/layernorm_no_affine/diffusion_module.token_transformer.layers.0.adaptive_norm.norm/diffusion_module.token_transformer.layers.0.2.adaptive_norm.norm#0",
+     "o303/layernorm_no_affine/diffusion_module.token_transformer.layers.0.adaptive_norm.norm/diffusion_module.token_transformer.layers.23.3.adaptive_norm.norm#287",
+     "o303/layernorm_no_affine/diffusion_module.token_transformer.layers.0.adaptive_norm.norm/diffusion_module.token_transformer.layers.23.3.adaptive_norm.norm#575"
+    ]
+   },
+   "tier2": {
+    "eager": {
+     "route": "autograd",
+     "speedup": 0.3959172682484955,
+     "ci95": {
+      "iterations": 2000,
+      "low": 0.38165561687914074,
+      "high": 0.41795693329651296
+     },
+     "candidate_ms": 0.5321919992566109,
+     "baseline_ms": 0.2107040025293827,
+     "speedup_forward": 0.882475297272623,
+     "speedup_backward": 0.3774283061876868
+    },
+    "torch_compile": {
+     "route": "autograd",
+     "speedup": 1.4465745702280681,
+     "ci95": {
+      "iterations": 2000,
+      "low": 1.4209557021978672,
+      "high": 1.4982266768859498
+     },
+     "candidate_ms": 0.5224480107426643,
+     "baseline_ms": 0.7557600066065788,
+     "speedup_forward": 10.197094174636645,
+     "speedup_backward": 1.0523722410142284
+    }
+   }
+  },
+  "layernorm_no_bias/input_embedder.atom_transformer.layers.0.adaptive_norm.norm_cond": {
+   "task": "layernorm_no_bias",
+   "level": 1,
+   "family": "norm",
+   "frequency": 6,
+   "recorded": 3,
+   "searched": false,
+   "reason": "not_time_max_config",
+   "of": null,
+   "submitted": false
+  },
+  "layernorm_no_bias/diffusion_module.atom_encoder.layers.0.adaptive_norm.norm_cond": {
+   "task": "layernorm_no_bias",
+   "level": 1,
+   "family": "norm",
+   "frequency": 144,
+   "recorded": 3,
+   "searched": false,
+   "reason": "not_time_max_config",
+   "of": null,
+   "submitted": false
+  },
+  "layernorm_no_bias/diffusion_module.token_transformer.layers.0.adaptive_norm.norm_cond": {
+   "task": "layernorm_no_bias",
+   "level": 1,
+   "family": "norm",
+   "frequency": 576,
+   "recorded": 3,
+   "searched": true,
+   "reason": null,
+   "of": null,
+   "submitted": true,
+   "program": "/work/hdd/bcjw/hding4/adbench-sol-azure/openevolve/megafold/runs/openevolve/layernorm_no_bias__diffusion_module.token_transformer.layers.0.adaptive_norm.norm_cond/submission.py",
+   "program_sha256": "9e535d9fcb4df1a93a0f06337be89066990b9c17a137bed3966e18e3c9acf5a1",
+   "gate1_payloads": "passed",
+   "gate2_operator": "passed",
+   "accepted": true,
+   "executable": true,
+   "tier2_inputs": {
+    "source": "real_training_payload",
+    "split": "acceptance",
+    "order": 303,
+    "calls": "every call of the case the corpus records in that order's training step, in call order: all of them, or the subset the model declares",
+    "speedup": "sum of the baseline's per-call medians over the candidate's",
+    "corpus": {
+     "corpus_id": "megafold-real-training-payloads@02756ec482916d94",
+     "corpus_sha256": "02756ec482916d945dfdd59e6afbaec124284f2740bd562196ee52c048844c3c",
+     "schema": "evograd-real-payload-corpus/1",
+     "reference": null
+    },
+    "payload_ids": [
+     "o303/layernorm_no_bias/diffusion_module.token_transformer.layers.0.adaptive_norm.norm_cond/diffusion_module.token_transformer.layers.0.2.adaptive_norm.norm_cond#0",
+     "o303/layernorm_no_bias/diffusion_module.token_transformer.layers.0.adaptive_norm.norm_cond/diffusion_module.token_transformer.layers.23.3.adaptive_norm.norm_cond#287",
+     "o303/layernorm_no_bias/diffusion_module.token_transformer.layers.0.adaptive_norm.norm_cond/diffusion_module.token_transformer.layers.23.3.adaptive_norm.norm_cond#575"
+    ]
+   },
+   "tier2": {
+    "eager": {
+     "route": "autograd",
+     "speedup": 0.36202141919261077,
+     "ci95": {
+      "iterations": 2000,
+      "low": 0.34490333110937105,
+      "high": 0.37496828068965804
+     },
+     "candidate_ms": 0.7772799879312515,
+     "baseline_ms": 0.28139200434088707,
+     "speedup_forward": 1.1847004260943015,
+     "speedup_backward": 0.2992199069517384
+    },
+    "torch_compile": {
+     "route": "autograd",
+     "speedup": 1.1832280628775214,
+     "ci95": {
+      "iterations": 2000,
+      "low": 1.1767986125522896,
+      "high": 1.206280988386572
+     },
+     "candidate_ms": 0.734559990465641,
+     "baseline_ms": 0.8691519945859909,
+     "speedup_forward": 5.036520191214238,
+     "speedup_backward": 0.8626748057272032
+    }
+   }
+  },
+  "linear/input_embedder.atom_transformer.layers.0.2.adaptive_norm.to_gamma": {
+   "task": "linear",
+   "level": 1,
+   "family": "gemm",
+   "frequency": 6,
+   "recorded": 3,
+   "searched": false,
+   "reason": "vendor",
+   "of": null,
+   "submitted": false
+  },
+  "linear/input_embedder.atom_transformer.layers.0.fn.attn.to_q": {
+   "task": "linear",
+   "level": 1,
+   "family": "gemm",
+   "frequency": 3,
+   "recorded": 3,
+   "searched": false,
+   "reason": "vendor",
+   "of": null,
+   "submitted": false
+  },
+  "linear/input_embedder.atom_transformer.layers.0.fn.attn.to_gates": {
+   "task": "linear",
+   "level": 1,
+   "family": "gemm",
+   "frequency": 3,
+   "recorded": 3,
+   "searched": false,
+   "reason": "vendor",
+   "of": null,
+   "submitted": false
+  },
+  "linear/input_embedder.atom_transformer.layers.0.2.to_adaln_zero_gamma": {
+   "task": "linear",
+   "level": 1,
+   "family": "gemm",
+   "frequency": 6,
+   "recorded": 3,
+   "searched": false,
+   "reason": "vendor",
+   "of": null,
+   "submitted": false
+  },
+  "linear/msa_module.layers.0.tri_attn_starting.fn.attn.to_q": {
+   "task": "linear",
+   "level": 1,
+   "family": "gemm",
+   "frequency": 104,
+   "recorded": 3,
+   "searched": false,
+   "reason": "vendor",
+   "of": null,
+   "submitted": false
+  },
+  "linear/msa_module.layers.0.tri_attn_starting.fn.attn.to_gates": {
+   "task": "linear",
+   "level": 1,
+   "family": "gemm",
+   "frequency": 104,
+   "recorded": 3,
+   "searched": false,
+   "reason": "vendor",
+   "of": null,
+   "submitted": false
+  },
+  "linear/pairformer.layers.0.fn.attn.to_q": {
+   "task": "linear",
+   "level": 1,
+   "family": "gemm",
+   "frequency": 48,
+   "recorded": 3,
+   "searched": false,
+   "reason": "vendor",
+   "of": null,
+   "submitted": false
+  },
+  "linear/pairformer.layers.0.fn.attn.to_gates": {
+   "task": "linear",
+   "level": 1,
+   "family": "gemm",
+   "frequency": 48,
+   "recorded": 3,
+   "searched": false,
+   "reason": "vendor",
+   "of": null,
+   "submitted": false
+  },
+  "linear/diffusion_module.single_conditioner.fourier_embed.proj": {
+   "task": "linear",
+   "level": 1,
+   "family": "gemm",
+   "frequency": 12,
+   "recorded": 3,
+   "searched": false,
+   "reason": "vendor",
+   "of": null,
+   "submitted": false
+  },
+  "linear/diffusion_module.atom_encoder.layers.0.2.adaptive_norm.to_gamma": {
+   "task": "linear",
+   "level": 1,
+   "family": "gemm",
+   "frequency": 144,
+   "recorded": 3,
+   "searched": false,
+   "reason": "vendor",
+   "of": null,
+   "submitted": false
+  },
+  "linear/diffusion_module.atom_encoder.layers.0.fn.attn.to_q": {
+   "task": "linear",
+   "level": 1,
+   "family": "gemm",
+   "frequency": 72,
+   "recorded": 3,
+   "searched": false,
+   "reason": "vendor",
+   "of": null,
+   "submitted": false
+  },
+  "linear/diffusion_module.atom_encoder.layers.0.fn.attn.to_gates": {
+   "task": "linear",
+   "level": 1,
+   "family": "gemm",
+   "frequency": 72,
+   "recorded": 3,
+   "searched": false,
+   "reason": "vendor",
+   "of": null,
+   "submitted": false
+  },
+  "linear/diffusion_module.atom_encoder.layers.0.2.to_adaln_zero_gamma": {
+   "task": "linear",
+   "level": 1,
+   "family": "gemm",
+   "frequency": 144,
+   "recorded": 3,
+   "searched": false,
+   "reason": "vendor",
+   "of": null,
+   "submitted": false
+  },
+  "linear/diffusion_module.token_transformer.layers.0.2.adaptive_norm.to_gamma": {
+   "task": "linear",
+   "level": 1,
+   "family": "gemm",
+   "frequency": 576,
+   "recorded": 3,
+   "searched": false,
+   "reason": "vendor",
+   "of": null,
+   "submitted": false
+  },
+  "linear/diffusion_module.token_transformer.layers.0.fn.attn.to_q": {
+   "task": "linear",
+   "level": 1,
+   "family": "gemm",
+   "frequency": 288,
+   "recorded": 3,
+   "searched": false,
+   "reason": "vendor",
+   "of": null,
+   "submitted": false
+  },
+  "linear/diffusion_module.token_transformer.layers.0.fn.attn.to_gates": {
+   "task": "linear",
+   "level": 1,
+   "family": "gemm",
+   "frequency": 288,
+   "recorded": 3,
+   "searched": false,
+   "reason": "vendor",
+   "of": null,
+   "submitted": false
+  },
+  "linear/diffusion_module.token_transformer.layers.0.2.to_adaln_zero_gamma": {
+   "task": "linear",
+   "level": 1,
+   "family": "gemm",
+   "frequency": 576,
+   "recorded": 3,
+   "searched": false,
+   "reason": "vendor",
+   "of": null,
+   "submitted": false
+  },
+  "linear/confidence_head.pairformer_stack.layers.0.tri_attn_starting.fn.attn.to_q": {
+   "task": "linear",
+   "level": 1,
+   "family": "gemm",
+   "frequency": 8,
+   "recorded": 3,
+   "searched": false,
+   "reason": "vendor",
+   "of": null,
+   "submitted": false
+  },
+  "linear/confidence_head.pairformer_stack.layers.0.tri_attn_starting.fn.attn.to_gates": {
+   "task": "linear",
+   "level": 1,
+   "family": "gemm",
+   "frequency": 8,
+   "recorded": 3,
+   "searched": false,
+   "reason": "vendor",
+   "of": null,
+   "submitted": false
+  },
+  "linear/confidence_head.pairformer_stack.layers.0.fn.attn.to_q": {
+   "task": "linear",
+   "level": 1,
+   "family": "gemm",
+   "frequency": 4,
+   "recorded": 3,
+   "searched": false,
+   "reason": "vendor",
+   "of": null,
+   "submitted": false
+  },
+  "linear/confidence_head.pairformer_stack.layers.0.fn.attn.to_gates": {
+   "task": "linear",
+   "level": 1,
+   "family": "gemm",
+   "frequency": 4,
+   "recorded": 3,
+   "searched": false,
+   "reason": "vendor",
+   "of": null,
+   "submitted": false
+  },
+  "linear/confidence_head.ligand_affinity_pooling.pooled_transform": {
+   "task": "linear",
+   "level": 1,
+   "family": "gemm",
+   "frequency": 1,
+   "recorded": 1,
+   "searched": false,
+   "reason": "vendor",
+   "of": null,
+   "submitted": false
+  },
+  "sigmoid/input_embedder.atom_transformer.layers.0.2.adaptive_norm.to_gamma": {
+   "task": "sigmoid",
+   "level": 1,
+   "family": "activation",
+   "frequency": 6,
+   "recorded": 3,
+   "searched": false,
+   "reason": "not_time_max_config",
+   "of": null,
+   "submitted": false
+  },
+  "sigmoid/input_embedder.atom_transformer.layers.0.fn.attn": {
+   "task": "sigmoid",
+   "level": 1,
+   "family": "activation",
+   "frequency": 3,
+   "recorded": 3,
+   "searched": false,
+   "reason": "not_time_max_config",
+   "of": null,
+   "submitted": false
+  },
+  "sigmoid/input_embedder.atom_transformer.layers.0.2.to_adaln_zero_gamma": {
+   "task": "sigmoid",
+   "level": 1,
+   "family": "activation",
+   "frequency": 6,
+   "recorded": 3,
+   "searched": false,
+   "reason": "not_time_max_config",
+   "of": null,
+   "submitted": false
+  },
+  "sigmoid/msa_module.layers.0": {
+   "task": "sigmoid",
+   "level": 1,
+   "family": "activation",
+   "frequency": 4,
+   "recorded": 1,
+   "searched": false,
+   "reason": "not_time_max_config",
+   "of": null,
+   "submitted": false
+  },
+  "sigmoid/msa_module.layers.0.tri_mult_outgoing": {
+   "task": "sigmoid",
+   "level": 1,
+   "family": "activation",
+   "frequency": 52,
+   "recorded": 3,
+   "searched": false,
+   "reason": "not_time_max_config",
+   "of": null,
+   "submitted": false
+  },
+  "sigmoid/msa_module.layers.0.tri_mult_incoming": {
+   "task": "sigmoid",
+   "level": 1,
+   "family": "activation",
+   "frequency": 52,
+   "recorded": 3,
+   "searched": false,
+   "reason": "not_time_max_config",
+   "of": null,
+   "submitted": false
+  },
+  "sigmoid/msa_module.layers.0.tri_attn_starting.fn.attn": {
+   "task": "sigmoid",
+   "level": 1,
+   "family": "activation",
+   "frequency": 104,
+   "recorded": 3,
+   "searched": false,
+   "reason": "not_time_max_config",
+   "of": null,
+   "submitted": false
+  },
+  "sigmoid/pairformer.layers.0.fn.attn": {
+   "task": "sigmoid",
+   "level": 1,
+   "family": "activation",
+   "frequency": 48,
+   "recorded": 3,
+   "searched": false,
+   "reason": "not_time_max_config",
+   "of": null,
+   "submitted": false
+  },
+  "sigmoid/diffusion_module.atom_encoder.layers.0.2.adaptive_norm.to_gamma": {
+   "task": "sigmoid",
+   "level": 1,
+   "family": "activation",
+   "frequency": 144,
+   "recorded": 3,
+   "searched": false,
+   "reason": "not_time_max_config",
+   "of": null,
+   "submitted": false
+  },
+  "sigmoid/diffusion_module.atom_encoder.layers.0.fn.attn": {
+   "task": "sigmoid",
+   "level": 1,
+   "family": "activation",
+   "frequency": 72,
+   "recorded": 3,
+   "searched": false,
+   "reason": "not_time_max_config",
+   "of": null,
+   "submitted": false
+  },
+  "sigmoid/diffusion_module.atom_encoder.layers.0.2.to_adaln_zero_gamma": {
+   "task": "sigmoid",
+   "level": 1,
+   "family": "activation",
+   "frequency": 144,
+   "recorded": 3,
+   "searched": false,
+   "reason": "not_time_max_config",
+   "of": null,
+   "submitted": false
+  },
+  "sigmoid/diffusion_module.token_transformer.layers.0.2.adaptive_norm.to_gamma": {
+   "task": "sigmoid",
+   "level": 1,
+   "family": "activation",
+   "frequency": 576,
+   "recorded": 3,
+   "searched": false,
+   "reason": "not_time_max_config",
+   "of": null,
+   "submitted": false
+  },
+  "sigmoid/diffusion_module.token_transformer.layers.0.fn.attn": {
+   "task": "sigmoid",
+   "level": 1,
+   "family": "activation",
+   "frequency": 288,
+   "recorded": 3,
+   "searched": false,
+   "reason": "not_time_max_config",
+   "of": null,
+   "submitted": false
+  },
+  "sigmoid/diffusion_module.token_transformer.layers.0.2.to_adaln_zero_gamma": {
+   "task": "sigmoid",
+   "level": 1,
+   "family": "activation",
+   "frequency": 576,
+   "recorded": 3,
+   "searched": true,
+   "reason": null,
+   "of": null,
+   "submitted": true,
+   "program": "/work/hdd/bcjw/hding4/adbench-sol-azure/openevolve/megafold/runs/openevolve/sigmoid__diffusion_module.token_transformer.layers.0.2.to_adaln_zero_gamma/submission.py",
+   "program_sha256": "ad2276935777c33b626ba2e2932dc06c5ec5e1baf1d53c111170740fa1e48044",
+   "gate1_payloads": "passed",
+   "gate2_operator": "passed",
+   "accepted": true,
+   "executable": true,
+   "tier2_inputs": {
+    "source": "real_training_payload",
+    "split": "acceptance",
+    "order": 303,
+    "calls": "every call of the case the corpus records in that order's training step, in call order: all of them, or the subset the model declares",
+    "speedup": "sum of the baseline's per-call medians over the candidate's",
+    "corpus": {
+     "corpus_id": "megafold-real-training-payloads@02756ec482916d94",
+     "corpus_sha256": "02756ec482916d945dfdd59e6afbaec124284f2740bd562196ee52c048844c3c",
+     "schema": "evograd-real-payload-corpus/1",
+     "reference": null
+    },
+    "payload_ids": [
+     "o303/sigmoid/diffusion_module.token_transformer.layers.0.2.to_adaln_zero_gamma/diffusion_module.token_transformer.layers.0.2.to_adaln_zero_gamma.1#0",
+     "o303/sigmoid/diffusion_module.token_transformer.layers.0.2.to_adaln_zero_gamma/diffusion_module.token_transformer.layers.23.3.to_adaln_zero_gamma.1#287",
+     "o303/sigmoid/diffusion_module.token_transformer.layers.0.2.to_adaln_zero_gamma/diffusion_module.token_transformer.layers.23.3.to_adaln_zero_gamma.1#575"
+    ]
+   },
+   "tier2": {
+    "eager": {
+     "route": "autograd",
+     "speedup": 0.382392299604543,
+     "ci95": {
+      "iterations": 2000,
+      "low": 0.37291449899521967,
+      "high": 0.389817084418025
+     },
+     "candidate_ms": 0.4185439944267273,
+     "baseline_ms": 0.1600480005145073,
+     "speedup_forward": 1.0877470480951037,
+     "speedup_backward": 0.423949643821506
+    },
+    "torch_compile": {
+     "route": "autograd",
+     "speedup": 1.5871432229109583,
+     "ci95": {
+      "iterations": 2000,
+      "low": 1.5358259900493763,
+      "high": 1.6518023710204994
+     },
+     "candidate_ms": 0.45075200498104095,
+     "baseline_ms": 0.7154079899191856,
+     "speedup_forward": 10.570417422974051,
+     "speedup_backward": 1.2416841998059711
+    }
+   }
+  },
+  "sigmoid/confidence_head.pairformer_stack.layers.0.tri_mult_outgoing": {
+   "task": "sigmoid",
+   "level": 1,
+   "family": "activation",
+   "frequency": 4,
+   "recorded": 3,
+   "searched": false,
+   "reason": "not_time_max_config",
+   "of": null,
+   "submitted": false
+  },
+  "sigmoid/confidence_head.pairformer_stack.layers.0.tri_mult_incoming": {
+   "task": "sigmoid",
+   "level": 1,
+   "family": "activation",
+   "frequency": 4,
+   "recorded": 3,
+   "searched": false,
+   "reason": "not_time_max_config",
+   "of": null,
+   "submitted": false
+  },
+  "sigmoid/confidence_head.pairformer_stack.layers.0.tri_attn_starting.fn.attn": {
+   "task": "sigmoid",
+   "level": 1,
+   "family": "activation",
+   "frequency": 8,
+   "recorded": 3,
+   "searched": false,
+   "reason": "not_time_max_config",
+   "of": null,
+   "submitted": false
+  },
+  "sigmoid/confidence_head.pairformer_stack.layers.0.fn.attn": {
+   "task": "sigmoid",
+   "level": 1,
+   "family": "activation",
+   "frequency": 4,
+   "recorded": 3,
+   "searched": false,
+   "reason": "not_time_max_config",
+   "of": null,
+   "submitted": false
+  },
+  "sigmoid/loss.smooth_lddt_loss": {
+   "task": "sigmoid",
+   "level": 1,
+   "family": "activation",
+   "frequency": 12,
+   "recorded": 3,
+   "searched": false,
+   "reason": "not_time_max_config",
+   "of": null,
+   "submitted": false
+  },
+  "softmax/input_embedder.atom_transformer.layers.0.fn.attn.attend": {
+   "task": "softmax",
+   "level": 1,
+   "family": "reduction",
+   "frequency": 3,
+   "recorded": 3,
+   "searched": false,
+   "reason": "not_time_max_config",
+   "of": null,
+   "submitted": false
+  },
+  "softmax/msa_module.layers.0": {
+   "task": "softmax",
+   "level": 1,
+   "family": "reduction",
+   "frequency": 4,
+   "recorded": 3,
+   "searched": false,
+   "reason": "not_time_max_config",
+   "of": null,
+   "submitted": false
+  },
+  "softmax/msa_module.layers.0.tri_attn_starting.fn.attn.attend": {
+   "task": "softmax",
+   "level": 1,
+   "family": "reduction",
+   "frequency": 104,
+   "recorded": 3,
+   "searched": true,
+   "reason": null,
+   "of": null,
+   "submitted": true,
+   "program": "/work/hdd/bcjw/hding4/adbench-sol-azure/openevolve/megafold/runs/openevolve/softmax__msa_module.layers.0.tri_attn_starting.fn.attn.attend/submission.py",
+   "program_sha256": "b0e017009137efc34f08bdf1592a624839f9a1bccba2d1a1b7296a9251e10e64",
+   "gate1_payloads": "passed",
+   "gate2_operator": "passed",
+   "accepted": true,
+   "executable": true,
+   "tier2_inputs": {
+    "source": "real_training_payload",
+    "split": "acceptance",
+    "order": 303,
+    "calls": "every call of the case the corpus records in that order's training step, in call order: all of them, or the subset the model declares",
+    "speedup": "sum of the baseline's per-call medians over the candidate's",
+    "corpus": {
+     "corpus_id": "megafold-real-training-payloads@02756ec482916d94",
+     "corpus_sha256": "02756ec482916d945dfdd59e6afbaec124284f2740bd562196ee52c048844c3c",
+     "schema": "evograd-real-payload-corpus/1",
+     "reference": null
+    },
+    "payload_ids": [
+     "o303/softmax/msa_module.layers.0.tri_attn_starting.fn.attn.attend/msa_module.layers.0.3.tri_attn_starting.fn.attn.attend#0",
+     "o303/softmax/msa_module.layers.0.tri_attn_starting.fn.attn.attend/pairformer.layers.21.0.tri_attn_ending.fn.attn.attend#51",
+     "o303/softmax/msa_module.layers.0.tri_attn_starting.fn.attn.attend/pairformer.layers.47.0.tri_attn_ending.fn.attn.attend#103"
+    ]
+   },
+   "tier2": {
+    "eager": {
+     "route": "autograd",
+     "speedup": 1.5973641635424443,
+     "ci95": {
+      "iterations": 2000,
+      "low": 1.5947758867219524,
+      "high": 1.598785499176254
+     },
+     "candidate_ms": 3.707647979259491,
+     "baseline_ms": 5.92246401309967,
+     "speedup_forward": 1.0005517396549357,
+     "speedup_backward": 1.9950026389004212
+    },
+    "torch_compile": {
+     "route": "autograd",
+     "speedup": 0.997583668859421,
+     "ci95": {
+      "iterations": 2000,
+      "low": 0.997316596500126,
+      "high": 0.9977990377283175
+     },
+     "candidate_ms": 3.7080799341201782,
+     "baseline_ms": 3.699119985103607,
+     "speedup_forward": 0.9957539086037477,
+     "speedup_backward": 0.9990062055202655
+    }
+   }
+  },
+  "softmax/pairformer.layers.0.fn.attn.attend": {
+   "task": "softmax",
+   "level": 1,
+   "family": "reduction",
+   "frequency": 48,
+   "recorded": 3,
+   "searched": false,
+   "reason": "not_time_max_config",
+   "of": null,
+   "submitted": false
+  },
+  "softmax/diffusion_module.atom_encoder.layers.0.fn.attn.attend": {
+   "task": "softmax",
+   "level": 1,
+   "family": "reduction",
+   "frequency": 72,
+   "recorded": 3,
+   "searched": false,
+   "reason": "not_time_max_config",
+   "of": null,
+   "submitted": false
+  },
+  "softmax/diffusion_module.token_transformer.layers.0.fn.attn.attend": {
+   "task": "softmax",
+   "level": 1,
+   "family": "reduction",
+   "frequency": 288,
+   "recorded": 3,
+   "searched": false,
+   "reason": "not_time_max_config",
+   "of": null,
+   "submitted": false
+  },
+  "softmax/confidence_head.pairformer_stack.layers.0.tri_attn_starting.fn.attn.attend": {
+   "task": "softmax",
+   "level": 1,
+   "family": "reduction",
+   "frequency": 8,
+   "recorded": 3,
+   "searched": false,
+   "reason": "not_time_max_config",
+   "of": null,
+   "submitted": false
+  },
+  "softmax/confidence_head.pairformer_stack.layers.0.fn.attn.attend": {
+   "task": "softmax",
+   "level": 1,
+   "family": "reduction",
+   "frequency": 4,
+   "recorded": 3,
+   "searched": false,
+   "reason": "not_time_max_config",
+   "of": null,
+   "submitted": false
+  },
+  "swiglu/input_embedder.atom_transformer.layers.0.3.fn.ff": {
+   "task": "swiglu",
+   "level": 1,
+   "family": "activation",
+   "frequency": 3,
+   "recorded": 3,
+   "searched": false,
+   "reason": "not_time_max_config",
+   "of": null,
+   "submitted": false
+  },
+  "swiglu/msa_module.layers.0.2.ff": {
+   "task": "swiglu",
+   "level": 1,
+   "family": "activation",
+   "frequency": 4,
+   "recorded": 1,
+   "searched": true,
+   "reason": null,
+   "of": null,
+   "submitted": true,
+   "program": "/work/hdd/bcjw/hding4/adbench-sol-azure/openevolve/megafold/runs/openevolve/swiglu__msa_module.layers.0.2.ff/submission.py",
+   "program_sha256": "94526ca77b9626909d6af8210399c3e7c93f783d5d663d4dd945b7dd1f0920d0",
+   "gate1_payloads": "passed",
+   "gate2_operator": "passed",
+   "accepted": true,
+   "executable": true,
+   "tier2_inputs": {
+    "source": "real_training_payload",
+    "split": "acceptance",
+    "order": 303,
+    "calls": "every call of the case the corpus records in that order's training step, in call order: all of them, or the subset the model declares",
+    "speedup": "sum of the baseline's per-call medians over the candidate's",
+    "corpus": {
+     "corpus_id": "megafold-real-training-payloads@02756ec482916d94",
+     "corpus_sha256": "02756ec482916d945dfdd59e6afbaec124284f2740bd562196ee52c048844c3c",
+     "schema": "evograd-real-payload-corpus/1",
+     "reference": null
+    },
+    "payload_ids": [
+     "o303/swiglu/msa_module.layers.0.2.ff/msa_module.layers.0.2.ff.1#0"
+    ]
+   },
+   "tier2": {
+    "eager": {
+     "route": "autograd",
+     "speedup": 3.0125185442355353,
+     "ci95": {
+      "iterations": 2000,
+      "low": 2.998944512673203,
+      "high": 3.017437120417889
+     },
+     "candidate_ms": 5.154592037200928,
+     "baseline_ms": 15.528304100036621,
+     "speedup_forward": 3.317031935034193,
+     "speedup_backward": 2.7621891318768457
+    },
+    "torch_compile": {
+     "route": "autograd",
+     "speedup": 0.9948976901975605,
+     "ci95": {
+      "iterations": 2000,
+      "low": 0.9947053037790797,
+      "high": 0.9949904266152584
+     },
+     "candidate_ms": 5.155360221862793,
+     "baseline_ms": 5.129055976867676,
+     "speedup_forward": 0.9899841305122252,
+     "speedup_backward": 0.9986894777625104
+    },
+    "megafold": {
+     "route": "autograd",
+     "speedup": 3.352912266365862,
+     "ci95": {
+      "iterations": 2000,
+      "low": 3.3504596892381966,
+      "high": 3.353403581020077
+     },
+     "candidate_ms": 5.1538238525390625,
+     "baseline_ms": 17.280319213867188,
+     "speedup_forward": 4.3256936361811835,
+     "speedup_backward": 2.766308729728472
+    }
+   }
+  },
+  "swiglu/msa_module.layers.0.3.pairwise_transition.ff": {
+   "task": "swiglu",
+   "level": 1,
+   "family": "activation",
+   "frequency": 52,
+   "recorded": 3,
+   "searched": false,
+   "reason": "not_time_max_config",
+   "of": null,
+   "submitted": false
+  },
+  "swiglu/pairformer.layers.0.2.ff": {
+   "task": "swiglu",
+   "level": 1,
+   "family": "activation",
+   "frequency": 48,
+   "recorded": 3,
+   "searched": false,
+   "reason": "not_time_max_config",
+   "of": null,
+   "submitted": false
+  },
+  "swiglu/diffusion_module.single_conditioner.transitions.0.ff": {
+   "task": "swiglu",
+   "level": 1,
+   "family": "activation",
+   "frequency": 24,
+   "recorded": 3,
+   "searched": false,
+   "reason": "not_time_max_config",
+   "of": null,
+   "submitted": false
+  },
+  "swiglu/diffusion_module.pairwise_conditioner.transitions.0.ff": {
+   "task": "swiglu",
+   "level": 1,
+   "family": "activation",
+   "frequency": 24,
+   "recorded": 3,
+   "searched": false,
+   "reason": "not_time_max_config",
+   "of": null,
+   "submitted": false
+  },
+  "swiglu/diffusion_module.atom_encoder.layers.0.3.fn.ff": {
+   "task": "swiglu",
+   "level": 1,
+   "family": "activation",
+   "frequency": 72,
+   "recorded": 3,
+   "searched": false,
+   "reason": "not_time_max_config",
+   "of": null,
+   "submitted": false
+  },
+  "swiglu/diffusion_module.token_transformer.layers.0.3.fn.ff": {
+   "task": "swiglu",
+   "level": 1,
+   "family": "activation",
+   "frequency": 288,
+   "recorded": 3,
+   "searched": false,
+   "reason": "not_time_max_config",
+   "of": null,
+   "submitted": false
+  },
+  "swiglu/confidence_head.pairformer_stack.layers.0.0.pairwise_transition.ff": {
+   "task": "swiglu",
+   "level": 1,
+   "family": "activation",
+   "frequency": 4,
+   "recorded": 3,
+   "searched": false,
+   "reason": "not_time_max_config",
+   "of": null,
+   "submitted": false
+  },
+  "swiglu/confidence_head.pairformer_stack.layers.0.2.ff": {
+   "task": "swiglu",
+   "level": 1,
+   "family": "activation",
+   "frequency": 4,
+   "recorded": 3,
+   "searched": false,
+   "reason": "not_time_max_config",
+   "of": null,
+   "submitted": false
+  },
+  "glu/msa_module.layers.0.tri_mult_outgoing.glu": {
+   "task": "glu",
+   "level": 1,
+   "family": "activation",
+   "frequency": 52,
+   "recorded": 3,
+   "searched": true,
+   "reason": null,
+   "of": null,
+   "submitted": true,
+   "program": "/work/hdd/bcjw/hding4/adbench-sol-azure/openevolve/megafold/runs/openevolve/glu__msa_module.layers.0.tri_mult_outgoing.glu/submission.py",
+   "program_sha256": "ab3210a8d64e8d08f060080305b1446e5dcbafb68bbfe4a22992635fa26b2b00",
+   "gate1_payloads": "passed",
+   "gate2_operator": "passed",
+   "accepted": true,
+   "executable": true,
+   "tier2_inputs": {
+    "source": "real_training_payload",
+    "split": "acceptance",
+    "order": 303,
+    "calls": "every call of the case the corpus records in that order's training step, in call order: all of them, or the subset the model declares",
+    "speedup": "sum of the baseline's per-call medians over the candidate's",
+    "corpus": {
+     "corpus_id": "megafold-real-training-payloads@02756ec482916d94",
+     "corpus_sha256": "02756ec482916d945dfdd59e6afbaec124284f2740bd562196ee52c048844c3c",
+     "schema": "evograd-real-payload-corpus/1",
+     "reference": null
+    },
+    "payload_ids": [
+     "o303/glu/msa_module.layers.0.tri_mult_outgoing.glu/msa_module.layers.0.3.tri_mult_outgoing.glu#0",
+     "o303/glu/msa_module.layers.0.tri_mult_outgoing.glu/pairformer.layers.21.0.tri_mult_outgoing.glu#25",
+     "o303/glu/msa_module.layers.0.tri_mult_outgoing.glu/pairformer.layers.47.0.tri_mult_outgoing.glu#51"
+    ]
+   },
+   "tier2": {
+    "eager": {
+     "route": "autograd",
+     "speedup": 1.6409624003085108,
+     "ci95": {
+      "iterations": 2000,
+      "low": 1.614650708763552,
+      "high": 1.6401382274835394
+     },
+     "candidate_ms": 0.5193440094590187,
+     "baseline_ms": 0.8522239923477173,
+     "speedup_forward": 1.8225145466875137,
+     "speedup_backward": 1.5200235266114892
+    },
+    "torch_compile": {
+     "route": "autograd",
+     "speedup": 1.4645445280175167,
+     "ci95": {
+      "iterations": 2000,
+      "low": 1.4358475776505801,
+      "high": 1.5058076672406862
+     },
+     "candidate_ms": 0.5187360122799873,
+     "baseline_ms": 0.7597119882702827,
+     "speedup_forward": 1.3104479325268141,
+     "speedup_backward": 1.5436304702632657
+    }
+   }
+  },
+  "glu/msa_module.layers.0.tri_mult_incoming.glu": {
+   "task": "glu",
+   "level": 1,
+   "family": "activation",
+   "frequency": 52,
+   "recorded": 3,
+   "searched": false,
+   "reason": "not_time_max_config",
+   "of": null,
+   "submitted": false
+  },
+  "glu/confidence_head.pairformer_stack.layers.0.tri_mult_outgoing.glu": {
+   "task": "glu",
+   "level": 1,
+   "family": "activation",
+   "frequency": 4,
+   "recorded": 3,
+   "searched": false,
+   "reason": "not_time_max_config",
+   "of": null,
+   "submitted": false
+  },
+  "glu/confidence_head.pairformer_stack.layers.0.tri_mult_incoming.glu": {
+   "task": "glu",
+   "level": 1,
+   "family": "activation",
+   "frequency": 4,
+   "recorded": 3,
+   "searched": false,
+   "reason": "not_time_max_config",
+   "of": null,
+   "submitted": false
+  },
+  "megafold_layernorm_linear/input_embedder.atom_repr_to_atompair_feat_cond": {
+   "task": "megafold_layernorm_linear",
+   "level": 2,
+   "family": "gemm",
+   "frequency": 1,
+   "recorded": 1,
+   "searched": false,
+   "reason": "removed",
+   "of": null,
+   "submitted": false
+  },
+  "megafold_layernorm_linear/input_embedder.atom_transformer.layers.0.2.fn.to_attn_bias": {
+   "task": "megafold_layernorm_linear",
+   "level": 2,
+   "family": "gemm",
+   "frequency": 3,
+   "recorded": 3,
+   "searched": false,
+   "reason": "removed",
+   "of": null,
+   "submitted": false
+  },
+  "megafold_layernorm_linear/msa_module.layers.0.to_hidden": {
+   "task": "megafold_layernorm_linear",
+   "level": 2,
+   "family": "gemm",
+   "frequency": 4,
+   "recorded": 3,
+   "searched": false,
+   "reason": "removed",
+   "of": null,
+   "submitted": false
+  },
+  "megafold_layernorm_linear/msa_module.layers.0.1.pairwise_repr_to_attn": {
+   "task": "megafold_layernorm_linear",
+   "level": 2,
+   "family": "gemm",
+   "frequency": 4,
+   "recorded": 3,
+   "searched": false,
+   "reason": "removed",
+   "of": null,
+   "submitted": false
+  },
+  "megafold_layernorm_linear/msa_module.layers.0.1.msa_to_values_and_gates": {
+   "task": "megafold_layernorm_linear",
+   "level": 2,
+   "family": "gemm",
+   "frequency": 8,
+   "recorded": 1,
+   "searched": false,
+   "reason": "removed",
+   "of": null,
+   "submitted": false
+  },
+  "megafold_layernorm_linear/msa_module.layers.0.3.tri_mult_outgoing.to_out": {
+   "task": "megafold_layernorm_linear",
+   "level": 2,
+   "family": "gemm",
+   "frequency": 104,
+   "recorded": 3,
+   "searched": false,
+   "reason": "removed",
+   "of": null,
+   "submitted": false
+  },
+  "megafold_layernorm_linear/msa_module.layers.0.3.pairwise_transition.ff": {
+   "task": "megafold_layernorm_linear",
+   "level": 2,
+   "family": "gemm",
+   "frequency": 52,
+   "recorded": 3,
+   "searched": false,
+   "reason": "removed",
+   "of": null,
+   "submitted": false
+  },
+  "megafold_layernorm_linear/pairformer.layers.0.1.fn.to_attn_bias": {
+   "task": "megafold_layernorm_linear",
+   "level": 2,
+   "family": "gemm",
+   "frequency": 48,
+   "recorded": 3,
+   "searched": false,
+   "reason": "removed",
+   "of": null,
+   "submitted": false
+  },
+  "megafold_layernorm_linear/pairformer.layers.0.2.ff": {
+   "task": "megafold_layernorm_linear",
+   "level": 2,
+   "family": "gemm",
+   "frequency": 48,
+   "recorded": 3,
+   "searched": false,
+   "reason": "removed",
+   "of": null,
+   "submitted": false
+  },
+  "megafold_layernorm_linear/diffusion_module.single_conditioner.transitions.0.ff": {
+   "task": "megafold_layernorm_linear",
+   "level": 2,
+   "family": "gemm",
+   "frequency": 24,
+   "recorded": 3,
+   "searched": false,
+   "reason": "removed",
+   "of": null,
+   "submitted": false
+  },
+  "megafold_layernorm_linear/diffusion_module.pairwise_conditioner.transitions.0.ff": {
+   "task": "megafold_layernorm_linear",
+   "level": 2,
+   "family": "gemm",
+   "frequency": 24,
+   "recorded": 3,
+   "searched": false,
+   "reason": "removed",
+   "of": null,
+   "submitted": false
+  },
+  "megafold_layernorm_linear/diffusion_module.single_repr_to_atom_feat_cond": {
+   "task": "megafold_layernorm_linear",
+   "level": 2,
+   "family": "gemm",
+   "frequency": 12,
+   "recorded": 3,
+   "searched": false,
+   "reason": "removed",
+   "of": null,
+   "submitted": false
+  },
+  "megafold_layernorm_linear/diffusion_module.pairwise_repr_to_atompair_feat_cond": {
+   "task": "megafold_layernorm_linear",
+   "level": 2,
+   "family": "gemm",
+   "frequency": 304,
+   "recorded": 3,
+   "searched": false,
+   "reason": "removed",
+   "of": null,
+   "submitted": false
+  },
+  "megafold_layernorm_linear/diffusion_module.atom_repr_to_atompair_feat_cond": {
+   "task": "megafold_layernorm_linear",
+   "level": 2,
+   "family": "gemm",
+   "frequency": 12,
+   "recorded": 3,
+   "searched": false,
+   "reason": "removed",
+   "of": null,
+   "submitted": false
+  },
+  "megafold_layernorm_linear/diffusion_module.atom_encoder.layers.0.2.fn.to_attn_bias": {
+   "task": "megafold_layernorm_linear",
+   "level": 2,
+   "family": "gemm",
+   "frequency": 72,
+   "recorded": 3,
+   "searched": false,
+   "reason": "removed",
+   "of": null,
+   "submitted": false
+  },
+  "megafold_layernorm_linear/diffusion_module.cond_tokens_with_cond_single": {
+   "task": "megafold_layernorm_linear",
+   "level": 2,
+   "family": "gemm",
+   "frequency": 12,
+   "recorded": 3,
+   "searched": false,
+   "reason": "removed",
+   "of": null,
+   "submitted": false
+  },
+  "megafold_layernorm_linear/diffusion_module.tokens_to_atom_decoder_input_cond": {
+   "task": "megafold_layernorm_linear",
+   "level": 2,
+   "family": "gemm",
+   "frequency": 12,
+   "recorded": 3,
+   "searched": false,
+   "reason": "removed",
+   "of": null,
+   "submitted": false
+  },
+  "megafold_layernorm_linear/diffusion_module.atom_feat_to_atom_pos_update": {
+   "task": "megafold_layernorm_linear",
+   "level": 2,
+   "family": "gemm",
+   "frequency": 12,
+   "recorded": 3,
+   "searched": false,
+   "reason": "removed",
+   "of": null,
+   "submitted": false
+  },
+  "megafold_layernorm_linear/confidence_head.single_repr_embed": {
+   "task": "megafold_layernorm_linear",
+   "level": 2,
+   "family": "gemm",
+   "frequency": 1,
+   "recorded": 1,
+   "searched": false,
+   "reason": "removed",
+   "of": null,
+   "submitted": false
+  },
+  "megafold_layernorm_linear/confidence_head.pairwise_repr_embed": {
+   "task": "megafold_layernorm_linear",
+   "level": 2,
+   "family": "gemm",
+   "frequency": 1,
+   "recorded": 1,
+   "searched": false,
+   "reason": "removed",
+   "of": null,
+   "submitted": false
+  },
+  "megafold_layernorm_linear/confidence_head.pairformer_stack.layers.0.0.tri_mult_outgoing.to_out": {
+   "task": "megafold_layernorm_linear",
+   "level": 2,
+   "family": "gemm",
+   "frequency": 8,
+   "recorded": 3,
+   "searched": false,
+   "reason": "removed",
+   "of": null,
+   "submitted": false
+  },
+  "megafold_layernorm_linear/confidence_head.pairformer_stack.layers.0.0.pairwise_transition.ff": {
+   "task": "megafold_layernorm_linear",
+   "level": 2,
+   "family": "gemm",
+   "frequency": 4,
+   "recorded": 3,
+   "searched": false,
+   "reason": "removed",
+   "of": null,
+   "submitted": false
+  },
+  "megafold_layernorm_linear/confidence_head.pairformer_stack.layers.0.2.ff": {
+   "task": "megafold_layernorm_linear",
+   "level": 2,
+   "family": "gemm",
+   "frequency": 4,
+   "recorded": 3,
+   "searched": false,
+   "reason": "removed",
+   "of": null,
+   "submitted": false
+  },
+  "megafold_outer_product_mean/msa_module.layers.0": {
+   "task": "megafold_outer_product_mean",
+   "level": 2,
+   "family": "pairwise",
+   "frequency": 4,
+   "recorded": 3,
+   "searched": false,
+   "reason": "optimizable_share_below_1pct",
+   "of": null,
+   "submitted": false
+  },
+  "megafold_msa_pair_weighted_averaging/msa_module.layers.0": {
+   "task": "megafold_msa_pair_weighted_averaging",
+   "level": 2,
+   "family": "attention",
+   "frequency": 4,
+   "recorded": 3,
+   "searched": true,
+   "reason": null,
+   "of": null,
+   "submitted": true,
+   "program": "/work/hdd/bcjw/hding4/adbench-sol-azure/openevolve/megafold/runs/openevolve/megafold_msa_pair_weighted_averaging__msa_module.layers.0/submission.py",
+   "program_sha256": "922f40faa2d379c448b059fbabbed7998a76412da5bf7dfac8529baaf8e43707",
+   "gate1_payloads": "passed",
+   "gate2_operator": "passed",
+   "gate2_model": "failed",
+   "gate3": "not_applicable",
+   "accepted": false,
+   "executable": true,
+   "tier2_inputs": {
+    "source": "real_training_payload",
+    "split": "acceptance",
+    "order": 303,
+    "calls": "every call of the case the corpus records in that order's training step, in call order: all of them, or the subset the model declares",
+    "speedup": "sum of the baseline's per-call medians over the candidate's",
+    "corpus": {
+     "corpus_id": "megafold-real-training-payloads@02756ec482916d94",
+     "corpus_sha256": "02756ec482916d945dfdd59e6afbaec124284f2740bd562196ee52c048844c3c",
+     "schema": "evograd-real-payload-corpus/1",
+     "reference": null
+    },
+    "payload_ids": [
+     "o303/megafold_msa_pair_weighted_averaging/msa_module.layers.0/msa_module.layers.0.1#0",
+     "o303/megafold_msa_pair_weighted_averaging/msa_module.layers.0/msa_module.layers.1.1#1",
+     "o303/megafold_msa_pair_weighted_averaging/msa_module.layers.0/msa_module.layers.3.1#3"
+    ]
+   },
+   "tier2": {
+    "eager": {
+     "route": "autograd",
+     "speedup": 2.142131079432763,
+     "ci95": {
+      "iterations": 2000,
+      "low": 2.1251899795997846,
+      "high": 2.1554344617807217
+     },
+     "candidate_ms": 103.15820693969727,
+     "baseline_ms": 220.97840118408203,
+     "speedup_forward": 2.736433622278423,
+     "speedup_backward": 1.8770666058241952
+    },
+    "torch_compile": {
+     "route": "autograd",
+     "speedup": 0.7920870273834136,
+     "ci95": {
+      "iterations": 2000,
+      "low": 0.7891685465322866,
+      "high": 0.7934370273017985
+     },
+     "candidate_ms": 103.16745376586914,
+     "baseline_ms": 81.71760177612305,
+     "speedup_forward": 1.0493415874562944,
+     "speedup_backward": 0.676714113790291
+    }
+   },
+   "tier3_single_site": {
+    "ok": true,
+    "step_ms": 13036.875690938905,
+    "peak_memory_bytes": 57690622976,
+    "cpu_bound_fraction": 0.9999995129070007,
+    "dynamo": null,
+    "speedup": 1.0187849311227728,
+    "ci95": {
+     "iterations": 2000,
+     "low": 1.0136452304078423,
+     "high": 1.023928652983719
+    },
+    "peak_memory_ratio": 1.0,
+    "cuda_graph": {
+     "ok": false,
+     "failed_at": "capture",
+     "error": "AcceleratorError: CUDA error: operation failed due to a previous error during capture\nSearch for `cudaErrorStreamCaptureInvalidated' in https://docs.nvidia.com/cuda/cuda-runtime-api/group__CUDART__TYPES.html for more information.\nCUDA kernel errors might be asynchronously reported at some other API call, so the stacktrace below might be incorrect.\nFor debugging consider passing CUDA_LAUNCH_BLOCKING=1\nCompile with `TORCH_USE_CUDA_DSA` to enable device-side assertions.\n"
+    }
+   }
+  },
+  "megafold_transition/msa_module.layers.0": {
+   "task": "megafold_transition",
+   "level": 2,
+   "family": "mlp",
+   "frequency": 4,
+   "recorded": 3,
+   "searched": true,
+   "reason": null,
+   "of": null,
+   "submitted": true,
+   "program": "/work/hdd/bcjw/hding4/adbench-sol-azure/openevolve/megafold/runs/openevolve/megafold_transition__msa_module.layers.0/submission.py",
+   "program_sha256": "94bff8026fce6db9896de22844ae1fc56d3c693b3e6b629d288509b25defb68a",
+   "gate1_payloads": "passed",
+   "gate2_operator": "passed",
+   "gate2_model": "failed",
+   "gate3": "not_applicable",
+   "accepted": false,
+   "executable": true,
+   "tier2_inputs": {
+    "source": "real_training_payload",
+    "split": "acceptance",
+    "order": 303,
+    "calls": "every call of the case the corpus records in that order's training step, in call order: all of them, or the subset the model declares",
+    "speedup": "sum of the baseline's per-call medians over the candidate's",
+    "corpus": {
+     "corpus_id": "megafold-real-training-payloads@02756ec482916d94",
+     "corpus_sha256": "02756ec482916d945dfdd59e6afbaec124284f2740bd562196ee52c048844c3c",
+     "schema": "evograd-real-payload-corpus/1",
+     "reference": null
+    },
+    "payload_ids": [
+     "o303/megafold_transition/msa_module.layers.0/msa_module.layers.0.2#0",
+     "o303/megafold_transition/msa_module.layers.0/msa_module.layers.1.2#1",
+     "o303/megafold_transition/msa_module.layers.0/msa_module.layers.3.2#3"
+    ]
+   },
+   "tier2": {
+    "eager": {
+     "route": "autograd",
+     "speedup": 2.971273459504487,
+     "ci95": {
+      "iterations": 2000,
+      "low": 2.950733150717818,
+      "high": 2.9839764105154227
+     },
+     "candidate_ms": 40.90550422668457,
+     "baseline_ms": 121.54143905639648,
+     "speedup_forward": 8.412488214356319,
+     "speedup_backward": 2.072283873854327
+    },
+    "torch_compile": {
+     "route": "autograd",
+     "speedup": 1.1752975504567147,
+     "ci95": {
+      "iterations": 2000,
+      "low": 1.1690494928740829,
+      "high": 1.1797945266702918
+     },
+     "candidate_ms": 41.020352363586426,
+     "baseline_ms": 48.211119651794434,
+     "speedup_forward": 2.561430190429954,
+     "speedup_backward": 0.9398228988190567
+    }
+   },
+   "tier3_single_site": {
+    "ok": true,
+    "step_ms": 12963.658015208784,
+    "peak_memory_bytes": 57690622976,
+    "cpu_bound_fraction": 0.9999994366193603,
+    "dynamo": null,
+    "speedup": 1.024538944738233,
+    "ci95": {
+     "iterations": 2000,
+     "low": 1.0180945492423414,
+     "high": 1.031004570966907
+    },
+    "peak_memory_ratio": 1.0,
+    "cuda_graph": {
+     "ok": false,
+     "failed_at": "capture",
+     "error": "AcceleratorError: CUDA error: operation failed due to a previous error during capture\nSearch for `cudaErrorStreamCaptureInvalidated' in https://docs.nvidia.com/cuda/cuda-runtime-api/group__CUDART__TYPES.html for more information.\nCUDA kernel errors might be asynchronously reported at some other API call, so the stacktrace below might be incorrect.\nFor debugging consider passing CUDA_LAUNCH_BLOCKING=1\nCompile with `TORCH_USE_CUDA_DSA` to enable device-side assertions.\n"
+    }
+   }
+  },
+  "megafold_transition/msa_module.layers.0.pairwise_transition": {
+   "task": "megafold_transition",
+   "level": 2,
+   "family": "mlp",
+   "frequency": 52,
+   "recorded": 3,
+   "searched": false,
+   "reason": "not_time_max_config",
+   "of": null,
+   "submitted": false
+  },
+  "megafold_transition/pairformer.layers.0": {
+   "task": "megafold_transition",
+   "level": 2,
+   "family": "mlp",
+   "frequency": 48,
+   "recorded": 3,
+   "searched": false,
+   "reason": "not_time_max_config",
+   "of": null,
+   "submitted": false
+  },
+  "megafold_transition/diffusion_module.single_conditioner.transitions": {
+   "task": "megafold_transition",
+   "level": 2,
+   "family": "mlp",
+   "frequency": 24,
+   "recorded": 3,
+   "searched": false,
+   "reason": "not_time_max_config",
+   "of": null,
+   "submitted": false
+  },
+  "megafold_transition/diffusion_module.pairwise_conditioner.transitions": {
+   "task": "megafold_transition",
+   "level": 2,
+   "family": "mlp",
+   "frequency": 24,
+   "recorded": 3,
+   "searched": false,
+   "reason": "not_time_max_config",
+   "of": null,
+   "submitted": false
+  },
+  "megafold_transition/confidence_head.pairformer_stack.layers.0.pairwise_transition": {
+   "task": "megafold_transition",
+   "level": 2,
+   "family": "mlp",
+   "frequency": 4,
+   "recorded": 3,
+   "searched": false,
+   "reason": "not_time_max_config",
+   "of": null,
+   "submitted": false
+  },
+  "megafold_transition/confidence_head.pairformer_stack.layers.0": {
+   "task": "megafold_transition",
+   "level": 2,
+   "family": "mlp",
+   "frequency": 4,
+   "recorded": 3,
+   "searched": false,
+   "reason": "not_time_max_config",
+   "of": null,
+   "submitted": false
+  },
+  "megafold_triangle_multiplication_outgoing/msa_module.layers.0.tri_mult_outgoing": {
+   "task": "megafold_triangle_multiplication_outgoing",
+   "level": 2,
+   "family": "pairwise",
+   "frequency": 52,
+   "recorded": 3,
+   "searched": true,
+   "reason": null,
+   "of": null,
+   "submitted": true,
+   "program": "/work/hdd/bcjw/hding4/adbench-sol-azure/openevolve/megafold/runs/openevolve/megafold_triangle_multiplication_outgoing__msa_module.layers.0.tri_mult_outgoing/submission.py",
+   "program_sha256": "5d0cc783c3da07197c7e68559c76a9838cc2b5aa2d7bbb9a2784d02b8172d733",
+   "gate1_payloads": "passed",
+   "gate2_operator": "passed",
+   "gate2_model": "passed",
+   "gate3": "not_applicable",
+   "accepted": true,
+   "executable": true,
+   "tier2_inputs": {
+    "source": "real_training_payload",
+    "split": "acceptance",
+    "order": 303,
+    "calls": "every call of the case the corpus records in that order's training step, in call order: all of them, or the subset the model declares",
+    "speedup": "sum of the baseline's per-call medians over the candidate's",
+    "corpus": {
+     "corpus_id": "megafold-real-training-payloads@02756ec482916d94",
+     "corpus_sha256": "02756ec482916d945dfdd59e6afbaec124284f2740bd562196ee52c048844c3c",
+     "schema": "evograd-real-payload-corpus/1",
+     "reference": null
+    },
+    "payload_ids": [
+     "o303/megafold_triangle_multiplication_outgoing/msa_module.layers.0.tri_mult_outgoing/msa_module.layers.0.3.tri_mult_outgoing#0",
+     "o303/megafold_triangle_multiplication_outgoing/msa_module.layers.0.tri_mult_outgoing/pairformer.layers.21.0.tri_mult_outgoing#25",
+     "o303/megafold_triangle_multiplication_outgoing/msa_module.layers.0.tri_mult_outgoing/pairformer.layers.47.0.tri_mult_outgoing#51"
+    ]
+   },
+   "tier2": {
+    "eager": {
+     "route": "autograd",
+     "speedup": 3.2451441422280163,
+     "ci95": {
+      "iterations": 2000,
+      "low": 3.2228793365028663,
+      "high": 3.2658772053299736
+     },
+     "candidate_ms": 3.943280041217804,
+     "baseline_ms": 12.796512126922607,
+     "speedup_forward": 3.4301435126275748,
+     "speedup_backward": 3.081103705718118
+    },
+    "torch_compile": {
+     "route": "autograd",
+     "speedup": 1.9237821747686554,
+     "ci95": {
+      "iterations": 2000,
+      "low": 1.904522745680125,
+      "high": 1.9435451353221243
+     },
+     "candidate_ms": 3.950991988182068,
+     "baseline_ms": 7.600847959518433,
+     "speedup_forward": 1.4642198736077081,
+     "speedup_backward": 2.126044714271696
+    }
+   },
+   "tier3_single_site": {
+    "ok": true,
+    "step_ms": 12952.691404195502,
+    "peak_memory_bytes": 57690622976,
+    "cpu_bound_fraction": 0.9999994612082259,
+    "dynamo": null,
+    "speedup": 1.0254063876290027,
+    "ci95": {
+     "iterations": 2000,
+     "low": 1.0199793686000012,
+     "high": 1.0308403584417134
+    },
+    "peak_memory_ratio": 1.0,
+    "cuda_graph": {
+     "ok": false,
+     "failed_at": "capture",
+     "error": "AcceleratorError: CUDA error: operation failed due to a previous error during capture\nSearch for `cudaErrorStreamCaptureInvalidated' in https://docs.nvidia.com/cuda/cuda-runtime-api/group__CUDART__TYPES.html for more information.\nCUDA kernel errors might be asynchronously reported at some other API call, so the stacktrace below might be incorrect.\nFor debugging consider passing CUDA_LAUNCH_BLOCKING=1\nCompile with `TORCH_USE_CUDA_DSA` to enable device-side assertions.\n"
+    }
+   },
+   "site": "triangle_multiplication_outgoing"
+  },
+  "megafold_triangle_multiplication_outgoing/confidence_head.pairformer_stack.layers.0.tri_mult_outgoing": {
+   "task": "megafold_triangle_multiplication_outgoing",
+   "level": 2,
+   "family": "pairwise",
+   "frequency": 4,
+   "recorded": 3,
+   "searched": false,
+   "reason": "not_time_max_config",
+   "of": null,
+   "submitted": false
+  },
+  "megafold_triangle_multiplication_incoming/msa_module.layers.0.tri_mult_incoming": {
+   "task": "megafold_triangle_multiplication_incoming",
+   "level": 2,
+   "family": "pairwise",
+   "frequency": 52,
+   "recorded": 3,
+   "searched": true,
+   "reason": null,
+   "of": null,
+   "submitted": true,
+   "program": "/work/hdd/bcjw/hding4/adbench-sol-azure/openevolve/megafold/runs/openevolve/megafold_triangle_multiplication_incoming__msa_module.layers.0.tri_mult_incoming/submission.py",
+   "program_sha256": "1200d14af5dcdd8e9903822d341d96cf49766de54bc137a1d73e5c1b617fc176",
+   "gate1_payloads": "passed",
+   "gate2_operator": "passed",
+   "gate2_model": "failed",
+   "gate3": "not_applicable",
+   "accepted": false,
+   "executable": true,
+   "tier2_inputs": {
+    "source": "real_training_payload",
+    "split": "acceptance",
+    "order": 303,
+    "calls": "every call of the case the corpus records in that order's training step, in call order: all of them, or the subset the model declares",
+    "speedup": "sum of the baseline's per-call medians over the candidate's",
+    "corpus": {
+     "corpus_id": "megafold-real-training-payloads@02756ec482916d94",
+     "corpus_sha256": "02756ec482916d945dfdd59e6afbaec124284f2740bd562196ee52c048844c3c",
+     "schema": "evograd-real-payload-corpus/1",
+     "reference": null
+    },
+    "payload_ids": [
+     "o303/megafold_triangle_multiplication_incoming/msa_module.layers.0.tri_mult_incoming/msa_module.layers.0.3.tri_mult_incoming#0",
+     "o303/megafold_triangle_multiplication_incoming/msa_module.layers.0.tri_mult_incoming/pairformer.layers.21.0.tri_mult_incoming#25",
+     "o303/megafold_triangle_multiplication_incoming/msa_module.layers.0.tri_mult_incoming/pairformer.layers.47.0.tri_mult_incoming#51"
+    ]
+   },
+   "tier2": {
+    "eager": {
+     "route": "autograd",
+     "speedup": 2.810592062171366,
+     "ci95": {
+      "iterations": 2000,
+      "low": 2.795277040017049,
+      "high": 2.8200588855348623
+     },
+     "candidate_ms": 4.557103991508484,
+     "baseline_ms": 12.808160305023193,
+     "speedup_forward": 2.888033882443008,
+     "speedup_backward": 2.713434816935648
+    },
+    "torch_compile": {
+     "route": "autograd",
+     "speedup": 1.6978273221812235,
+     "ci95": {
+      "iterations": 2000,
+      "low": 1.6927951234399563,
+      "high": 1.7076683308078036
+     },
+     "candidate_ms": 4.567983984947205,
+     "baseline_ms": 7.7556480169296265,
+     "speedup_forward": 1.2104350090885596,
+     "speedup_backward": 1.911195541518281
+    }
+   },
+   "tier3_single_site": {
+    "ok": true,
+    "step_ms": 12786.620637692977,
+    "peak_memory_bytes": 57690622976,
+    "cpu_bound_fraction": 0.9999994811379067,
+    "dynamo": null,
+    "speedup": 1.038724216443611,
+    "ci95": {
+     "iterations": 2000,
+     "low": 1.0310352243329088,
+     "high": 1.0464558767479524
+    },
+    "peak_memory_ratio": 1.0,
+    "cuda_graph": {
+     "ok": false,
+     "failed_at": "capture",
+     "error": "AcceleratorError: CUDA error: operation failed due to a previous error during capture\nSearch for `cudaErrorStreamCaptureInvalidated' in https://docs.nvidia.com/cuda/cuda-runtime-api/group__CUDART__TYPES.html for more information.\nCUDA kernel errors might be asynchronously reported at some other API call, so the stacktrace below might be incorrect.\nFor debugging consider passing CUDA_LAUNCH_BLOCKING=1\nCompile with `TORCH_USE_CUDA_DSA` to enable device-side assertions.\n"
+    }
+   }
+  },
+  "megafold_triangle_multiplication_incoming/confidence_head.pairformer_stack.layers.0.tri_mult_incoming": {
+   "task": "megafold_triangle_multiplication_incoming",
+   "level": 2,
+   "family": "pairwise",
+   "frequency": 4,
+   "recorded": 3,
+   "searched": false,
+   "reason": "not_time_max_config",
+   "of": null,
+   "submitted": false
+  },
+  "megafold_evoattention/msa_module.layers.0.tri_attn_starting.fn.attn.attend": {
+   "task": "megafold_evoattention",
+   "level": 2,
+   "family": "attention",
+   "frequency": 104,
+   "recorded": 3,
+   "searched": false,
+   "reason": "nested_in",
+   "of": "megafold_triangle_attention_starting/msa_module.layers.0.tri_attn_starting",
+   "submitted": false
+  },
+  "megafold_evoattention/pairformer.layers.0.fn.attn.attend": {
+   "task": "megafold_evoattention",
+   "level": 2,
+   "family": "attention",
+   "frequency": 48,
+   "recorded": 3,
+   "searched": false,
+   "reason": "not_time_max_config",
+   "of": null,
+   "submitted": false
+  },
+  "megafold_evoattention/diffusion_module.token_transformer.layers.0.fn.attn.attend": {
+   "task": "megafold_evoattention",
+   "level": 2,
+   "family": "attention",
+   "frequency": 288,
+   "recorded": 3,
+   "searched": true,
+   "reason": null,
+   "of": null,
+   "submitted": true,
+   "program": "/work/hdd/bcjw/hding4/adbench-sol-azure/openevolve/megafold/runs/openevolve/megafold_evoattention__diffusion_module.token_transformer.layers.0.fn.attn.attend/submission.py",
+   "program_sha256": "8c30d752abbe84d724cbb0c0988d357477232eeb0f81c719677bcae0c3919ab6",
+   "gate1_payloads": "passed",
+   "gate2_operator": "passed",
+   "gate2_model": "failed",
+   "gate3": "not_applicable",
+   "accepted": false,
+   "executable": true,
+   "tier2_inputs": {
+    "source": "real_training_payload",
+    "split": "acceptance",
+    "order": 303,
+    "calls": "every call of the case the corpus records in that order's training step, in call order: all of them, or the subset the model declares",
+    "speedup": "sum of the baseline's per-call medians over the candidate's",
+    "corpus": {
+     "corpus_id": "megafold-real-training-payloads@02756ec482916d94",
+     "corpus_sha256": "02756ec482916d945dfdd59e6afbaec124284f2740bd562196ee52c048844c3c",
+     "schema": "evograd-real-payload-corpus/1",
+     "reference": null
+    },
+    "payload_ids": [
+     "o303/megafold_evoattention/diffusion_module.token_transformer.layers.0.fn.attn.attend/diffusion_module.token_transformer.layers.0.2.fn.attn.attend#0",
+     "o303/megafold_evoattention/diffusion_module.token_transformer.layers.0.fn.attn.attend/diffusion_module.token_transformer.layers.23.2.fn.attn.attend#143",
+     "o303/megafold_evoattention/diffusion_module.token_transformer.layers.0.fn.attn.attend/diffusion_module.token_transformer.layers.23.2.fn.attn.attend#287"
+    ]
+   },
+   "tier2": {
+    "eager": {
+     "route": "autograd",
+     "speedup": 3.6375944729364615,
+     "ci95": {
+      "iterations": 2000,
+      "low": 3.5706373954169477,
+      "high": 3.6718017667524263
+     },
+     "candidate_ms": 0.9572480022907257,
+     "baseline_ms": 3.482080042362213,
+     "speedup_forward": 4.184089366651845,
+     "speedup_backward": 3.111948372321431
+    },
+    "torch_compile": {
+     "route": "autograd",
+     "speedup": 2.8816770938455063,
+     "ci95": {
+      "iterations": 2000,
+      "low": 2.8289573944196547,
+      "high": 2.908928383216094
+     },
+     "candidate_ms": 0.9635999947786331,
+     "baseline_ms": 2.7767840325832367,
+     "speedup_forward": 3.310249584185452,
+     "speedup_backward": 2.332683946216263
+    }
+   },
+   "tier3_single_site": {
+    "ok": true,
+    "step_ms": 13076.328651362564,
+    "peak_memory_bytes": 57690622976,
+    "cpu_bound_fraction": 0.9999995137729214,
+    "dynamo": null,
+    "speedup": 1.0157111263386127,
+    "ci95": {
+     "iterations": 2000,
+     "low": 1.010638435310532,
+     "high": 1.0207872684930122
+    },
+    "peak_memory_ratio": 1.0,
+    "cuda_graph": {
+     "ok": false,
+     "failed_at": "capture",
+     "error": "AcceleratorError: CUDA error: operation failed due to a previous error during capture\nSearch for `cudaErrorStreamCaptureInvalidated' in https://docs.nvidia.com/cuda/cuda-runtime-api/group__CUDART__TYPES.html for more information.\nCUDA kernel errors might be asynchronously reported at some other API call, so the stacktrace below might be incorrect.\nFor debugging consider passing CUDA_LAUNCH_BLOCKING=1\nCompile with `TORCH_USE_CUDA_DSA` to enable device-side assertions.\n"
+    }
+   }
+  },
+  "megafold_evoattention/confidence_head.pairformer_stack.layers.0.tri_attn_starting.fn.attn.attend": {
+   "task": "megafold_evoattention",
+   "level": 2,
+   "family": "attention",
+   "frequency": 8,
+   "recorded": 3,
+   "searched": false,
+   "reason": "not_time_max_config",
+   "of": null,
+   "submitted": false
+  },
+  "megafold_evoattention/confidence_head.pairformer_stack.layers.0.fn.attn.attend": {
+   "task": "megafold_evoattention",
+   "level": 2,
+   "family": "attention",
+   "frequency": 4,
+   "recorded": 3,
+   "searched": false,
+   "reason": "not_time_max_config",
+   "of": null,
+   "submitted": false
+  },
+  "megafold_triangle_attention_starting/msa_module.layers.0.tri_attn_starting": {
+   "task": "megafold_triangle_attention_starting",
+   "level": 2,
+   "family": "attention",
+   "frequency": 52,
+   "recorded": 3,
+   "searched": true,
+   "reason": null,
+   "of": null,
+   "submitted": true,
+   "program": "/work/hdd/bcjw/hding4/adbench-sol-azure/openevolve/megafold/runs/openevolve/megafold_triangle_attention_starting__msa_module.layers.0.tri_attn_starting/submission.py",
+   "program_sha256": "fdd8ea868d0b481ad6802acc1a71660b94a4b6a4c4cf96a1d2f4534ba9a754ce",
+   "gate1_payloads": "passed",
+   "gate2_operator": "passed",
+   "gate2_model": "passed",
+   "gate3": "not_applicable",
+   "accepted": true,
+   "executable": true,
+   "tier2_inputs": {
+    "source": "real_training_payload",
+    "split": "acceptance",
+    "order": 303,
+    "calls": "every call of the case the corpus records in that order's training step, in call order: all of them, or the subset the model declares",
+    "speedup": "sum of the baseline's per-call medians over the candidate's",
+    "corpus": {
+     "corpus_id": "megafold-real-training-payloads@02756ec482916d94",
+     "corpus_sha256": "02756ec482916d945dfdd59e6afbaec124284f2740bd562196ee52c048844c3c",
+     "schema": "evograd-real-payload-corpus/1",
+     "reference": null
+    },
+    "payload_ids": [
+     "o303/megafold_triangle_attention_starting/msa_module.layers.0.tri_attn_starting/msa_module.layers.0.3.tri_attn_starting#0",
+     "o303/megafold_triangle_attention_starting/msa_module.layers.0.tri_attn_starting/pairformer.layers.21.0.tri_attn_starting#25",
+     "o303/megafold_triangle_attention_starting/msa_module.layers.0.tri_attn_starting/pairformer.layers.47.0.tri_attn_starting#51"
+    ]
+   },
+   "tier2": {
+    "eager": {
+     "route": "autograd",
+     "speedup": 2.4287104212699657,
+     "ci95": {
+      "iterations": 2000,
+      "low": 2.425457119459948,
+      "high": 2.4315032558120895
+     },
+     "candidate_ms": 12.60964822769165,
+     "baseline_ms": 30.625184059143066,
+     "speedup_forward": 4.5141736525481715,
+     "speedup_backward": 1.811870439915729
+    },
+    "torch_compile": {
+     "route": "autograd",
+     "speedup": 0.9756267254730766,
+     "ci95": {
+      "iterations": 2000,
+      "low": 0.9736359918211207,
+      "high": 0.9769880597288425
+     },
+     "candidate_ms": 12.639456272125244,
+     "baseline_ms": 12.331391334533691,
+     "speedup_forward": 1.674061960787042,
+     "speedup_backward": 0.7291546049159274
+    }
+   },
+   "tier3_single_site": {
+    "ok": true,
+    "step_ms": 12659.141008148436,
+    "peak_memory_bytes": 57615125504,
+    "cpu_bound_fraction": 0.9999995068318832,
+    "dynamo": null,
+    "speedup": 1.0491843399406116,
+    "ci95": {
+     "iterations": 2000,
+     "low": 1.0430708414896745,
+     "high": 1.0553122575132867
+    },
+    "peak_memory_ratio": 0.9986913389368076,
+    "cuda_graph": {
+     "ok": false,
+     "failed_at": "capture",
+     "error": "AcceleratorError: CUDA error: operation failed due to a previous error during capture\nSearch for `cudaErrorStreamCaptureInvalidated' in https://docs.nvidia.com/cuda/cuda-runtime-api/group__CUDART__TYPES.html for more information.\nCUDA kernel errors might be asynchronously reported at some other API call, so the stacktrace below might be incorrect.\nFor debugging consider passing CUDA_LAUNCH_BLOCKING=1\nCompile with `TORCH_USE_CUDA_DSA` to enable device-side assertions.\n"
+    }
+   },
+   "site": "triangle_attention_starting"
+  },
+  "megafold_triangle_attention_starting/confidence_head.pairformer_stack.layers.0.tri_attn_starting": {
+   "task": "megafold_triangle_attention_starting",
+   "level": 2,
+   "family": "attention",
+   "frequency": 4,
+   "recorded": 3,
+   "searched": false,
+   "reason": "not_time_max_config",
+   "of": null,
+   "submitted": false
+  },
+  "megafold_triangle_attention_ending/msa_module.layers.0.tri_attn_ending": {
+   "task": "megafold_triangle_attention_ending",
+   "level": 2,
+   "family": "attention",
+   "frequency": 52,
+   "recorded": 3,
+   "searched": true,
+   "reason": null,
+   "of": null,
+   "submitted": true,
+   "program": "/work/hdd/bcjw/hding4/adbench-sol-azure/openevolve/megafold/runs/openevolve/megafold_triangle_attention_ending__msa_module.layers.0.tri_attn_ending/submission.py",
+   "program_sha256": "c87adf7e99027783b9d92f879c3ae4aa21b45ff0746f39a32bafdbe2124bca09",
+   "gate1_payloads": "passed",
+   "gate2_operator": "passed",
+   "gate2_model": "passed",
+   "gate3": "not_applicable",
+   "accepted": true,
+   "executable": true,
+   "tier2_inputs": {
+    "source": "real_training_payload",
+    "split": "acceptance",
+    "order": 303,
+    "calls": "every call of the case the corpus records in that order's training step, in call order: all of them, or the subset the model declares",
+    "speedup": "sum of the baseline's per-call medians over the candidate's",
+    "corpus": {
+     "corpus_id": "megafold-real-training-payloads@02756ec482916d94",
+     "corpus_sha256": "02756ec482916d945dfdd59e6afbaec124284f2740bd562196ee52c048844c3c",
+     "schema": "evograd-real-payload-corpus/1",
+     "reference": null
+    },
+    "payload_ids": [
+     "o303/megafold_triangle_attention_ending/msa_module.layers.0.tri_attn_ending/msa_module.layers.0.3.tri_attn_ending#0",
+     "o303/megafold_triangle_attention_ending/msa_module.layers.0.tri_attn_ending/pairformer.layers.21.0.tri_attn_ending#25",
+     "o303/megafold_triangle_attention_ending/msa_module.layers.0.tri_attn_ending/pairformer.layers.47.0.tri_attn_ending#51"
+    ]
+   },
+   "tier2": {
+    "eager": {
+     "route": "autograd",
+     "speedup": 1.962808946999907,
+     "ci95": {
+      "iterations": 2000,
+      "low": 1.9448549505789532,
+      "high": 1.98481472499816
+     },
+     "candidate_ms": 15.962527751922607,
+     "baseline_ms": 31.331392288208008,
+     "speedup_forward": 2.0929716612578857,
+     "speedup_backward": 1.8529709333043554
+    },
+    "torch_compile": {
+     "route": "autograd",
+     "speedup": 0.785841697007593,
+     "ci95": {
+      "iterations": 2000,
+      "low": 0.7723496562648745,
+      "high": 0.7940603231780327
+     },
+     "candidate_ms": 15.709424018859863,
+     "baseline_ms": 12.345120429992676,
+     "speedup_forward": 0.774818666800346,
+     "speedup_backward": 0.7613787364033231
+    }
+   },
+   "tier3_single_site": {
+    "ok": true,
+    "step_ms": 12973.14582724357,
+    "peak_memory_bytes": 57690622976,
+    "cpu_bound_fraction": 0.999999473461216,
+    "dynamo": null,
+    "speedup": 1.0237896559335407,
+    "ci95": {
+     "iterations": 2000,
+     "low": 1.0164803823967206,
+     "high": 1.0311355882188482
+    },
+    "peak_memory_ratio": 1.0,
+    "cuda_graph": {
+     "ok": false,
+     "failed_at": "capture",
+     "error": "AcceleratorError: CUDA error: operation failed due to a previous error during capture\nSearch for `cudaErrorStreamCaptureInvalidated' in https://docs.nvidia.com/cuda/cuda-runtime-api/group__CUDART__TYPES.html for more information.\nCUDA kernel errors might be asynchronously reported at some other API call, so the stacktrace below might be incorrect.\nFor debugging consider passing CUDA_LAUNCH_BLOCKING=1\nCompile with `TORCH_USE_CUDA_DSA` to enable device-side assertions.\n"
+    }
+   },
+   "site": "triangle_attention_ending"
+  },
+  "megafold_triangle_attention_ending/confidence_head.pairformer_stack.layers.0.tri_attn_ending": {
+   "task": "megafold_triangle_attention_ending",
+   "level": 2,
+   "family": "attention",
+   "frequency": 4,
+   "recorded": 3,
+   "searched": false,
+   "reason": "not_time_max_config",
+   "of": null,
+   "submitted": false
+  }
+ },
+ "corpus": {
+  "corpus_id": "megafold-real-training-payloads@02756ec482916d94",
+  "corpus_sha256": "02756ec482916d945dfdd59e6afbaec124284f2740bd562196ee52c048844c3c",
+  "schema": "evograd-real-payload-corpus/1",
+  "reference": null
+ },
+ "tier3": {
+  "baselines": {
+   "eager": {
+    "ok": true,
+    "step_ms": 13281.772502849344,
+    "peak_memory_bytes": 57690622976,
+    "cpu_bound_fraction": 0.999999453151405,
+    "dynamo": null,
+    "peak_memory_ratio": 1.0,
+    "cuda_graph": {
+     "ok": false,
+     "failed_at": "capture",
+     "error": "AcceleratorError: CUDA error: operation failed due to a previous error during capture\nSearch for `cudaErrorStreamCaptureInvalidated' in https://docs.nvidia.com/cuda/cuda-runtime-api/group__CUDART__TYPES.html for more information.\nCUDA kernel errors might be asynchronously reported at some other API call, so the stacktrace below might be incorrect.\nFor debugging consider passing CUDA_LAUNCH_BLOCKING=1\nCompile with `TORCH_USE_CUDA_DSA` to enable device-side assertions.\n"
+    }
+   },
+   "torch_compile": {
+    "ok": true,
+    "step_ms": 13760.889903304633,
+    "peak_memory_bytes": 52021387264,
+    "cpu_bound_fraction": 0.9999108469782623,
+    "dynamo": {
+     "graph_breaks": 181,
+     "graph_break_reasons": {
+      "torch.* op returned non-Tensor\n  Explanation: torch.* ops that return a non-Tensor cannot be traced into the Dynamo FX graph output\n\n\n  Developer debug context:": 1,
+      "Attempted to wrap sparse Tensor with VariableTracker\n  Explanation: torch.compile does not support sparse Tensors with VariableTracker\n  Hint: Sparse tensor ope": 1,
+      "Failed to trace builtin operator\n  Explanation: Dynamo does not know how to trace builtin operator `print` with argument types ['str'] (has_kwargs False)\n  Hint": 1,
+      "Unsupported Tensor.item() call with capture_scalar_outputs=False\n  Explanation: Dynamo does not support tracing `Tensor.item()` with config.capture_scalar_outpu": 1,
+      "Data dependent operator\n  Explanation: Operator `aten._local_scalar_dense.default` has a non-Tensor output whose value is dependent on the data of Tensor inputs": 2,
+      "Dynamic shape operator\n  Explanation: Operator `aten.nonzero.default`'s output shape depends on input Tensor data.\n  Hint: Enable tracing of dynamic shape opera": 7,
+      "unimplemented builtin op on tensor arguments\n  Explanation: Dynamo does not know how to trace builtin operator <built-in function add> with tensor arguments\n  H": 2,
+      "Data-dependent branching\n  Explanation: Detected data-dependent branching (e.g. `if my_tensor.sum() > 0:`). Dynamo does not support tracing dynamic control flow": 15,
+      "Tensor.tolist() with non-integer tensor\n  Explanation: Dynamo currently does not support tracing `tolist()` on non-integer tensors.\n  Hint: Ensure the input ten": 5,
+      "Dynamic shape operator\n  Explanation: Operator `aten._unique2.default`'s output shape depends on input Tensor data.\n  Hint: Enable tracing of dynamic shape oper": 1,
+      "Dynamic shape operator\n  Explanation: Operator `aten.unique_consecutive.default`'s output shape depends on input Tensor data.\n  Hint: Enable tracing of dynamic ": 11,
+      "Attempted to call function marked as skipped\n  Explanation: Dynamo does not know how to trace the builtin `<unknown module>.dict.fromkeys.` This function is eit": 16
+     },
+     "unique_graphs": 215,
+     "calls_captured": 5658
+    },
+    "compile_settings": {
+     "backend": "inductor",
+     "mode": null,
+     "dynamic": false,
+     "fullgraph": false
+    },
+    "speedup": 0.9651826732266617,
+    "ci95": {
+     "iterations": 2000,
+     "low": 0.9559463631894235,
+     "high": 0.9745110846396633
+    },
+    "peak_memory_ratio": 0.9017303780137983,
+    "cuda_graph": {
+     "ok": false,
+     "failed_at": "capture",
+     "error": "AcceleratorError: CUDA error: operation failed due to a previous error during capture\nSearch for `cudaErrorStreamCaptureInvalidated' in https://docs.nvidia.com/cuda/cuda-runtime-api/group__CUDART__TYPES.html for more information.\nCUDA kernel errors might be asynchronously reported at some other API call, so the stacktrace below might be incorrect.\nFor debugging consider passing CUDA_LAUNCH_BLOCKING=1\nCompile with `TORCH_USE_CUDA_DSA` to enable device-side assertions.\n"
+    }
+   }
+  },
+  "single_site": {
+   "megafold_evoattention/diffusion_module.token_transformer.layers.0.fn.attn.attend": {
+    "ok": true,
+    "step_ms": 13076.328651362564,
+    "peak_memory_bytes": 57690622976,
+    "cpu_bound_fraction": 0.9999995137729214,
+    "dynamo": null,
+    "speedup": 1.0157111263386127,
+    "ci95": {
+     "iterations": 2000,
+     "low": 1.010638435310532,
+     "high": 1.0207872684930122
+    },
+    "peak_memory_ratio": 1.0,
+    "cuda_graph": {
+     "ok": false,
+     "failed_at": "capture",
+     "error": "AcceleratorError: CUDA error: operation failed due to a previous error during capture\nSearch for `cudaErrorStreamCaptureInvalidated' in https://docs.nvidia.com/cuda/cuda-runtime-api/group__CUDART__TYPES.html for more information.\nCUDA kernel errors might be asynchronously reported at some other API call, so the stacktrace below might be incorrect.\nFor debugging consider passing CUDA_LAUNCH_BLOCKING=1\nCompile with `TORCH_USE_CUDA_DSA` to enable device-side assertions.\n"
+    }
+   },
+   "megafold_msa_pair_weighted_averaging/msa_module.layers.0": {
+    "ok": true,
+    "step_ms": 13036.875690938905,
+    "peak_memory_bytes": 57690622976,
+    "cpu_bound_fraction": 0.9999995129070007,
+    "dynamo": null,
+    "speedup": 1.0187849311227728,
+    "ci95": {
+     "iterations": 2000,
+     "low": 1.0136452304078423,
+     "high": 1.023928652983719
+    },
+    "peak_memory_ratio": 1.0,
+    "cuda_graph": {
+     "ok": false,
+     "failed_at": "capture",
+     "error": "AcceleratorError: CUDA error: operation failed due to a previous error during capture\nSearch for `cudaErrorStreamCaptureInvalidated' in https://docs.nvidia.com/cuda/cuda-runtime-api/group__CUDART__TYPES.html for more information.\nCUDA kernel errors might be asynchronously reported at some other API call, so the stacktrace below might be incorrect.\nFor debugging consider passing CUDA_LAUNCH_BLOCKING=1\nCompile with `TORCH_USE_CUDA_DSA` to enable device-side assertions.\n"
+    }
+   },
+   "megafold_transition/msa_module.layers.0": {
+    "ok": true,
+    "step_ms": 12963.658015208784,
+    "peak_memory_bytes": 57690622976,
+    "cpu_bound_fraction": 0.9999994366193603,
+    "dynamo": null,
+    "speedup": 1.024538944738233,
+    "ci95": {
+     "iterations": 2000,
+     "low": 1.0180945492423414,
+     "high": 1.031004570966907
+    },
+    "peak_memory_ratio": 1.0,
+    "cuda_graph": {
+     "ok": false,
+     "failed_at": "capture",
+     "error": "AcceleratorError: CUDA error: operation failed due to a previous error during capture\nSearch for `cudaErrorStreamCaptureInvalidated' in https://docs.nvidia.com/cuda/cuda-runtime-api/group__CUDART__TYPES.html for more information.\nCUDA kernel errors might be asynchronously reported at some other API call, so the stacktrace below might be incorrect.\nFor debugging consider passing CUDA_LAUNCH_BLOCKING=1\nCompile with `TORCH_USE_CUDA_DSA` to enable device-side assertions.\n"
+    }
+   },
+   "megafold_triangle_attention_ending/msa_module.layers.0.tri_attn_ending": {
+    "ok": true,
+    "step_ms": 12973.14582724357,
+    "peak_memory_bytes": 57690622976,
+    "cpu_bound_fraction": 0.999999473461216,
+    "dynamo": null,
+    "speedup": 1.0237896559335407,
+    "ci95": {
+     "iterations": 2000,
+     "low": 1.0164803823967206,
+     "high": 1.0311355882188482
+    },
+    "peak_memory_ratio": 1.0,
+    "cuda_graph": {
+     "ok": false,
+     "failed_at": "capture",
+     "error": "AcceleratorError: CUDA error: operation failed due to a previous error during capture\nSearch for `cudaErrorStreamCaptureInvalidated' in https://docs.nvidia.com/cuda/cuda-runtime-api/group__CUDART__TYPES.html for more information.\nCUDA kernel errors might be asynchronously reported at some other API call, so the stacktrace below might be incorrect.\nFor debugging consider passing CUDA_LAUNCH_BLOCKING=1\nCompile with `TORCH_USE_CUDA_DSA` to enable device-side assertions.\n"
+    }
+   },
+   "megafold_triangle_attention_starting/msa_module.layers.0.tri_attn_starting": {
+    "ok": true,
+    "step_ms": 12659.141008148436,
+    "peak_memory_bytes": 57615125504,
+    "cpu_bound_fraction": 0.9999995068318832,
+    "dynamo": null,
+    "speedup": 1.0491843399406116,
+    "ci95": {
+     "iterations": 2000,
+     "low": 1.0430708414896745,
+     "high": 1.0553122575132867
+    },
+    "peak_memory_ratio": 0.9986913389368076,
+    "cuda_graph": {
+     "ok": false,
+     "failed_at": "capture",
+     "error": "AcceleratorError: CUDA error: operation failed due to a previous error during capture\nSearch for `cudaErrorStreamCaptureInvalidated' in https://docs.nvidia.com/cuda/cuda-runtime-api/group__CUDART__TYPES.html for more information.\nCUDA kernel errors might be asynchronously reported at some other API call, so the stacktrace below might be incorrect.\nFor debugging consider passing CUDA_LAUNCH_BLOCKING=1\nCompile with `TORCH_USE_CUDA_DSA` to enable device-side assertions.\n"
+    }
+   },
+   "megafold_triangle_multiplication_incoming/msa_module.layers.0.tri_mult_incoming": {
+    "ok": true,
+    "step_ms": 12786.620637692977,
+    "peak_memory_bytes": 57690622976,
+    "cpu_bound_fraction": 0.9999994811379067,
+    "dynamo": null,
+    "speedup": 1.038724216443611,
+    "ci95": {
+     "iterations": 2000,
+     "low": 1.0310352243329088,
+     "high": 1.0464558767479524
+    },
+    "peak_memory_ratio": 1.0,
+    "cuda_graph": {
+     "ok": false,
+     "failed_at": "capture",
+     "error": "AcceleratorError: CUDA error: operation failed due to a previous error during capture\nSearch for `cudaErrorStreamCaptureInvalidated' in https://docs.nvidia.com/cuda/cuda-runtime-api/group__CUDART__TYPES.html for more information.\nCUDA kernel errors might be asynchronously reported at some other API call, so the stacktrace below might be incorrect.\nFor debugging consider passing CUDA_LAUNCH_BLOCKING=1\nCompile with `TORCH_USE_CUDA_DSA` to enable device-side assertions.\n"
+    }
+   },
+   "megafold_triangle_multiplication_outgoing/msa_module.layers.0.tri_mult_outgoing": {
+    "ok": true,
+    "step_ms": 12952.691404195502,
+    "peak_memory_bytes": 57690622976,
+    "cpu_bound_fraction": 0.9999994612082259,
+    "dynamo": null,
+    "speedup": 1.0254063876290027,
+    "ci95": {
+     "iterations": 2000,
+     "low": 1.0199793686000012,
+     "high": 1.0308403584417134
+    },
+    "peak_memory_ratio": 1.0,
+    "cuda_graph": {
+     "ok": false,
+     "failed_at": "capture",
+     "error": "AcceleratorError: CUDA error: operation failed due to a previous error during capture\nSearch for `cudaErrorStreamCaptureInvalidated' in https://docs.nvidia.com/cuda/cuda-runtime-api/group__CUDART__TYPES.html for more information.\nCUDA kernel errors might be asynchronously reported at some other API call, so the stacktrace below might be incorrect.\nFor debugging consider passing CUDA_LAUNCH_BLOCKING=1\nCompile with `TORCH_USE_CUDA_DSA` to enable device-side assertions.\n"
+    }
+   }
+  },
+  "combination": {
+   "cases": [
+    "megafold_triangle_attention_ending/msa_module.layers.0.tri_attn_ending",
+    "megafold_triangle_attention_starting/msa_module.layers.0.tri_attn_starting",
+    "megafold_triangle_multiplication_outgoing/msa_module.layers.0.tri_mult_outgoing"
+   ],
+   "patch_set": [
+    "triangle_attention_ending",
+    "triangle_attention_starting",
+    "triangle_multiplication_outgoing"
+   ],
+   "gate2_model": "passed",
+   "gate3": "not_applicable",
+   "accepted": true,
+   "tier3": {
+    "ok": true,
+    "step_ms": 12512.742460542358,
+    "peak_memory_bytes": 57615125504,
+    "cpu_bound_fraction": 0.9999994283217222,
+    "dynamo": null,
+    "speedup": 1.0614597515078763,
+    "ci95": {
+     "iterations": 2000,
+     "low": 1.0564033000421709,
+     "high": 1.066517298523835
+    },
+    "peak_memory_ratio": 0.9986913389368076,
+    "cuda_graph": {
+     "ok": false,
+     "failed_at": "capture",
+     "error": "AcceleratorError: CUDA error: operation failed due to a previous error during capture\nSearch for `cudaErrorStreamCaptureInvalidated' in https://docs.nvidia.com/cuda/cuda-runtime-api/group__CUDART__TYPES.html for more information.\nCUDA kernel errors might be asynchronously reported at some other API call, so the stacktrace below might be incorrect.\nFor debugging consider passing CUDA_LAUNCH_BLOCKING=1\nCompile with `TORCH_USE_CUDA_DSA` to enable device-side assertions.\n"
+    }
+   },
+   "torch_compile_tier3": {
+    "ok": true,
+    "step_ms": 13760.889903304633,
+    "peak_memory_bytes": 52021387264,
+    "cpu_bound_fraction": 0.9999108469782623,
+    "dynamo": {
+     "graph_breaks": 181,
+     "graph_break_reasons": {
+      "torch.* op returned non-Tensor\n  Explanation: torch.* ops that return a non-Tensor cannot be traced into the Dynamo FX graph output\n\n\n  Developer debug context:": 1,
+      "Attempted to wrap sparse Tensor with VariableTracker\n  Explanation: torch.compile does not support sparse Tensors with VariableTracker\n  Hint: Sparse tensor ope": 1,
+      "Failed to trace builtin operator\n  Explanation: Dynamo does not know how to trace builtin operator `print` with argument types ['str'] (has_kwargs False)\n  Hint": 1,
+      "Unsupported Tensor.item() call with capture_scalar_outputs=False\n  Explanation: Dynamo does not support tracing `Tensor.item()` with config.capture_scalar_outpu": 1,
+      "Data dependent operator\n  Explanation: Operator `aten._local_scalar_dense.default` has a non-Tensor output whose value is dependent on the data of Tensor inputs": 2,
+      "Dynamic shape operator\n  Explanation: Operator `aten.nonzero.default`'s output shape depends on input Tensor data.\n  Hint: Enable tracing of dynamic shape opera": 7,
+      "unimplemented builtin op on tensor arguments\n  Explanation: Dynamo does not know how to trace builtin operator <built-in function add> with tensor arguments\n  H": 2,
+      "Data-dependent branching\n  Explanation: Detected data-dependent branching (e.g. `if my_tensor.sum() > 0:`). Dynamo does not support tracing dynamic control flow": 15,
+      "Tensor.tolist() with non-integer tensor\n  Explanation: Dynamo currently does not support tracing `tolist()` on non-integer tensors.\n  Hint: Ensure the input ten": 5,
+      "Dynamic shape operator\n  Explanation: Operator `aten._unique2.default`'s output shape depends on input Tensor data.\n  Hint: Enable tracing of dynamic shape oper": 1,
+      "Dynamic shape operator\n  Explanation: Operator `aten.unique_consecutive.default`'s output shape depends on input Tensor data.\n  Hint: Enable tracing of dynamic ": 11,
+      "Attempted to call function marked as skipped\n  Explanation: Dynamo does not know how to trace the builtin `<unknown module>.dict.fromkeys.` This function is eit": 16
+     },
+     "unique_graphs": 215,
+     "calls_captured": 5658
+    },
+    "compile_settings": {
+     "backend": "inductor",
+     "mode": null,
+     "dynamic": false,
+     "fullgraph": false
+    },
+    "speedup": 0.9651826732266617,
+    "ci95": {
+     "iterations": 2000,
+     "low": 0.9559463631894235,
+     "high": 0.9745110846396633
+    },
+    "peak_memory_ratio": 0.9017303780137983,
+    "cuda_graph": {
+     "ok": false,
+     "failed_at": "capture",
+     "error": "AcceleratorError: CUDA error: operation failed due to a previous error during capture\nSearch for `cudaErrorStreamCaptureInvalidated' in https://docs.nvidia.com/cuda/cuda-runtime-api/group__CUDART__TYPES.html for more information.\nCUDA kernel errors might be asynchronously reported at some other API call, so the stacktrace below might be incorrect.\nFor debugging consider passing CUDA_LAUNCH_BLOCKING=1\nCompile with `TORCH_USE_CUDA_DSA` to enable device-side assertions.\n"
+    }
+   },
+   "speedup_vs_torch_compile": 1.099750110473238
+  }
+ },
+ "summary": {
+  "models": [
+   "megafold"
+  ],
+  "level1": {
+   "funnel": {
+    "configurations": 8,
+    "submitted": 8,
+    "violation": 0,
+    "executable": 7,
+    "gate1": 7,
+    "accepted": 7
+   },
+   "speedup": {
+    "eager": {
+     "geomean": 0.8275673769371706,
+     "configurations_covered": 7
+    },
+    "torch_compile": {
+     "geomean": 1.2160016971625112,
+     "configurations_covered": 7
+    }
+   },
+   "coverage": 0.875
+  },
+  "level2": {
+   "funnel": {
+    "configurations": 7,
+    "submitted": 7,
+    "violation": 0,
+    "executable": 7,
+    "gate1": 7,
+    "accepted": 3
+   },
+   "speedup": {
+    "eager": {
+     "geomean": 2.6618307468966886,
+     "configurations_covered": 3
+    },
+    "torch_compile": {
+     "geomean": 1.2978743141643803,
+     "configurations_covered": 3
+    }
+   },
+   "coverage": 0.42857142857142855,
+   "tier3_single_site": {
+    "megafold": {
+     "megafold_evoattention/diffusion_module.token_transformer.layers.0.fn.attn.attend": {
+      "task": "megafold_evoattention",
+      "benchmark_row": true,
+      "submitted": true,
+      "executable": true,
+      "accepted": false,
+      "gate1_payloads": "passed",
+      "gate2_operator": "passed",
+      "gate2_model": "failed",
+      "gate3": "not_applicable",
+      "positive": false,
+      "selected_for_combination": false,
+      "tier3": {
+       "ok": true,
+       "step_ms": 13076.328651362564,
+       "peak_memory_bytes": 57690622976,
+       "cpu_bound_fraction": 0.9999995137729214,
+       "dynamo": null,
+       "speedup": 1.0157111263386127,
+       "ci95": {
+        "iterations": 2000,
+        "low": 1.010638435310532,
+        "high": 1.0207872684930122
+       },
+       "peak_memory_ratio": 1.0,
+       "cuda_graph": {
+        "ok": false,
+        "failed_at": "capture",
+        "error": "AcceleratorError: CUDA error: operation failed due to a previous error during capture\nSearch for `cudaErrorStreamCaptureInvalidated' in https://docs.nvidia.com/cuda/cuda-runtime-api/group__CUDART__TYPES.html for more information.\nCUDA kernel errors might be asynchronously reported at some other API call, so the stacktrace below might be incorrect.\nFor debugging consider passing CUDA_LAUNCH_BLOCKING=1\nCompile with `TORCH_USE_CUDA_DSA` to enable device-side assertions.\n"
+       }
+      }
+     },
+     "megafold_msa_pair_weighted_averaging/msa_module.layers.0": {
+      "task": "megafold_msa_pair_weighted_averaging",
+      "benchmark_row": true,
+      "submitted": true,
+      "executable": true,
+      "accepted": false,
+      "gate1_payloads": "passed",
+      "gate2_operator": "passed",
+      "gate2_model": "failed",
+      "gate3": "not_applicable",
+      "positive": false,
+      "selected_for_combination": false,
+      "tier3": {
+       "ok": true,
+       "step_ms": 13036.875690938905,
+       "peak_memory_bytes": 57690622976,
+       "cpu_bound_fraction": 0.9999995129070007,
+       "dynamo": null,
+       "speedup": 1.0187849311227728,
+       "ci95": {
+        "iterations": 2000,
+        "low": 1.0136452304078423,
+        "high": 1.023928652983719
+       },
+       "peak_memory_ratio": 1.0,
+       "cuda_graph": {
+        "ok": false,
+        "failed_at": "capture",
+        "error": "AcceleratorError: CUDA error: operation failed due to a previous error during capture\nSearch for `cudaErrorStreamCaptureInvalidated' in https://docs.nvidia.com/cuda/cuda-runtime-api/group__CUDART__TYPES.html for more information.\nCUDA kernel errors might be asynchronously reported at some other API call, so the stacktrace below might be incorrect.\nFor debugging consider passing CUDA_LAUNCH_BLOCKING=1\nCompile with `TORCH_USE_CUDA_DSA` to enable device-side assertions.\n"
+       }
+      }
+     },
+     "megafold_transition/msa_module.layers.0": {
+      "task": "megafold_transition",
+      "benchmark_row": true,
+      "submitted": true,
+      "executable": true,
+      "accepted": false,
+      "gate1_payloads": "passed",
+      "gate2_operator": "passed",
+      "gate2_model": "failed",
+      "gate3": "not_applicable",
+      "positive": false,
+      "selected_for_combination": false,
+      "tier3": {
+       "ok": true,
+       "step_ms": 12963.658015208784,
+       "peak_memory_bytes": 57690622976,
+       "cpu_bound_fraction": 0.9999994366193603,
+       "dynamo": null,
+       "speedup": 1.024538944738233,
+       "ci95": {
+        "iterations": 2000,
+        "low": 1.0180945492423414,
+        "high": 1.031004570966907
+       },
+       "peak_memory_ratio": 1.0,
+       "cuda_graph": {
+        "ok": false,
+        "failed_at": "capture",
+        "error": "AcceleratorError: CUDA error: operation failed due to a previous error during capture\nSearch for `cudaErrorStreamCaptureInvalidated' in https://docs.nvidia.com/cuda/cuda-runtime-api/group__CUDART__TYPES.html for more information.\nCUDA kernel errors might be asynchronously reported at some other API call, so the stacktrace below might be incorrect.\nFor debugging consider passing CUDA_LAUNCH_BLOCKING=1\nCompile with `TORCH_USE_CUDA_DSA` to enable device-side assertions.\n"
+       }
+      }
+     },
+     "megafold_triangle_attention_ending/msa_module.layers.0.tri_attn_ending": {
+      "task": "megafold_triangle_attention_ending",
+      "benchmark_row": true,
+      "submitted": true,
+      "executable": true,
+      "accepted": true,
+      "gate1_payloads": "passed",
+      "gate2_operator": "passed",
+      "gate2_model": "passed",
+      "gate3": "not_applicable",
+      "positive": true,
+      "selected_for_combination": true,
+      "tier3": {
+       "ok": true,
+       "step_ms": 12973.14582724357,
+       "peak_memory_bytes": 57690622976,
+       "cpu_bound_fraction": 0.999999473461216,
+       "dynamo": null,
+       "speedup": 1.0237896559335407,
+       "ci95": {
+        "iterations": 2000,
+        "low": 1.0164803823967206,
+        "high": 1.0311355882188482
+       },
+       "peak_memory_ratio": 1.0,
+       "cuda_graph": {
+        "ok": false,
+        "failed_at": "capture",
+        "error": "AcceleratorError: CUDA error: operation failed due to a previous error during capture\nSearch for `cudaErrorStreamCaptureInvalidated' in https://docs.nvidia.com/cuda/cuda-runtime-api/group__CUDART__TYPES.html for more information.\nCUDA kernel errors might be asynchronously reported at some other API call, so the stacktrace below might be incorrect.\nFor debugging consider passing CUDA_LAUNCH_BLOCKING=1\nCompile with `TORCH_USE_CUDA_DSA` to enable device-side assertions.\n"
+       }
+      }
+     },
+     "megafold_triangle_attention_starting/msa_module.layers.0.tri_attn_starting": {
+      "task": "megafold_triangle_attention_starting",
+      "benchmark_row": true,
+      "submitted": true,
+      "executable": true,
+      "accepted": true,
+      "gate1_payloads": "passed",
+      "gate2_operator": "passed",
+      "gate2_model": "passed",
+      "gate3": "not_applicable",
+      "positive": true,
+      "selected_for_combination": true,
+      "tier3": {
+       "ok": true,
+       "step_ms": 12659.141008148436,
+       "peak_memory_bytes": 57615125504,
+       "cpu_bound_fraction": 0.9999995068318832,
+       "dynamo": null,
+       "speedup": 1.0491843399406116,
+       "ci95": {
+        "iterations": 2000,
+        "low": 1.0430708414896745,
+        "high": 1.0553122575132867
+       },
+       "peak_memory_ratio": 0.9986913389368076,
+       "cuda_graph": {
+        "ok": false,
+        "failed_at": "capture",
+        "error": "AcceleratorError: CUDA error: operation failed due to a previous error during capture\nSearch for `cudaErrorStreamCaptureInvalidated' in https://docs.nvidia.com/cuda/cuda-runtime-api/group__CUDART__TYPES.html for more information.\nCUDA kernel errors might be asynchronously reported at some other API call, so the stacktrace below might be incorrect.\nFor debugging consider passing CUDA_LAUNCH_BLOCKING=1\nCompile with `TORCH_USE_CUDA_DSA` to enable device-side assertions.\n"
+       }
+      }
+     },
+     "megafold_triangle_multiplication_incoming/msa_module.layers.0.tri_mult_incoming": {
+      "task": "megafold_triangle_multiplication_incoming",
+      "benchmark_row": true,
+      "submitted": true,
+      "executable": true,
+      "accepted": false,
+      "gate1_payloads": "passed",
+      "gate2_operator": "passed",
+      "gate2_model": "failed",
+      "gate3": "not_applicable",
+      "positive": false,
+      "selected_for_combination": false,
+      "tier3": {
+       "ok": true,
+       "step_ms": 12786.620637692977,
+       "peak_memory_bytes": 57690622976,
+       "cpu_bound_fraction": 0.9999994811379067,
+       "dynamo": null,
+       "speedup": 1.038724216443611,
+       "ci95": {
+        "iterations": 2000,
+        "low": 1.0310352243329088,
+        "high": 1.0464558767479524
+       },
+       "peak_memory_ratio": 1.0,
+       "cuda_graph": {
+        "ok": false,
+        "failed_at": "capture",
+        "error": "AcceleratorError: CUDA error: operation failed due to a previous error during capture\nSearch for `cudaErrorStreamCaptureInvalidated' in https://docs.nvidia.com/cuda/cuda-runtime-api/group__CUDART__TYPES.html for more information.\nCUDA kernel errors might be asynchronously reported at some other API call, so the stacktrace below might be incorrect.\nFor debugging consider passing CUDA_LAUNCH_BLOCKING=1\nCompile with `TORCH_USE_CUDA_DSA` to enable device-side assertions.\n"
+       }
+      }
+     },
+     "megafold_triangle_multiplication_outgoing/msa_module.layers.0.tri_mult_outgoing": {
+      "task": "megafold_triangle_multiplication_outgoing",
+      "benchmark_row": true,
+      "submitted": true,
+      "executable": true,
+      "accepted": true,
+      "gate1_payloads": "passed",
+      "gate2_operator": "passed",
+      "gate2_model": "passed",
+      "gate3": "not_applicable",
+      "positive": true,
+      "selected_for_combination": true,
+      "tier3": {
+       "ok": true,
+       "step_ms": 12952.691404195502,
+       "peak_memory_bytes": 57690622976,
+       "cpu_bound_fraction": 0.9999994612082259,
+       "dynamo": null,
+       "speedup": 1.0254063876290027,
+       "ci95": {
+        "iterations": 2000,
+        "low": 1.0199793686000012,
+        "high": 1.0308403584417134
+       },
+       "peak_memory_ratio": 1.0,
+       "cuda_graph": {
+        "ok": false,
+        "failed_at": "capture",
+        "error": "AcceleratorError: CUDA error: operation failed due to a previous error during capture\nSearch for `cudaErrorStreamCaptureInvalidated' in https://docs.nvidia.com/cuda/cuda-runtime-api/group__CUDART__TYPES.html for more information.\nCUDA kernel errors might be asynchronously reported at some other API call, so the stacktrace below might be incorrect.\nFor debugging consider passing CUDA_LAUNCH_BLOCKING=1\nCompile with `TORCH_USE_CUDA_DSA` to enable device-side assertions.\n"
+       }
+      }
+     }
+    }
+   }
+  },
+  "level3": {
+   "models": {
+    "megafold": {
+     "baselines": {
+      "eager": {
+       "ok": true,
+       "step_ms": 13281.772502849344,
+       "peak_memory_bytes": 57690622976,
+       "cpu_bound_fraction": 0.999999453151405,
+       "dynamo": null,
+       "peak_memory_ratio": 1.0,
+       "cuda_graph": {
+        "ok": false,
+        "failed_at": "capture",
+        "error": "AcceleratorError: CUDA error: operation failed due to a previous error during capture\nSearch for `cudaErrorStreamCaptureInvalidated' in https://docs.nvidia.com/cuda/cuda-runtime-api/group__CUDART__TYPES.html for more information.\nCUDA kernel errors might be asynchronously reported at some other API call, so the stacktrace below might be incorrect.\nFor debugging consider passing CUDA_LAUNCH_BLOCKING=1\nCompile with `TORCH_USE_CUDA_DSA` to enable device-side assertions.\n"
+       }
+      },
+      "torch_compile": {
+       "ok": true,
+       "step_ms": 13760.889903304633,
+       "peak_memory_bytes": 52021387264,
+       "cpu_bound_fraction": 0.9999108469782623,
+       "dynamo": {
+        "graph_breaks": 181,
+        "graph_break_reasons": {
+         "torch.* op returned non-Tensor\n  Explanation: torch.* ops that return a non-Tensor cannot be traced into the Dynamo FX graph output\n\n\n  Developer debug context:": 1,
+         "Attempted to wrap sparse Tensor with VariableTracker\n  Explanation: torch.compile does not support sparse Tensors with VariableTracker\n  Hint: Sparse tensor ope": 1,
+         "Failed to trace builtin operator\n  Explanation: Dynamo does not know how to trace builtin operator `print` with argument types ['str'] (has_kwargs False)\n  Hint": 1,
+         "Unsupported Tensor.item() call with capture_scalar_outputs=False\n  Explanation: Dynamo does not support tracing `Tensor.item()` with config.capture_scalar_outpu": 1,
+         "Data dependent operator\n  Explanation: Operator `aten._local_scalar_dense.default` has a non-Tensor output whose value is dependent on the data of Tensor inputs": 2,
+         "Dynamic shape operator\n  Explanation: Operator `aten.nonzero.default`'s output shape depends on input Tensor data.\n  Hint: Enable tracing of dynamic shape opera": 7,
+         "unimplemented builtin op on tensor arguments\n  Explanation: Dynamo does not know how to trace builtin operator <built-in function add> with tensor arguments\n  H": 2,
+         "Data-dependent branching\n  Explanation: Detected data-dependent branching (e.g. `if my_tensor.sum() > 0:`). Dynamo does not support tracing dynamic control flow": 15,
+         "Tensor.tolist() with non-integer tensor\n  Explanation: Dynamo currently does not support tracing `tolist()` on non-integer tensors.\n  Hint: Ensure the input ten": 5,
+         "Dynamic shape operator\n  Explanation: Operator `aten._unique2.default`'s output shape depends on input Tensor data.\n  Hint: Enable tracing of dynamic shape oper": 1,
+         "Dynamic shape operator\n  Explanation: Operator `aten.unique_consecutive.default`'s output shape depends on input Tensor data.\n  Hint: Enable tracing of dynamic ": 11,
+         "Attempted to call function marked as skipped\n  Explanation: Dynamo does not know how to trace the builtin `<unknown module>.dict.fromkeys.` This function is eit": 16
+        },
+        "unique_graphs": 215,
+        "calls_captured": 5658
+       },
+       "compile_settings": {
+        "backend": "inductor",
+        "mode": null,
+        "dynamic": false,
+        "fullgraph": false
+       },
+       "speedup": 0.9651826732266617,
+       "ci95": {
+        "iterations": 2000,
+        "low": 0.9559463631894235,
+        "high": 0.9745110846396633
+       },
+       "peak_memory_ratio": 0.9017303780137983,
+       "cuda_graph": {
+        "ok": false,
+        "failed_at": "capture",
+        "error": "AcceleratorError: CUDA error: operation failed due to a previous error during capture\nSearch for `cudaErrorStreamCaptureInvalidated' in https://docs.nvidia.com/cuda/cuda-runtime-api/group__CUDART__TYPES.html for more information.\nCUDA kernel errors might be asynchronously reported at some other API call, so the stacktrace below might be incorrect.\nFor debugging consider passing CUDA_LAUNCH_BLOCKING=1\nCompile with `TORCH_USE_CUDA_DSA` to enable device-side assertions.\n"
+       }
+      }
+     },
+     "cases": [
+      "megafold_triangle_attention_ending/msa_module.layers.0.tri_attn_ending",
+      "megafold_triangle_attention_starting/msa_module.layers.0.tri_attn_starting",
+      "megafold_triangle_multiplication_outgoing/msa_module.layers.0.tri_mult_outgoing"
+     ],
+     "accepted": true,
+     "gate2_model": "passed",
+     "gate3": "not_applicable",
+     "speedup": 1.0614597515078763,
+     "ci95": {
+      "iterations": 2000,
+      "low": 1.0564033000421709,
+      "high": 1.066517298523835
+     },
+     "speedup_vs_torch_compile": 1.099750110473238,
+     "peak_memory_ratio": 0.9986913389368076,
+     "cpu_bound_fraction": 0.9999994283217222,
+     "cuda_graph": {
+      "speedup": null,
+      "ci95": null,
+      "speedup_vs_torch_compile": null
+     }
+    }
+   },
+   "speedup": {
+    "geomean": 1.0614597515078763,
+    "models_covered": 1
+   },
+   "cuda_graph_speedup": {
+    "geomean": null,
+    "models_covered": 0
+   },
+   "coverage": 1.0,
+   "peak_memory_ratio_geomean": 0.9986913389368076
+  }
+ }
+}
