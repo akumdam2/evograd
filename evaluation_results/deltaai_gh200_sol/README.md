@@ -18,9 +18,7 @@ and the protocol's own record for each method and model
 (`<model>/evaluation/<method>/evaluation.json`). Read "Limits of these numbers" before comparing
 methods within a few percent.
 
-**Not finished when this file was written:** gepa on megafold.
-
-Tables generated 2026-12-06 12:53 (US Central) from the `evaluation.json` files copied into this directory.
+Tables generated 2026-12-06 13:20 (US Central) from the `evaluation.json` files copied into this directory.
 
 ## What was evaluated
 
@@ -34,8 +32,8 @@ Tables generated 2026-12-06 12:53 (US Central) from the `evaluation.json` files 
 | qwen2_vl_2b | 4 | 6 | 10 | 9 | 10 | 10 | 10 × 10 | `a164d24766cc5f53` |
 | olmoe_1b_7b | 4 | 3 | 7 | 7 | 7 | 7 | 10 × 10 | `3b70d1027ccde41d` |
 | qwen3_5_4b | 8 | 6 | 14 | 14 | 14 | 14 | 10 × 10 | `4f30edde55f86b9a` |
-| megafold | 8 | 7 | 15 | 14 | 15 | not finished | 2 × 10 | `02756ec482916d94` |
-| **total** | **36** | **35** | **71** | **68** | **71** | **56** | | |
+| megafold | 8 | 7 | 15 | 14 | 15 | 15 | 2 × 10 | `02756ec482916d94` |
+| **total** | **36** | **35** | **71** | **68** | **71** | **71** | | |
 
 A configuration is one benchmark case of the model: a Level 1 case is a basic operator, a Level 2
 case a composite site. All of them were searched; "programs" counts the cases for which the search
@@ -88,11 +86,11 @@ L1/L2 speedups are Tier 2 geomeans over accepted configurations; L3 is the train
 | openevolve | L1 | 36 | 36 | 0 | 35 | 35 | **35** | 0.972 | 1.632 | 1.466 |
 | openevolve | L2 | 35 | 35 | 0 | 35 | 35 | **29** | 0.829 | 2.139 | 1.645 |
 | openevolve | L3 | 9 models | 8 with a combination | | | | **8** | 0.889 | 1.548 (training step) | 1.118 (training step, the same 8 models) |
-| gepa | L1 | 28 | 28 | 0 | 28 | 28 | **28** | 1.000 | 1.894 | 1.636 |
-| gepa | L2 | 28 | 28 | 0 | 27 | 27 | **23** | 0.821 | 1.711 | 1.419 |
-| gepa | L3 | 8 models | 7 with a combination | | | | **6** | 0.750 | 1.222 (training step) | 0.846 (training step, the same 6 models) |
+| gepa | L1 | 36 | 36 | 0 | 36 | 35 | **35** | 0.972 | 1.745 | 1.544 |
+| gepa | L2 | 35 | 35 | 0 | 34 | 34 | **27** | 0.771 | 1.852 | 1.475 |
+| gepa | L3 | 9 models | 8 with a combination | | | | **7** | 0.778 | 1.190 (training step) | 0.874 (training step, the same 7 models) |
 
-Peak-memory ratio of the accepted combinations against eager (geomean): evograd 0.986, openevolve 0.892, gepa 0.940.
+Peak-memory ratio of the accepted combinations against eager (geomean): evograd 0.986, openevolve 0.892, gepa 0.948.
 
 ## Per model and agent
 
@@ -124,7 +122,7 @@ Peak-memory ratio of the accepted combinations against eager (geomean): evograd 
 | qwen3_5_4b | gepa | 8 | **8** | 2.222 / 1.537 | 6 | 5 | **4** | 1.551 / 1.083 |
 | megafold | evograd | 7 | **7** | 0.904 / 1.312 | 7 | 7 | **4** | 2.565 / 1.369 |
 | megafold | openevolve | 8 | **7** | 0.828 / 1.216 | 7 | 7 | **3** | 2.662 / 1.298 |
-| megafold | gepa | not finished | | | | | | |
+| megafold | gepa | 8 | **7** | 0.839 / 1.227 | 7 | 7 | **4** | 2.801 / 1.630 |
 
 ## Level 3: combinations
 
@@ -156,6 +154,7 @@ Peak-memory ratio of the accepted combinations against eager (geomean): evograd 
 | qwen3_5_4b | gepa | gh011 | `qwen3_5_attention_block/attention_block` | passed / passed | 1.029 [1.024, 1.032] | 0.99 | 2672.7 | 2597.7 | 2.071 [1.929, 2.085] | 0.497 |
 | megafold | evograd | gh118 | `megafold_msa_pair_weighted_averaging/msa_module.layers.0`, `megafold_triangle_attention_ending/msa_module.layers.0.tri_attn_ending`, `megafold_triangle_multiplication_outgoing/msa_module.layers.0.tri_mult_outgoing` | passed / not_applicable | 1.018 [1.012, 1.024] | 1.00 | 13065.6 | 12836.2 | 0.979 [0.965, 0.993] | 1.039 |
 | megafold | openevolve | gh118 | `megafold_triangle_attention_ending/msa_module.layers.0.tri_attn_ending`, `megafold_triangle_attention_starting/msa_module.layers.0.tri_attn_starting`, `megafold_triangle_multiplication_outgoing/msa_module.layers.0.tri_mult_outgoing` | passed / not_applicable | 1.061 [1.056, 1.067] | 1.00 | 13281.8 | 12512.7 | 0.965 [0.956, 0.975] | 1.100 |
+| megafold | gepa | gh118 | `megafold_evoattention/diffusion_module.token_transformer.layers.0.fn.attn.attend`, `megafold_triangle_attention_ending/msa_module.layers.0.tri_attn_ending` | passed / not_applicable | 1.012 [1.008, 1.016] | 1.00 | 13035.2 | 12882.8 | 0.954 [0.947, 0.962] | 1.060 |
 
 ## Why programs were not accepted
 
@@ -167,8 +166,8 @@ Each submitted program counted once, at the first check it failed.
 | evograd | L2 | 34 | 28 | 0 | 0 | 0 | 0 | 5 | 1 |
 | openevolve | L1 | 36 | 35 | 0 | 1 | 0 | 0 | 0 | 0 |
 | openevolve | L2 | 35 | 29 | 0 | 0 | 0 | 0 | 6 | 0 |
-| gepa | L1 | 28 | 28 | 0 | 0 | 0 | 0 | 0 | 0 |
-| gepa | L2 | 28 | 23 | 0 | 1 | 0 | 1 | 2 | 1 |
+| gepa | L1 | 36 | 35 | 0 | 0 | 1 | 0 | 0 | 0 |
+| gepa | L2 | 35 | 27 | 0 | 1 | 0 | 1 | 5 | 1 |
 
 | model | agent | case | L | verdict | detail |
 |---|---|---|---|---|---|
@@ -193,6 +192,10 @@ Each submitted program counted once, at the first check it failed.
 | megafold | openevolve | `megafold_msa_pair_weighted_averaging/msa_module.layers.0` | 2 | rejected at gate2_model |  |
 | megafold | openevolve | `megafold_transition/msa_module.layers.0` | 2 | rejected at gate2_model |  |
 | megafold | openevolve | `megafold_triangle_multiplication_incoming/msa_module.layers.0.tri_mult_incoming` | 2 | rejected at gate2_model |  |
+| megafold | gepa | `layernorm/pairformer.layers.0.1.fn.to_attn_bias` | 1 | rejected at gate1_payloads |  |
+| megafold | gepa | `megafold_msa_pair_weighted_averaging/msa_module.layers.0` | 2 | rejected at gate2_model |  |
+| megafold | gepa | `megafold_transition/msa_module.layers.0` | 2 | rejected at gate2_model |  |
+| megafold | gepa | `megafold_triangle_attention_starting/msa_module.layers.0.tri_attn_starting` | 2 | rejected at gate2_model |  |
 
 ## Per case
 
@@ -437,6 +440,21 @@ Every submitted program, accepted or not: an executable program is timed whateve
 | openevolve | `sigmoid/diffusion_module.token_transformer.layers.0.2.to_adaln_zero_gamma` | 1 | accepted | 0.382 [0.373, 0.390] | 1.587 [1.536, 1.652] | 0.42 / 0.16 / 0.72 | — | — | — |  |
 | openevolve | `softmax/msa_module.layers.0.tri_attn_starting.fn.attn.attend` | 1 | accepted | 1.597 [1.595, 1.599] | 0.998 [0.997, 0.998] | 3.71 / 5.92 / 3.70 | — | — | — |  |
 | openevolve | `swiglu/msa_module.layers.0.2.ff` | 1 | accepted | 3.013 [2.999, 3.017] | 0.995 [0.995, 0.995] | 5.15 / 15.53 / 5.13 | — | — | — |  |
+| gepa | `glu/msa_module.layers.0.tri_mult_outgoing.glu` | 1 | accepted | 1.550 [1.527, 1.574] | 1.445 [1.408, 1.492] | 0.55 / 0.86 / 0.78 | — | — | — |  |
+| gepa | `layernorm/pairformer.layers.0.1.fn.to_attn_bias` | 1 | rejected at gate1_payloads | 1.443 [1.431, 1.457] | 1.250 [1.230, 1.290] | 0.86 / 1.25 / 1.06 | — | — | — |  |
+| gepa | `layernorm_no_affine/diffusion_module.token_transformer.layers.0.adaptive_norm.norm` | 1 | accepted | 0.420 [0.411, 0.436] | 1.474 [1.400, 1.530] | 0.55 / 0.23 / 0.82 | — | — | — |  |
+| gepa | `layernorm_no_bias/diffusion_module.token_transformer.layers.0.adaptive_norm.norm_cond` | 1 | accepted | 0.378 [0.368, 0.392] | 1.186 [1.160, 1.222] | 0.77 / 0.29 / 0.94 | — | — | — |  |
+| gepa | `megafold_evoattention/diffusion_module.token_transformer.layers.0.fn.attn.attend` | 2 | accepted | 2.510 [2.489, 2.533] | 2.011 [1.993, 2.023] | 1.40 / 3.51 / 2.81 | 1.011 [1.007, 1.014] | 12899.6 | 1.00 | ● |
+| gepa | `megafold_msa_pair_weighted_averaging/msa_module.layers.0` | 2 | rejected at gate2_model | 3.302 [3.271, 3.321] | 1.206 [1.201, 1.212] | 66.97 / 221.12 / 81.23 | 1.015 [1.012, 1.019] | 12839.3 | 1.00 |  |
+| gepa | `megafold_transition/msa_module.layers.0` | 2 | rejected at gate2_model | 2.719 [2.710, 2.722] | 1.076 [1.069, 1.079] | 44.75 / 121.67 / 48.14 | 0.969 [0.967, 0.971] | 13457.6 | 1.00 |  |
+| gepa | `megafold_triangle_attention_ending/msa_module.layers.0.tri_attn_ending` | 2 | accepted | 2.403 [2.398, 2.408] | 0.946 [0.944, 0.951] | 13.03 / 31.32 / 12.36 | 1.020 [1.017, 1.023] | 12780.3 | 1.00 | ● |
+| gepa | `megafold_triangle_attention_starting/msa_module.layers.0.tri_attn_starting` | 2 | rejected at gate2_model | 3.789 [3.779, 3.800] | 1.530 [1.527, 1.534] | 8.08 / 30.63 / 12.34 | 1.048 [1.046, 1.051] | 12433.2 | 1.00 |  |
+| gepa | `megafold_triangle_multiplication_incoming/msa_module.layers.0.tri_mult_incoming` | 2 | accepted | 3.086 [3.074, 3.119] | 1.862 [1.850, 1.871] | 4.15 / 12.81 / 7.76 | 0.993 [0.990, 0.996] | 13129.9 | 1.00 |  |
+| gepa | `megafold_triangle_multiplication_outgoing/msa_module.layers.0.tri_mult_outgoing` | 2 | accepted | 3.307 [3.297, 3.317] | 1.993 [1.981, 2.008] | 3.87 / 12.79 / 7.61 | 0.999 [0.995, 1.002] | 13054.4 | 1.00 |  |
+| gepa | `relu/diffusion_module.atompair_feats_mlp` | 1 | accepted | 0.376 [0.370, 0.395] | 1.465 [1.401, 1.506] | 0.51 / 0.19 / 0.76 | — | — | — |  |
+| gepa | `sigmoid/diffusion_module.token_transformer.layers.0.2.to_adaln_zero_gamma` | 1 | accepted | 0.429 [0.389, 0.470] | 1.856 [1.765, 1.907] | 0.42 / 0.18 / 0.74 | — | — | — |  |
+| gepa | `softmax/msa_module.layers.0.tri_attn_starting.fn.attn.attend` | 1 | accepted | 1.589 [1.587, 1.592] | 0.993 [0.993, 0.993] | 3.72 / 5.92 / 3.70 | — | — | — |  |
+| gepa | `swiglu/msa_module.layers.0.2.ff` | 1 | accepted | 3.020 [3.018, 3.022] | 0.997 [0.997, 0.997] | 5.15 / 15.54 / 5.13 | — | — | — |  |
 
 ## Limits of these numbers
 
@@ -444,11 +462,12 @@ Every submitted program, accepted or not: an executable program is timed whateve
 
 - **MegaFold was timed with 2 blocks × 10 steps, not 10 × 10.** One step takes about 13 s and the
   single-site stage (seven providers, one cache entry) does not fit a 2-hour allocation at 10
-  blocks. An interval over two block means is not a 95% interval. On one node two eager baselines
-  differ by 1.7% (gh118: 13066 and 13282 ms) to 4% (gh093, an hour apart: 13220 and 13779 ms), and
-  every single-site ratio lies between 1.00 and 1.05. The members' ratios do not multiply to the
-  combination's either (evograd 1.075 against 1.018, openevolve 1.101 against 1.061). Read MegaFold's
-  Level 3 as "no measurable change"; openevolve's 1.06× is at the edge of the noise. Why the Level 2
+  blocks. An interval over two block means is not a 95% interval. On one node the eager baselines
+  differ by 1.9% (gh118, one per method: 13035, 13066 and 13282 ms) to 4% (gh093, an hour apart:
+  13220 and 13779 ms), and every single-site ratio lies between 0.97 and 1.05. The members' ratios
+  do not multiply to the combination's either (evograd 1.075 against 1.018, openevolve 1.101 against
+  1.061, gepa 1.031 against 1.012). Read MegaFold's Level 3 as "no measurable change"; openevolve's
+  1.06× is at the edge of the noise. Why the Level 2
   speedups (about 2.6× eager) do not reach the step was not investigated.
 - **Methods were timed on different nodes** (the node is in the combinations table). The eager
   step differs by about 5% between nodes and whole-model `torch.compile` by up to 6%, so Level 3
@@ -487,12 +506,16 @@ Every submitted program, accepted or not: an executable program is timed whateve
   against 0.03546) although both members pass alone. The single-site Tier 3 ratios of the three
   methods are nearly equal; the combination numbers differ by which side of the threshold a program
   fell on.
-- **Most MegaFold rejections are on one scalar.** The failing result is the gradient of the
-  one-element parameter `learnable_constraint_masks` (seed 404). Two different `megafold_transition`
-  programs (evograd's and openevolve's) give the identical error 0.0583 against the limit 0.0231, so
-  the value is not a property of the program's numerics: probably false rejections, not verified.
-  openevolve's `megafold_evoattention` is different: seven results over three seeds, one at 5.6× the
-  floor.
+- **Most MegaFold model-scope rejections are on one scalar.** In 7 of the 10 the only failing result
+  is the gradient of the one-element parameter `learnable_constraint_masks` (seed 404). The three
+  methods' `megafold_transition` programs are three different programs and give the same error
+  (0.0583, 0.0583, 0.0582 against the limit 0.0231), so the value is not a property of a program's
+  numerics: probably false rejections, not verified. Two more (`megafold_msa_pair_weighted_averaging`,
+  openevolve and gepa) fail on one bias gradient by 4%. openevolve's `megafold_evoattention` is
+  different: seven results over three seeds, one at 5.6× the floor.
+- **gepa's MegaFold `layernorm` fails Gate 1 only on `dbias`,** whose reference values are near zero
+  (largest magnitude 1e-12 to 1e-23): the float32 budget, 1e-5 of that magnitude, rejects any
+  reordering of a sum. openevolve's `layernorm` is not executable (`NotImplementedError`).
 - **qwen3_5_4b `gdn_in_proj` is rejected at model-scope Gate 2 for all three methods;** not examined.
 - **gepa's `dit_s_2_dit_mlp` is a correct rejection.** It saves backward state as float16 and uses an
   approximate tanh; the input gradient exceeds the float32 limit on 21 of 48 calls (worst 2.57×). It
