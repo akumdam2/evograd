@@ -341,6 +341,11 @@ def test_optimize_runs_seeds_evolver_and_evaluation_in_order(bench, tmp_path, mo
     monkeypatch.setattr(bench, "cmd_evaluate", record("evaluate", status=3))
     assert bench.main(command) == 3 and steps[-1][0] == "evaluate"
 
+    steps.clear()
+    monkeypatch.setattr(bench, "cmd_run", record("run", status=1))
+    assert bench.main([*command, "--evolver", "gepa", "--search-only"]) == 1
+    assert steps == [("tasks", None, None), ("run", "seed", None), ("run", "gepa", "seed")]
+
 
 # ── the seed synthesizer's driver ────────────────────────────────────────────
 

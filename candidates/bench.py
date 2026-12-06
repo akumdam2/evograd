@@ -5,14 +5,15 @@
     python candidates/bench.py run       --model M --agent A [--budget N] [--case-id C ...] [-- agent flags]
     python candidates/bench.py evaluate  --model M --agent A --corpus MANIFEST [--deadline-min 50]
     python candidates/bench.py summarize --model M --agent A [A ...] [--out summary.md]
-    python candidates/bench.py optimize  --model M --corpus MANIFEST [--evolver A] [--budget N]
+    python candidates/bench.py optimize  --model M --corpus MANIFEST [--evolver A] [--budget N] [--search-only]
 
 ``optimize`` is the framework end to end, the four steps above in order: the task
 packs, the seed synthesizer on each (``--agent seed``), the evolver started from
 those seeds (``run --agent A --initial-from seed``; ``--evolver seed``, the
 default, searches nothing), then the verifier and evaluator, whose
 ``evaluation/<A>/deployment.json`` is the result: the selected kernels and the
-model sites they are bound to. It resumes like its steps do.
+model sites they are bound to. With ``--search-only``, it stops after packaging
+the submissions. It resumes like its steps do.
 
 Each searched case of the model (``evograd evaluate``'s unit: an observed
 configuration under the model's reference; which are searched is
@@ -496,9 +497,11 @@ def cmd_optimize(args) -> int:
         return status
     # A case without a seed (or without a submission) is reported by its step and
     # stays native; the others go on.
-    step(cmd_run, agent="seed", initial_from=None, agent_args=[])
+    status = step(cmd_run, agent="seed", initial_from=None, agent_args=[])
     if args.evolver != "seed":
-        step(cmd_run, agent=args.evolver, initial_from="seed")
+        status = step(cmd_run, agent=args.evolver, initial_from="seed") or status
+    if args.search_only:
+        return status
     status = step(cmd_evaluate, agent=args.evolver)
     if status == 3:  # suspended at a stage boundary: the same command continues
         return status
@@ -569,6 +572,8 @@ def main(argv: list[str] | None = None) -> int:
     p.add_argument("--evolver", default="seed",
                    help="a directory under candidates/ started from the seeds (default seed: "
                         "the seeds themselves, no search)")
+    p.add_argument("--search-only", action="store_true",
+                   help="stop after packaging submissions and skip final evaluation")
     p.add_argument("--budget", type=int, default=DEFAULT_BUDGET,
                    help="model API requests per case for the evolver")
     p.add_argument("--case-id", nargs="*", default=None,
