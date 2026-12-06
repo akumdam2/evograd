@@ -1,0 +1,2369 @@
+{
+ "protocol": "evograd-evaluation-v6",
+ "model": "qwen2_vl_2b",
+ "workload": {
+  "model": "qwen2_vl_2b",
+  "device": "cuda",
+  "weights": "pretrained",
+  "stream": true
+ },
+ "environment": {
+  "torch": "2.11.0+cu128",
+  "cuda": "12.8",
+  "gpu_name": "NVIDIA GH200 120GB",
+  "cuda_alloc_conf": "expandable_segments:True",
+  "evograd": {
+   "commit": null,
+   "dirty": false,
+   "host": "gh126.hsn.cm.delta.internal.ncsa.edu"
+  }
+ },
+ "reference": "eager",
+ "settings": {
+  "verification": {
+   "CUBLAS_WORKSPACE_CONFIG": ":4096:8",
+   "deterministic_algorithms": true,
+   "cudnn_deterministic": true,
+   "cudnn_benchmark": false,
+   "matmul_allow_tf32": false,
+   "float32_matmul_precision": "highest",
+   "sdp_flash": true,
+   "sdp_mem_efficient": true,
+   "sdp_cudnn": true,
+   "sdp_math": true,
+   "torch_num_threads": 8
+  },
+  "calibration_reuse": {
+   "version": "native-control-reuse/2",
+   "share_gate3_native": true
+  },
+  "tier2": {
+   "warmup": 10,
+   "reps": 50,
+   "blocks": 3,
+   "seed": 0
+  },
+  "tier2_inputs": {
+   "source": "real_training_payload",
+   "split": "acceptance",
+   "order": 303,
+   "calls": "every call of the case the corpus records in that order's training step, in call order: all of them, or the subset the model declares",
+   "speedup": "sum of the baseline's per-call medians over the candidate's"
+  },
+  "tier3": {
+   "warmup": 3,
+   "steps": 10,
+   "blocks": 10,
+   "loss_steps": 5,
+   "learning_rate": 0.0001,
+   "seed": 0,
+   "cuda_graph": true
+  },
+  "combination_rule": "every accepted Level-2 candidate whose single-site Tier 3 speedup over eager, both launched eagerly (T3), has a 95% bootstrap interval with its lower bound above 1",
+  "timing": {
+   "CUBLAS_WORKSPACE_CONFIG": ":4096:8",
+   "deterministic_algorithms": false,
+   "cudnn_deterministic": false,
+   "cudnn_benchmark": false,
+   "matmul_allow_tf32": false,
+   "float32_matmul_precision": "highest",
+   "sdp_flash": true,
+   "sdp_mem_efficient": true,
+   "sdp_cudnn": true,
+   "sdp_math": true,
+   "torch_num_threads": 8
+  }
+ },
+ "cases": {
+  "layernorm/model.visual.blocks.norm1": {
+   "task": "layernorm",
+   "level": 1,
+   "family": "norm",
+   "frequency": 65,
+   "recorded": 65,
+   "searched": true,
+   "reason": null,
+   "of": null,
+   "submitted": true,
+   "program": "/u/hding4/adbench-evograd-sol-azure/codex/qwen2_vl_2b/runs/codex/layernorm__model.visual.blocks.norm1/submission.py",
+   "program_sha256": "2015474be59fbf23e515feb5f2c0670bf636d07640513029f609c1afec24383e",
+   "gate1_payloads": "passed",
+   "gate2_operator": "passed",
+   "accepted": true,
+   "executable": true,
+   "tier2_inputs": {
+    "source": "real_training_payload",
+    "split": "acceptance",
+    "order": 303,
+    "calls": "every call of the case the corpus records in that order's training step, in call order: all of them, or the subset the model declares",
+    "speedup": "sum of the baseline's per-call medians over the candidate's",
+    "corpus": {
+     "corpus_id": "qwen2_vl_2b-real-training-payloads@a164d24766cc5f53",
+     "corpus_sha256": "a164d24766cc5f5387efd38c4e7f7f55ea4682eb32291853190b6130c1cc23de",
+     "schema": "evograd-real-payload-corpus/1",
+     "reference": null
+    },
+    "payload_ids": [
+     "o303/layernorm/model.visual.blocks.norm1/model.visual.blocks.0.norm1",
+     "o303/layernorm/model.visual.blocks.norm1/model.visual.blocks.0.norm2",
+     "o303/layernorm/model.visual.blocks.norm1/model.visual.blocks.1.norm1",
+     "o303/layernorm/model.visual.blocks.norm1/model.visual.blocks.1.norm2",
+     "o303/layernorm/model.visual.blocks.norm1/model.visual.blocks.2.norm1",
+     "o303/layernorm/model.visual.blocks.norm1/model.visual.blocks.2.norm2",
+     "o303/layernorm/model.visual.blocks.norm1/model.visual.blocks.3.norm1",
+     "o303/layernorm/model.visual.blocks.norm1/model.visual.blocks.3.norm2",
+     "o303/layernorm/model.visual.blocks.norm1/model.visual.blocks.4.norm1",
+     "o303/layernorm/model.visual.blocks.norm1/model.visual.blocks.4.norm2",
+     "o303/layernorm/model.visual.blocks.norm1/model.visual.blocks.5.norm1",
+     "o303/layernorm/model.visual.blocks.norm1/model.visual.blocks.5.norm2",
+     "o303/layernorm/model.visual.blocks.norm1/model.visual.blocks.6.norm1",
+     "o303/layernorm/model.visual.blocks.norm1/model.visual.blocks.6.norm2",
+     "o303/layernorm/model.visual.blocks.norm1/model.visual.blocks.7.norm1",
+     "o303/layernorm/model.visual.blocks.norm1/model.visual.blocks.7.norm2",
+     "o303/layernorm/model.visual.blocks.norm1/model.visual.blocks.8.norm1",
+     "o303/layernorm/model.visual.blocks.norm1/model.visual.blocks.8.norm2",
+     "o303/layernorm/model.visual.blocks.norm1/model.visual.blocks.9.norm1",
+     "o303/layernorm/model.visual.blocks.norm1/model.visual.blocks.9.norm2",
+     "o303/layernorm/model.visual.blocks.norm1/model.visual.blocks.10.norm1",
+     "o303/layernorm/model.visual.blocks.norm1/model.visual.blocks.10.norm2",
+     "o303/layernorm/model.visual.blocks.norm1/model.visual.blocks.11.norm1",
+     "o303/layernorm/model.visual.blocks.norm1/model.visual.blocks.11.norm2",
+     "o303/layernorm/model.visual.blocks.norm1/model.visual.blocks.12.norm1",
+     "o303/layernorm/model.visual.blocks.norm1/model.visual.blocks.12.norm2",
+     "o303/layernorm/model.visual.blocks.norm1/model.visual.blocks.13.norm1",
+     "o303/layernorm/model.visual.blocks.norm1/model.visual.blocks.13.norm2",
+     "o303/layernorm/model.visual.blocks.norm1/model.visual.blocks.14.norm1",
+     "o303/layernorm/model.visual.blocks.norm1/model.visual.blocks.14.norm2",
+     "o303/layernorm/model.visual.blocks.norm1/model.visual.blocks.15.norm1",
+     "o303/layernorm/model.visual.blocks.norm1/model.visual.blocks.15.norm2",
+     "o303/layernorm/model.visual.blocks.norm1/model.visual.blocks.16.norm1",
+     "o303/layernorm/model.visual.blocks.norm1/model.visual.blocks.16.norm2",
+     "o303/layernorm/model.visual.blocks.norm1/model.visual.blocks.17.norm1",
+     "o303/layernorm/model.visual.blocks.norm1/model.visual.blocks.17.norm2",
+     "o303/layernorm/model.visual.blocks.norm1/model.visual.blocks.18.norm1",
+     "o303/layernorm/model.visual.blocks.norm1/model.visual.blocks.18.norm2",
+     "o303/layernorm/model.visual.blocks.norm1/model.visual.blocks.19.norm1",
+     "o303/layernorm/model.visual.blocks.norm1/model.visual.blocks.19.norm2",
+     "o303/layernorm/model.visual.blocks.norm1/model.visual.blocks.20.norm1",
+     "o303/layernorm/model.visual.blocks.norm1/model.visual.blocks.20.norm2",
+     "o303/layernorm/model.visual.blocks.norm1/model.visual.blocks.21.norm1",
+     "o303/layernorm/model.visual.blocks.norm1/model.visual.blocks.21.norm2",
+     "o303/layernorm/model.visual.blocks.norm1/model.visual.blocks.22.norm1",
+     "o303/layernorm/model.visual.blocks.norm1/model.visual.blocks.22.norm2",
+     "o303/layernorm/model.visual.blocks.norm1/model.visual.blocks.23.norm1",
+     "o303/layernorm/model.visual.blocks.norm1/model.visual.blocks.23.norm2",
+     "o303/layernorm/model.visual.blocks.norm1/model.visual.blocks.24.norm1",
+     "o303/layernorm/model.visual.blocks.norm1/model.visual.blocks.24.norm2",
+     "o303/layernorm/model.visual.blocks.norm1/model.visual.blocks.25.norm1",
+     "o303/layernorm/model.visual.blocks.norm1/model.visual.blocks.25.norm2",
+     "o303/layernorm/model.visual.blocks.norm1/model.visual.blocks.26.norm1",
+     "o303/layernorm/model.visual.blocks.norm1/model.visual.blocks.26.norm2",
+     "o303/layernorm/model.visual.blocks.norm1/model.visual.blocks.27.norm1",
+     "o303/layernorm/model.visual.blocks.norm1/model.visual.blocks.27.norm2",
+     "o303/layernorm/model.visual.blocks.norm1/model.visual.blocks.28.norm1",
+     "o303/layernorm/model.visual.blocks.norm1/model.visual.blocks.28.norm2",
+     "o303/layernorm/model.visual.blocks.norm1/model.visual.blocks.29.norm1",
+     "o303/layernorm/model.visual.blocks.norm1/model.visual.blocks.29.norm2",
+     "o303/layernorm/model.visual.blocks.norm1/model.visual.blocks.30.norm1",
+     "o303/layernorm/model.visual.blocks.norm1/model.visual.blocks.30.norm2",
+     "o303/layernorm/model.visual.blocks.norm1/model.visual.blocks.31.norm1",
+     "o303/layernorm/model.visual.blocks.norm1/model.visual.blocks.31.norm2",
+     "o303/layernorm/model.visual.blocks.norm1/model.visual.merger.ln_q"
+    ]
+   },
+   "tier2": {
+    "eager": {
+     "route": "autograd",
+     "speedup": 0.513190850502177,
+     "ci95": {
+      "iterations": 2000,
+      "low": 0.511015075700546,
+      "high": 0.5149849858840958
+     },
+     "candidate_ms": 16.558143965899944,
+     "baseline_ms": 8.497487984597683,
+     "speedup_forward": 0.4457296467080442,
+     "speedup_backward": 0.5730557401144828
+    },
+    "torch_compile": {
+     "route": "autograd",
+     "speedup": 1.3593621422521887,
+     "ci95": {
+      "iterations": 2000,
+      "low": 1.3560095048073473,
+      "high": 1.3648659460459365
+     },
+     "candidate_ms": 16.75087994337082,
+     "baseline_ms": 22.77051204442978,
+     "speedup_forward": 4.989470262358194,
+     "speedup_backward": 1.060693981839778
+    }
+   }
+  },
+  "linear/model.visual.blocks.attn.qkv": {
+   "task": "linear",
+   "level": 1,
+   "family": "gemm",
+   "frequency": 32,
+   "recorded": 0,
+   "searched": false,
+   "reason": "vendor",
+   "of": null,
+   "submitted": false
+  },
+  "linear/model.visual.blocks.attn.proj": {
+   "task": "linear",
+   "level": 1,
+   "family": "gemm",
+   "frequency": 32,
+   "recorded": 0,
+   "searched": false,
+   "reason": "vendor",
+   "of": null,
+   "submitted": false
+  },
+  "linear/model.visual.blocks.mlp.fc1": {
+   "task": "linear",
+   "level": 1,
+   "family": "gemm",
+   "frequency": 32,
+   "recorded": 0,
+   "searched": false,
+   "reason": "vendor",
+   "of": null,
+   "submitted": false
+  },
+  "linear/model.visual.blocks.mlp.fc2": {
+   "task": "linear",
+   "level": 1,
+   "family": "gemm",
+   "frequency": 32,
+   "recorded": 0,
+   "searched": false,
+   "reason": "vendor",
+   "of": null,
+   "submitted": false
+  },
+  "linear/model.visual.merger.mlp": {
+   "task": "linear",
+   "level": 1,
+   "family": "gemm",
+   "frequency": 1,
+   "recorded": 0,
+   "searched": false,
+   "reason": "vendor",
+   "of": null,
+   "submitted": false
+  },
+  "linear/model.visual.merger.mlp_2": {
+   "task": "linear",
+   "level": 1,
+   "family": "gemm",
+   "frequency": 1,
+   "recorded": 0,
+   "searched": false,
+   "reason": "vendor",
+   "of": null,
+   "submitted": false
+  },
+  "linear/model.language_model.layers.self_attn.q_proj": {
+   "task": "linear",
+   "level": 1,
+   "family": "gemm",
+   "frequency": 28,
+   "recorded": 0,
+   "searched": false,
+   "reason": "vendor",
+   "of": null,
+   "submitted": false
+  },
+  "linear/model.language_model.layers.self_attn.k_proj": {
+   "task": "linear",
+   "level": 1,
+   "family": "gemm",
+   "frequency": 56,
+   "recorded": 0,
+   "searched": false,
+   "reason": "vendor",
+   "of": null,
+   "submitted": false
+  },
+  "quick_gelu/model.visual.blocks.mlp.act": {
+   "task": "quick_gelu",
+   "level": 1,
+   "family": "activation",
+   "frequency": 32,
+   "recorded": 32,
+   "searched": true,
+   "reason": null,
+   "of": null,
+   "submitted": true,
+   "program": "/u/hding4/adbench-evograd-sol-azure/codex/qwen2_vl_2b/runs/codex/quick_gelu__model.visual.blocks.mlp.act/submission.py",
+   "program_sha256": "6865b3a0a34b0fec5e5647eadc6fe6d0bf8b946a3e93be2dca60c4d8612a2775",
+   "gate1_payloads": "passed",
+   "gate2_operator": "passed",
+   "accepted": true,
+   "executable": true,
+   "tier2_inputs": {
+    "source": "real_training_payload",
+    "split": "acceptance",
+    "order": 303,
+    "calls": "every call of the case the corpus records in that order's training step, in call order: all of them, or the subset the model declares",
+    "speedup": "sum of the baseline's per-call medians over the candidate's",
+    "corpus": {
+     "corpus_id": "qwen2_vl_2b-real-training-payloads@a164d24766cc5f53",
+     "corpus_sha256": "a164d24766cc5f5387efd38c4e7f7f55ea4682eb32291853190b6130c1cc23de",
+     "schema": "evograd-real-payload-corpus/1",
+     "reference": null
+    },
+    "payload_ids": [
+     "o303/quick_gelu/model.visual.blocks.mlp.act/model.visual.blocks.0.mlp.act",
+     "o303/quick_gelu/model.visual.blocks.mlp.act/model.visual.blocks.1.mlp.act",
+     "o303/quick_gelu/model.visual.blocks.mlp.act/model.visual.blocks.2.mlp.act",
+     "o303/quick_gelu/model.visual.blocks.mlp.act/model.visual.blocks.3.mlp.act",
+     "o303/quick_gelu/model.visual.blocks.mlp.act/model.visual.blocks.4.mlp.act",
+     "o303/quick_gelu/model.visual.blocks.mlp.act/model.visual.blocks.5.mlp.act",
+     "o303/quick_gelu/model.visual.blocks.mlp.act/model.visual.blocks.6.mlp.act",
+     "o303/quick_gelu/model.visual.blocks.mlp.act/model.visual.blocks.7.mlp.act",
+     "o303/quick_gelu/model.visual.blocks.mlp.act/model.visual.blocks.8.mlp.act",
+     "o303/quick_gelu/model.visual.blocks.mlp.act/model.visual.blocks.9.mlp.act",
+     "o303/quick_gelu/model.visual.blocks.mlp.act/model.visual.blocks.10.mlp.act",
+     "o303/quick_gelu/model.visual.blocks.mlp.act/model.visual.blocks.11.mlp.act",
+     "o303/quick_gelu/model.visual.blocks.mlp.act/model.visual.blocks.12.mlp.act",
+     "o303/quick_gelu/model.visual.blocks.mlp.act/model.visual.blocks.13.mlp.act",
+     "o303/quick_gelu/model.visual.blocks.mlp.act/model.visual.blocks.14.mlp.act",
+     "o303/quick_gelu/model.visual.blocks.mlp.act/model.visual.blocks.15.mlp.act",
+     "o303/quick_gelu/model.visual.blocks.mlp.act/model.visual.blocks.16.mlp.act",
+     "o303/quick_gelu/model.visual.blocks.mlp.act/model.visual.blocks.17.mlp.act",
+     "o303/quick_gelu/model.visual.blocks.mlp.act/model.visual.blocks.18.mlp.act",
+     "o303/quick_gelu/model.visual.blocks.mlp.act/model.visual.blocks.19.mlp.act",
+     "o303/quick_gelu/model.visual.blocks.mlp.act/model.visual.blocks.20.mlp.act",
+     "o303/quick_gelu/model.visual.blocks.mlp.act/model.visual.blocks.21.mlp.act",
+     "o303/quick_gelu/model.visual.blocks.mlp.act/model.visual.blocks.22.mlp.act",
+     "o303/quick_gelu/model.visual.blocks.mlp.act/model.visual.blocks.23.mlp.act",
+     "o303/quick_gelu/model.visual.blocks.mlp.act/model.visual.blocks.24.mlp.act",
+     "o303/quick_gelu/model.visual.blocks.mlp.act/model.visual.blocks.25.mlp.act",
+     "o303/quick_gelu/model.visual.blocks.mlp.act/model.visual.blocks.26.mlp.act",
+     "o303/quick_gelu/model.visual.blocks.mlp.act/model.visual.blocks.27.mlp.act",
+     "o303/quick_gelu/model.visual.blocks.mlp.act/model.visual.blocks.28.mlp.act",
+     "o303/quick_gelu/model.visual.blocks.mlp.act/model.visual.blocks.29.mlp.act",
+     "o303/quick_gelu/model.visual.blocks.mlp.act/model.visual.blocks.30.mlp.act",
+     "o303/quick_gelu/model.visual.blocks.mlp.act/model.visual.blocks.31.mlp.act"
+    ]
+   },
+   "tier2": {
+    "eager": {
+     "route": "autograd",
+     "speedup": 1.2770967421584196,
+     "ci95": {
+      "iterations": 2000,
+      "low": 1.2674729492101189,
+      "high": 1.286903062132743
+     },
+     "candidate_ms": 4.763967998325825,
+     "baseline_ms": 6.084048010408878,
+     "speedup_forward": 2.211488499859113,
+     "speedup_backward": 1.515110617884535
+    },
+    "torch_compile": {
+     "route": "autograd",
+     "speedup": 1.7905899641678618,
+     "ci95": {
+      "iterations": 2000,
+      "low": 1.774992040947746,
+      "high": 1.8028744590446737
+     },
+     "candidate_ms": 4.7210719510912895,
+     "baseline_ms": 8.453504055738449,
+     "speedup_forward": 13.49759073796117,
+     "speedup_backward": 1.3617905055802593
+    }
+   }
+  },
+  "gelu/model.visual.merger.mlp": {
+   "task": "gelu",
+   "level": 1,
+   "family": "activation",
+   "frequency": 1,
+   "recorded": 1,
+   "searched": true,
+   "reason": null,
+   "of": null,
+   "submitted": true,
+   "program": "/u/hding4/adbench-evograd-sol-azure/codex/qwen2_vl_2b/runs/codex/gelu__model.visual.merger.mlp/submission.py",
+   "program_sha256": "54f74f5edb958ad9f09de43a227f526a365afec3e4432adddfba909e0a4a95b3",
+   "gate1_payloads": "passed",
+   "gate2_operator": "passed",
+   "accepted": true,
+   "executable": true,
+   "tier2_inputs": {
+    "source": "real_training_payload",
+    "split": "acceptance",
+    "order": 303,
+    "calls": "every call of the case the corpus records in that order's training step, in call order: all of them, or the subset the model declares",
+    "speedup": "sum of the baseline's per-call medians over the candidate's",
+    "corpus": {
+     "corpus_id": "qwen2_vl_2b-real-training-payloads@a164d24766cc5f53",
+     "corpus_sha256": "a164d24766cc5f5387efd38c4e7f7f55ea4682eb32291853190b6130c1cc23de",
+     "schema": "evograd-real-payload-corpus/1",
+     "reference": null
+    },
+    "payload_ids": [
+     "o303/gelu/model.visual.merger.mlp/model.visual.merger.mlp.1"
+    ]
+   },
+   "tier2": {
+    "eager": {
+     "route": "autograd",
+     "speedup": 0.612435025087178,
+     "ci95": {
+      "iterations": 2000,
+      "low": 0.5698790022835684,
+      "high": 0.6727064109187507
+     },
+     "candidate_ms": 0.1785920038819313,
+     "baseline_ms": 0.10937599837779999,
+     "speedup_forward": 0.4338781731824074,
+     "speedup_backward": 0.7699823448083759
+    },
+    "torch_compile": {
+     "route": "autograd",
+     "speedup": 1.7155636572507655,
+     "ci95": {
+      "iterations": 2000,
+      "low": 1.650792094248188,
+      "high": 1.763272247341988
+     },
+     "candidate_ms": 0.1573920026421547,
+     "baseline_ms": 0.27001599967479706,
+     "speedup_forward": 18.138298515725253,
+     "speedup_backward": 1.2977812041074674
+    }
+   }
+  },
+  "rmsnorm/model.language_model.layers.input_layernorm": {
+   "task": "rmsnorm",
+   "level": 1,
+   "family": "norm",
+   "frequency": 57,
+   "recorded": 57,
+   "searched": true,
+   "reason": null,
+   "of": null,
+   "submitted": true,
+   "program": "/u/hding4/adbench-evograd-sol-azure/codex/qwen2_vl_2b/runs/codex/rmsnorm__model.language_model.layers.input_layernorm/submission.py",
+   "program_sha256": "71632768aa32f05ca5ec495f714f4430424dd8f7a6b60ba3e2cd060cb429d886",
+   "gate1_payloads": "passed",
+   "gate2_operator": "passed",
+   "accepted": true,
+   "executable": true,
+   "tier2_inputs": {
+    "source": "real_training_payload",
+    "split": "acceptance",
+    "order": 303,
+    "calls": "every call of the case the corpus records in that order's training step, in call order: all of them, or the subset the model declares",
+    "speedup": "sum of the baseline's per-call medians over the candidate's",
+    "corpus": {
+     "corpus_id": "qwen2_vl_2b-real-training-payloads@a164d24766cc5f53",
+     "corpus_sha256": "a164d24766cc5f5387efd38c4e7f7f55ea4682eb32291853190b6130c1cc23de",
+     "schema": "evograd-real-payload-corpus/1",
+     "reference": null
+    },
+    "payload_ids": [
+     "o303/rmsnorm/model.language_model.layers.input_layernorm/model.language_model.layers.0.input_layernorm",
+     "o303/rmsnorm/model.language_model.layers.input_layernorm/model.language_model.layers.0.post_attention_layernorm",
+     "o303/rmsnorm/model.language_model.layers.input_layernorm/model.language_model.layers.1.input_layernorm",
+     "o303/rmsnorm/model.language_model.layers.input_layernorm/model.language_model.layers.1.post_attention_layernorm",
+     "o303/rmsnorm/model.language_model.layers.input_layernorm/model.language_model.layers.2.input_layernorm",
+     "o303/rmsnorm/model.language_model.layers.input_layernorm/model.language_model.layers.2.post_attention_layernorm",
+     "o303/rmsnorm/model.language_model.layers.input_layernorm/model.language_model.layers.3.input_layernorm",
+     "o303/rmsnorm/model.language_model.layers.input_layernorm/model.language_model.layers.3.post_attention_layernorm",
+     "o303/rmsnorm/model.language_model.layers.input_layernorm/model.language_model.layers.4.input_layernorm",
+     "o303/rmsnorm/model.language_model.layers.input_layernorm/model.language_model.layers.4.post_attention_layernorm",
+     "o303/rmsnorm/model.language_model.layers.input_layernorm/model.language_model.layers.5.input_layernorm",
+     "o303/rmsnorm/model.language_model.layers.input_layernorm/model.language_model.layers.5.post_attention_layernorm",
+     "o303/rmsnorm/model.language_model.layers.input_layernorm/model.language_model.layers.6.input_layernorm",
+     "o303/rmsnorm/model.language_model.layers.input_layernorm/model.language_model.layers.6.post_attention_layernorm",
+     "o303/rmsnorm/model.language_model.layers.input_layernorm/model.language_model.layers.7.input_layernorm",
+     "o303/rmsnorm/model.language_model.layers.input_layernorm/model.language_model.layers.7.post_attention_layernorm",
+     "o303/rmsnorm/model.language_model.layers.input_layernorm/model.language_model.layers.8.input_layernorm",
+     "o303/rmsnorm/model.language_model.layers.input_layernorm/model.language_model.layers.8.post_attention_layernorm",
+     "o303/rmsnorm/model.language_model.layers.input_layernorm/model.language_model.layers.9.input_layernorm",
+     "o303/rmsnorm/model.language_model.layers.input_layernorm/model.language_model.layers.9.post_attention_layernorm",
+     "o303/rmsnorm/model.language_model.layers.input_layernorm/model.language_model.layers.10.input_layernorm",
+     "o303/rmsnorm/model.language_model.layers.input_layernorm/model.language_model.layers.10.post_attention_layernorm",
+     "o303/rmsnorm/model.language_model.layers.input_layernorm/model.language_model.layers.11.input_layernorm",
+     "o303/rmsnorm/model.language_model.layers.input_layernorm/model.language_model.layers.11.post_attention_layernorm",
+     "o303/rmsnorm/model.language_model.layers.input_layernorm/model.language_model.layers.12.input_layernorm",
+     "o303/rmsnorm/model.language_model.layers.input_layernorm/model.language_model.layers.12.post_attention_layernorm",
+     "o303/rmsnorm/model.language_model.layers.input_layernorm/model.language_model.layers.13.input_layernorm",
+     "o303/rmsnorm/model.language_model.layers.input_layernorm/model.language_model.layers.13.post_attention_layernorm",
+     "o303/rmsnorm/model.language_model.layers.input_layernorm/model.language_model.layers.14.input_layernorm",
+     "o303/rmsnorm/model.language_model.layers.input_layernorm/model.language_model.layers.14.post_attention_layernorm",
+     "o303/rmsnorm/model.language_model.layers.input_layernorm/model.language_model.layers.15.input_layernorm",
+     "o303/rmsnorm/model.language_model.layers.input_layernorm/model.language_model.layers.15.post_attention_layernorm",
+     "o303/rmsnorm/model.language_model.layers.input_layernorm/model.language_model.layers.16.input_layernorm",
+     "o303/rmsnorm/model.language_model.layers.input_layernorm/model.language_model.layers.16.post_attention_layernorm",
+     "o303/rmsnorm/model.language_model.layers.input_layernorm/model.language_model.layers.17.input_layernorm",
+     "o303/rmsnorm/model.language_model.layers.input_layernorm/model.language_model.layers.17.post_attention_layernorm",
+     "o303/rmsnorm/model.language_model.layers.input_layernorm/model.language_model.layers.18.input_layernorm",
+     "o303/rmsnorm/model.language_model.layers.input_layernorm/model.language_model.layers.18.post_attention_layernorm",
+     "o303/rmsnorm/model.language_model.layers.input_layernorm/model.language_model.layers.19.input_layernorm",
+     "o303/rmsnorm/model.language_model.layers.input_layernorm/model.language_model.layers.19.post_attention_layernorm",
+     "o303/rmsnorm/model.language_model.layers.input_layernorm/model.language_model.layers.20.input_layernorm",
+     "o303/rmsnorm/model.language_model.layers.input_layernorm/model.language_model.layers.20.post_attention_layernorm",
+     "o303/rmsnorm/model.language_model.layers.input_layernorm/model.language_model.layers.21.input_layernorm",
+     "o303/rmsnorm/model.language_model.layers.input_layernorm/model.language_model.layers.21.post_attention_layernorm",
+     "o303/rmsnorm/model.language_model.layers.input_layernorm/model.language_model.layers.22.input_layernorm",
+     "o303/rmsnorm/model.language_model.layers.input_layernorm/model.language_model.layers.22.post_attention_layernorm",
+     "o303/rmsnorm/model.language_model.layers.input_layernorm/model.language_model.layers.23.input_layernorm",
+     "o303/rmsnorm/model.language_model.layers.input_layernorm/model.language_model.layers.23.post_attention_layernorm",
+     "o303/rmsnorm/model.language_model.layers.input_layernorm/model.language_model.layers.24.input_layernorm",
+     "o303/rmsnorm/model.language_model.layers.input_layernorm/model.language_model.layers.24.post_attention_layernorm",
+     "o303/rmsnorm/model.language_model.layers.input_layernorm/model.language_model.layers.25.input_layernorm",
+     "o303/rmsnorm/model.language_model.layers.input_layernorm/model.language_model.layers.25.post_attention_layernorm",
+     "o303/rmsnorm/model.language_model.layers.input_layernorm/model.language_model.layers.26.input_layernorm",
+     "o303/rmsnorm/model.language_model.layers.input_layernorm/model.language_model.layers.26.post_attention_layernorm",
+     "o303/rmsnorm/model.language_model.layers.input_layernorm/model.language_model.layers.27.input_layernorm",
+     "o303/rmsnorm/model.language_model.layers.input_layernorm/model.language_model.layers.27.post_attention_layernorm",
+     "o303/rmsnorm/model.language_model.layers.input_layernorm/model.language_model.norm"
+    ]
+   },
+   "tier2": {
+    "eager": {
+     "route": "autograd",
+     "speedup": 1.6472239447800012,
+     "ci95": {
+      "iterations": 2000,
+      "low": 1.6403515328006248,
+      "high": 1.6565400479238868
+     },
+     "candidate_ms": 14.233663938939571,
+     "baseline_ms": 23.44603206217289,
+     "speedup_forward": 5.91519101203328,
+     "speedup_backward": 1.698733963048051
+    },
+    "torch_compile": {
+     "route": "autograd",
+     "speedup": 1.268372897680273,
+     "ci95": {
+      "iterations": 2000,
+      "low": 1.263067337191257,
+      "high": 1.2741800798601008
+     },
+     "candidate_ms": 14.38052799552679,
+     "baseline_ms": 18.239871963858604,
+     "speedup_forward": 6.115687028228687,
+     "speedup_backward": 0.9649979879050938
+    }
+   }
+  },
+  "linear_no_bias/model.language_model.layers.self_attn.o_proj": {
+   "task": "linear_no_bias",
+   "level": 1,
+   "family": "gemm",
+   "frequency": 28,
+   "recorded": 0,
+   "searched": false,
+   "reason": "vendor",
+   "of": null,
+   "submitted": false
+  },
+  "linear_no_bias/model.language_model.layers.mlp.gate_proj": {
+   "task": "linear_no_bias",
+   "level": 1,
+   "family": "gemm",
+   "frequency": 56,
+   "recorded": 0,
+   "searched": false,
+   "reason": "vendor",
+   "of": null,
+   "submitted": false
+  },
+  "linear_no_bias/model.language_model.layers.mlp.down_proj": {
+   "task": "linear_no_bias",
+   "level": 1,
+   "family": "gemm",
+   "frequency": 28,
+   "recorded": 0,
+   "searched": false,
+   "reason": "vendor",
+   "of": null,
+   "submitted": false
+  },
+  "linear_no_bias/lm_head": {
+   "task": "linear_no_bias",
+   "level": 1,
+   "family": "gemm",
+   "frequency": 1,
+   "recorded": 0,
+   "searched": false,
+   "reason": "vendor",
+   "of": null,
+   "submitted": false
+  },
+  "qwen2_vl_2b_vision_attention/model.visual.blocks.attn": {
+   "task": "qwen2_vl_2b_vision_attention",
+   "level": 2,
+   "family": "attention",
+   "frequency": 32,
+   "recorded": 32,
+   "searched": true,
+   "reason": null,
+   "of": null,
+   "submitted": true,
+   "program": "/u/hding4/adbench-evograd-sol-azure/codex/qwen2_vl_2b/runs/codex/qwen2_vl_2b_vision_attention__model.visual.blocks.attn/submission.py",
+   "program_sha256": "49857af30d47f928d516073bbc3701488cf50715adcfe33a5515cf152681c0e6",
+   "gate1_payloads": "passed",
+   "gate2_operator": "passed",
+   "gate2_model": "passed",
+   "gate3_calibration": "calibrated",
+   "gate3": "passed",
+   "accepted": true,
+   "executable": true,
+   "tier2_inputs": {
+    "source": "real_training_payload",
+    "split": "acceptance",
+    "order": 303,
+    "calls": "every call of the case the corpus records in that order's training step, in call order: all of them, or the subset the model declares",
+    "speedup": "sum of the baseline's per-call medians over the candidate's",
+    "corpus": {
+     "corpus_id": "qwen2_vl_2b-real-training-payloads@a164d24766cc5f53",
+     "corpus_sha256": "a164d24766cc5f5387efd38c4e7f7f55ea4682eb32291853190b6130c1cc23de",
+     "schema": "evograd-real-payload-corpus/1",
+     "reference": null
+    },
+    "payload_ids": [
+     "o303/qwen2_vl_2b_vision_attention/model.visual.blocks.attn/model.visual.blocks.0.attn#vision_attention",
+     "o303/qwen2_vl_2b_vision_attention/model.visual.blocks.attn/model.visual.blocks.1.attn#vision_attention",
+     "o303/qwen2_vl_2b_vision_attention/model.visual.blocks.attn/model.visual.blocks.2.attn#vision_attention",
+     "o303/qwen2_vl_2b_vision_attention/model.visual.blocks.attn/model.visual.blocks.3.attn#vision_attention",
+     "o303/qwen2_vl_2b_vision_attention/model.visual.blocks.attn/model.visual.blocks.4.attn#vision_attention",
+     "o303/qwen2_vl_2b_vision_attention/model.visual.blocks.attn/model.visual.blocks.5.attn#vision_attention",
+     "o303/qwen2_vl_2b_vision_attention/model.visual.blocks.attn/model.visual.blocks.6.attn#vision_attention",
+     "o303/qwen2_vl_2b_vision_attention/model.visual.blocks.attn/model.visual.blocks.7.attn#vision_attention",
+     "o303/qwen2_vl_2b_vision_attention/model.visual.blocks.attn/model.visual.blocks.8.attn#vision_attention",
+     "o303/qwen2_vl_2b_vision_attention/model.visual.blocks.attn/model.visual.blocks.9.attn#vision_attention",
+     "o303/qwen2_vl_2b_vision_attention/model.visual.blocks.attn/model.visual.blocks.10.attn#vision_attention",
+     "o303/qwen2_vl_2b_vision_attention/model.visual.blocks.attn/model.visual.blocks.11.attn#vision_attention",
+     "o303/qwen2_vl_2b_vision_attention/model.visual.blocks.attn/model.visual.blocks.12.attn#vision_attention",
+     "o303/qwen2_vl_2b_vision_attention/model.visual.blocks.attn/model.visual.blocks.13.attn#vision_attention",
+     "o303/qwen2_vl_2b_vision_attention/model.visual.blocks.attn/model.visual.blocks.14.attn#vision_attention",
+     "o303/qwen2_vl_2b_vision_attention/model.visual.blocks.attn/model.visual.blocks.15.attn#vision_attention",
+     "o303/qwen2_vl_2b_vision_attention/model.visual.blocks.attn/model.visual.blocks.16.attn#vision_attention",
+     "o303/qwen2_vl_2b_vision_attention/model.visual.blocks.attn/model.visual.blocks.17.attn#vision_attention",
+     "o303/qwen2_vl_2b_vision_attention/model.visual.blocks.attn/model.visual.blocks.18.attn#vision_attention",
+     "o303/qwen2_vl_2b_vision_attention/model.visual.blocks.attn/model.visual.blocks.19.attn#vision_attention",
+     "o303/qwen2_vl_2b_vision_attention/model.visual.blocks.attn/model.visual.blocks.20.attn#vision_attention",
+     "o303/qwen2_vl_2b_vision_attention/model.visual.blocks.attn/model.visual.blocks.21.attn#vision_attention",
+     "o303/qwen2_vl_2b_vision_attention/model.visual.blocks.attn/model.visual.blocks.22.attn#vision_attention",
+     "o303/qwen2_vl_2b_vision_attention/model.visual.blocks.attn/model.visual.blocks.23.attn#vision_attention",
+     "o303/qwen2_vl_2b_vision_attention/model.visual.blocks.attn/model.visual.blocks.24.attn#vision_attention",
+     "o303/qwen2_vl_2b_vision_attention/model.visual.blocks.attn/model.visual.blocks.25.attn#vision_attention",
+     "o303/qwen2_vl_2b_vision_attention/model.visual.blocks.attn/model.visual.blocks.26.attn#vision_attention",
+     "o303/qwen2_vl_2b_vision_attention/model.visual.blocks.attn/model.visual.blocks.27.attn#vision_attention",
+     "o303/qwen2_vl_2b_vision_attention/model.visual.blocks.attn/model.visual.blocks.28.attn#vision_attention",
+     "o303/qwen2_vl_2b_vision_attention/model.visual.blocks.attn/model.visual.blocks.29.attn#vision_attention",
+     "o303/qwen2_vl_2b_vision_attention/model.visual.blocks.attn/model.visual.blocks.30.attn#vision_attention",
+     "o303/qwen2_vl_2b_vision_attention/model.visual.blocks.attn/model.visual.blocks.31.attn#vision_attention"
+    ]
+   },
+   "tier2": {
+    "eager": {
+     "route": "autograd",
+     "speedup": 1.4717321115197841,
+     "ci95": {
+      "iterations": 2000,
+      "low": 1.4693265951558991,
+      "high": 1.4741593407150022
+     },
+     "candidate_ms": 34.808128118515015,
+     "baseline_ms": 51.22823989391327,
+     "speedup_forward": 1.4516038225203647,
+     "speedup_backward": 1.54172781185824
+    },
+    "torch_compile": {
+     "route": "autograd",
+     "speedup": 1.091204155791536,
+     "ci95": {
+      "iterations": 2000,
+      "low": 1.0895725169248491,
+      "high": 1.0931780329179122
+     },
+     "candidate_ms": 34.684736013412476,
+     "baseline_ms": 37.84812808036804,
+     "speedup_forward": 1.1316145451112785,
+     "speedup_backward": 1.057686192797173
+    }
+   },
+   "tier3_single_site": {
+    "ok": true,
+    "step_ms": 195.67990754731,
+    "peak_memory_bytes": 22158913536,
+    "cpu_bound_fraction": 0.987716485145016,
+    "dynamo": null,
+    "speedup": 1.1034437978093004,
+    "ci95": {
+     "iterations": 2000,
+     "low": 1.0980002406597202,
+     "high": 1.1312634180321581
+    },
+    "peak_memory_ratio": 1.0,
+    "cuda_graph": {
+     "ok": true,
+     "step_ms": 63.77933310577646,
+     "cpu_bound_fraction": 0.9310763969068641,
+     "capture_s": 0.8523763290140778,
+     "check": {
+      "eager_repeats": [
+       {
+        "loss": 0.0,
+        "grad": 0.0
+       },
+       {
+        "loss": 0.0,
+        "grad": 0.0
+       }
+      ],
+      "replay": {
+       "loss": 0.0,
+       "grad": 0.0
+      },
+      "margin": 2.0,
+      "agrees": true
+     },
+     "speedup": 1.0490605521420664,
+     "ci95": {
+      "iterations": 2000,
+      "low": 1.0487800546173445,
+      "high": 1.0492910417309984
+     }
+    }
+   },
+   "site": "vision_attention"
+  },
+  "qwen2_vl_2b_vision_residual_layernorm/model.visual.blocks.norm2": {
+   "task": "qwen2_vl_2b_vision_residual_layernorm",
+   "level": 2,
+   "family": "norm",
+   "frequency": 64,
+   "recorded": 64,
+   "searched": true,
+   "reason": null,
+   "of": null,
+   "submitted": true,
+   "program": "/u/hding4/adbench-evograd-sol-azure/codex/qwen2_vl_2b/runs/codex/qwen2_vl_2b_vision_residual_layernorm__model.visual.blocks.norm2/submission.py",
+   "program_sha256": "2df5df15aa9b1d856d7c936c45a1682c98a14b02fbcd169e9bcf74437e0b8473",
+   "gate1_payloads": "passed",
+   "gate2_operator": "passed",
+   "gate2_model": "passed",
+   "gate3_calibration": "calibrated",
+   "gate3": "passed",
+   "accepted": true,
+   "executable": true,
+   "tier2_inputs": {
+    "source": "real_training_payload",
+    "split": "acceptance",
+    "order": 303,
+    "calls": "every call of the case the corpus records in that order's training step, in call order: all of them, or the subset the model declares",
+    "speedup": "sum of the baseline's per-call medians over the candidate's",
+    "corpus": {
+     "corpus_id": "qwen2_vl_2b-real-training-payloads@a164d24766cc5f53",
+     "corpus_sha256": "a164d24766cc5f5387efd38c4e7f7f55ea4682eb32291853190b6130c1cc23de",
+     "schema": "evograd-real-payload-corpus/1",
+     "reference": null
+    },
+    "payload_ids": [
+     "o303/qwen2_vl_2b_vision_residual_layernorm/model.visual.blocks.norm2/model.visual.blocks.0.norm2#vision_residual_layernorm",
+     "o303/qwen2_vl_2b_vision_residual_layernorm/model.visual.blocks.norm2/model.visual.blocks.1.norm1#vision_residual_layernorm",
+     "o303/qwen2_vl_2b_vision_residual_layernorm/model.visual.blocks.norm2/model.visual.blocks.1.norm2#vision_residual_layernorm",
+     "o303/qwen2_vl_2b_vision_residual_layernorm/model.visual.blocks.norm2/model.visual.blocks.2.norm1#vision_residual_layernorm",
+     "o303/qwen2_vl_2b_vision_residual_layernorm/model.visual.blocks.norm2/model.visual.blocks.2.norm2#vision_residual_layernorm",
+     "o303/qwen2_vl_2b_vision_residual_layernorm/model.visual.blocks.norm2/model.visual.blocks.3.norm1#vision_residual_layernorm",
+     "o303/qwen2_vl_2b_vision_residual_layernorm/model.visual.blocks.norm2/model.visual.blocks.3.norm2#vision_residual_layernorm",
+     "o303/qwen2_vl_2b_vision_residual_layernorm/model.visual.blocks.norm2/model.visual.blocks.4.norm1#vision_residual_layernorm",
+     "o303/qwen2_vl_2b_vision_residual_layernorm/model.visual.blocks.norm2/model.visual.blocks.4.norm2#vision_residual_layernorm",
+     "o303/qwen2_vl_2b_vision_residual_layernorm/model.visual.blocks.norm2/model.visual.blocks.5.norm1#vision_residual_layernorm",
+     "o303/qwen2_vl_2b_vision_residual_layernorm/model.visual.blocks.norm2/model.visual.blocks.5.norm2#vision_residual_layernorm",
+     "o303/qwen2_vl_2b_vision_residual_layernorm/model.visual.blocks.norm2/model.visual.blocks.6.norm1#vision_residual_layernorm",
+     "o303/qwen2_vl_2b_vision_residual_layernorm/model.visual.blocks.norm2/model.visual.blocks.6.norm2#vision_residual_layernorm",
+     "o303/qwen2_vl_2b_vision_residual_layernorm/model.visual.blocks.norm2/model.visual.blocks.7.norm1#vision_residual_layernorm",
+     "o303/qwen2_vl_2b_vision_residual_layernorm/model.visual.blocks.norm2/model.visual.blocks.7.norm2#vision_residual_layernorm",
+     "o303/qwen2_vl_2b_vision_residual_layernorm/model.visual.blocks.norm2/model.visual.blocks.8.norm1#vision_residual_layernorm",
+     "o303/qwen2_vl_2b_vision_residual_layernorm/model.visual.blocks.norm2/model.visual.blocks.8.norm2#vision_residual_layernorm",
+     "o303/qwen2_vl_2b_vision_residual_layernorm/model.visual.blocks.norm2/model.visual.blocks.9.norm1#vision_residual_layernorm",
+     "o303/qwen2_vl_2b_vision_residual_layernorm/model.visual.blocks.norm2/model.visual.blocks.9.norm2#vision_residual_layernorm",
+     "o303/qwen2_vl_2b_vision_residual_layernorm/model.visual.blocks.norm2/model.visual.blocks.10.norm1#vision_residual_layernorm",
+     "o303/qwen2_vl_2b_vision_residual_layernorm/model.visual.blocks.norm2/model.visual.blocks.10.norm2#vision_residual_layernorm",
+     "o303/qwen2_vl_2b_vision_residual_layernorm/model.visual.blocks.norm2/model.visual.blocks.11.norm1#vision_residual_layernorm",
+     "o303/qwen2_vl_2b_vision_residual_layernorm/model.visual.blocks.norm2/model.visual.blocks.11.norm2#vision_residual_layernorm",
+     "o303/qwen2_vl_2b_vision_residual_layernorm/model.visual.blocks.norm2/model.visual.blocks.12.norm1#vision_residual_layernorm",
+     "o303/qwen2_vl_2b_vision_residual_layernorm/model.visual.blocks.norm2/model.visual.blocks.12.norm2#vision_residual_layernorm",
+     "o303/qwen2_vl_2b_vision_residual_layernorm/model.visual.blocks.norm2/model.visual.blocks.13.norm1#vision_residual_layernorm",
+     "o303/qwen2_vl_2b_vision_residual_layernorm/model.visual.blocks.norm2/model.visual.blocks.13.norm2#vision_residual_layernorm",
+     "o303/qwen2_vl_2b_vision_residual_layernorm/model.visual.blocks.norm2/model.visual.blocks.14.norm1#vision_residual_layernorm",
+     "o303/qwen2_vl_2b_vision_residual_layernorm/model.visual.blocks.norm2/model.visual.blocks.14.norm2#vision_residual_layernorm",
+     "o303/qwen2_vl_2b_vision_residual_layernorm/model.visual.blocks.norm2/model.visual.blocks.15.norm1#vision_residual_layernorm",
+     "o303/qwen2_vl_2b_vision_residual_layernorm/model.visual.blocks.norm2/model.visual.blocks.15.norm2#vision_residual_layernorm",
+     "o303/qwen2_vl_2b_vision_residual_layernorm/model.visual.blocks.norm2/model.visual.blocks.16.norm1#vision_residual_layernorm",
+     "o303/qwen2_vl_2b_vision_residual_layernorm/model.visual.blocks.norm2/model.visual.blocks.16.norm2#vision_residual_layernorm",
+     "o303/qwen2_vl_2b_vision_residual_layernorm/model.visual.blocks.norm2/model.visual.blocks.17.norm1#vision_residual_layernorm",
+     "o303/qwen2_vl_2b_vision_residual_layernorm/model.visual.blocks.norm2/model.visual.blocks.17.norm2#vision_residual_layernorm",
+     "o303/qwen2_vl_2b_vision_residual_layernorm/model.visual.blocks.norm2/model.visual.blocks.18.norm1#vision_residual_layernorm",
+     "o303/qwen2_vl_2b_vision_residual_layernorm/model.visual.blocks.norm2/model.visual.blocks.18.norm2#vision_residual_layernorm",
+     "o303/qwen2_vl_2b_vision_residual_layernorm/model.visual.blocks.norm2/model.visual.blocks.19.norm1#vision_residual_layernorm",
+     "o303/qwen2_vl_2b_vision_residual_layernorm/model.visual.blocks.norm2/model.visual.blocks.19.norm2#vision_residual_layernorm",
+     "o303/qwen2_vl_2b_vision_residual_layernorm/model.visual.blocks.norm2/model.visual.blocks.20.norm1#vision_residual_layernorm",
+     "o303/qwen2_vl_2b_vision_residual_layernorm/model.visual.blocks.norm2/model.visual.blocks.20.norm2#vision_residual_layernorm",
+     "o303/qwen2_vl_2b_vision_residual_layernorm/model.visual.blocks.norm2/model.visual.blocks.21.norm1#vision_residual_layernorm",
+     "o303/qwen2_vl_2b_vision_residual_layernorm/model.visual.blocks.norm2/model.visual.blocks.21.norm2#vision_residual_layernorm",
+     "o303/qwen2_vl_2b_vision_residual_layernorm/model.visual.blocks.norm2/model.visual.blocks.22.norm1#vision_residual_layernorm",
+     "o303/qwen2_vl_2b_vision_residual_layernorm/model.visual.blocks.norm2/model.visual.blocks.22.norm2#vision_residual_layernorm",
+     "o303/qwen2_vl_2b_vision_residual_layernorm/model.visual.blocks.norm2/model.visual.blocks.23.norm1#vision_residual_layernorm",
+     "o303/qwen2_vl_2b_vision_residual_layernorm/model.visual.blocks.norm2/model.visual.blocks.23.norm2#vision_residual_layernorm",
+     "o303/qwen2_vl_2b_vision_residual_layernorm/model.visual.blocks.norm2/model.visual.blocks.24.norm1#vision_residual_layernorm",
+     "o303/qwen2_vl_2b_vision_residual_layernorm/model.visual.blocks.norm2/model.visual.blocks.24.norm2#vision_residual_layernorm",
+     "o303/qwen2_vl_2b_vision_residual_layernorm/model.visual.blocks.norm2/model.visual.blocks.25.norm1#vision_residual_layernorm",
+     "o303/qwen2_vl_2b_vision_residual_layernorm/model.visual.blocks.norm2/model.visual.blocks.25.norm2#vision_residual_layernorm",
+     "o303/qwen2_vl_2b_vision_residual_layernorm/model.visual.blocks.norm2/model.visual.blocks.26.norm1#vision_residual_layernorm",
+     "o303/qwen2_vl_2b_vision_residual_layernorm/model.visual.blocks.norm2/model.visual.blocks.26.norm2#vision_residual_layernorm",
+     "o303/qwen2_vl_2b_vision_residual_layernorm/model.visual.blocks.norm2/model.visual.blocks.27.norm1#vision_residual_layernorm",
+     "o303/qwen2_vl_2b_vision_residual_layernorm/model.visual.blocks.norm2/model.visual.blocks.27.norm2#vision_residual_layernorm",
+     "o303/qwen2_vl_2b_vision_residual_layernorm/model.visual.blocks.norm2/model.visual.blocks.28.norm1#vision_residual_layernorm",
+     "o303/qwen2_vl_2b_vision_residual_layernorm/model.visual.blocks.norm2/model.visual.blocks.28.norm2#vision_residual_layernorm",
+     "o303/qwen2_vl_2b_vision_residual_layernorm/model.visual.blocks.norm2/model.visual.blocks.29.norm1#vision_residual_layernorm",
+     "o303/qwen2_vl_2b_vision_residual_layernorm/model.visual.blocks.norm2/model.visual.blocks.29.norm2#vision_residual_layernorm",
+     "o303/qwen2_vl_2b_vision_residual_layernorm/model.visual.blocks.norm2/model.visual.blocks.30.norm1#vision_residual_layernorm",
+     "o303/qwen2_vl_2b_vision_residual_layernorm/model.visual.blocks.norm2/model.visual.blocks.30.norm2#vision_residual_layernorm",
+     "o303/qwen2_vl_2b_vision_residual_layernorm/model.visual.blocks.norm2/model.visual.blocks.31.norm1#vision_residual_layernorm",
+     "o303/qwen2_vl_2b_vision_residual_layernorm/model.visual.blocks.norm2/model.visual.blocks.31.norm2#vision_residual_layernorm",
+     "o303/qwen2_vl_2b_vision_residual_layernorm/model.visual.blocks.norm2/model.visual.merger.ln_q#vision_residual_layernorm"
+    ]
+   },
+   "tier2": {
+    "eager": {
+     "route": "autograd",
+     "speedup": 0.6232165787954012,
+     "ci95": {
+      "iterations": 2000,
+      "low": 0.6207773265329799,
+      "high": 0.6249743111574642
+     },
+     "candidate_ms": 17.754623979330063,
+     "baseline_ms": 11.064976014196873,
+     "speedup_forward": 0.3830397388669562,
+     "speedup_backward": 0.7022926092929257
+    },
+    "torch_compile": {
+     "route": "autograd",
+     "speedup": 1.3705288825636797,
+     "ci95": {
+      "iterations": 2000,
+      "low": 1.3658556922983818,
+      "high": 1.3739994932792066
+     },
+     "candidate_ms": 17.79955193400383,
+     "baseline_ms": 24.394800022244453,
+     "speedup_forward": 3.590961246245559,
+     "speedup_backward": 1.1336931047171395
+    }
+   },
+   "tier3_single_site": {
+    "ok": true,
+    "step_ms": 220.71951139951125,
+    "peak_memory_bytes": 22158913536,
+    "cpu_bound_fraction": 0.9893209459385952,
+    "dynamo": null,
+    "speedup": 0.9782632218143569,
+    "ci95": {
+     "iterations": 2000,
+     "low": 0.976245833318882,
+     "high": 1.002532244940609
+    },
+    "peak_memory_ratio": 1.0,
+    "cuda_graph": {
+     "ok": true,
+     "step_ms": 66.22577444650233,
+     "cpu_bound_fraction": 0.9312270532527481,
+     "capture_s": 0.9738984240684658,
+     "check": {
+      "eager_repeats": [
+       {
+        "loss": 0.0,
+        "grad": 0.0
+       },
+       {
+        "loss": 0.0,
+        "grad": 0.0
+       }
+      ],
+      "replay": {
+       "loss": 0.0,
+       "grad": 0.0
+      },
+      "margin": 2.0,
+      "agrees": true
+     },
+     "speedup": 1.0103072853794668,
+     "ci95": {
+      "iterations": 2000,
+      "low": 1.0099834902117724,
+      "high": 1.0106959715580015
+     }
+    }
+   }
+  },
+  "qwen2_vl_2b_vision_mlp/model.visual.blocks.mlp": {
+   "task": "qwen2_vl_2b_vision_mlp",
+   "level": 2,
+   "family": "mlp",
+   "frequency": 32,
+   "recorded": 32,
+   "searched": true,
+   "reason": null,
+   "of": null,
+   "submitted": true,
+   "program": "/u/hding4/adbench-evograd-sol-azure/codex/qwen2_vl_2b/runs/codex/qwen2_vl_2b_vision_mlp__model.visual.blocks.mlp/submission.py",
+   "program_sha256": "66a953f3ed7cf9d610ef52ece1bd14ab245b68d757159e6f4b49ea11944e3edc",
+   "gate1_payloads": "passed",
+   "gate2_operator": "passed",
+   "gate2_model": "passed",
+   "gate3_calibration": "calibrated",
+   "gate3": "passed",
+   "accepted": true,
+   "executable": true,
+   "tier2_inputs": {
+    "source": "real_training_payload",
+    "split": "acceptance",
+    "order": 303,
+    "calls": "every call of the case the corpus records in that order's training step, in call order: all of them, or the subset the model declares",
+    "speedup": "sum of the baseline's per-call medians over the candidate's",
+    "corpus": {
+     "corpus_id": "qwen2_vl_2b-real-training-payloads@a164d24766cc5f53",
+     "corpus_sha256": "a164d24766cc5f5387efd38c4e7f7f55ea4682eb32291853190b6130c1cc23de",
+     "schema": "evograd-real-payload-corpus/1",
+     "reference": null
+    },
+    "payload_ids": [
+     "o303/qwen2_vl_2b_vision_mlp/model.visual.blocks.mlp/model.visual.blocks.0.mlp#vision_mlp",
+     "o303/qwen2_vl_2b_vision_mlp/model.visual.blocks.mlp/model.visual.blocks.1.mlp#vision_mlp",
+     "o303/qwen2_vl_2b_vision_mlp/model.visual.blocks.mlp/model.visual.blocks.2.mlp#vision_mlp",
+     "o303/qwen2_vl_2b_vision_mlp/model.visual.blocks.mlp/model.visual.blocks.3.mlp#vision_mlp",
+     "o303/qwen2_vl_2b_vision_mlp/model.visual.blocks.mlp/model.visual.blocks.4.mlp#vision_mlp",
+     "o303/qwen2_vl_2b_vision_mlp/model.visual.blocks.mlp/model.visual.blocks.5.mlp#vision_mlp",
+     "o303/qwen2_vl_2b_vision_mlp/model.visual.blocks.mlp/model.visual.blocks.6.mlp#vision_mlp",
+     "o303/qwen2_vl_2b_vision_mlp/model.visual.blocks.mlp/model.visual.blocks.7.mlp#vision_mlp",
+     "o303/qwen2_vl_2b_vision_mlp/model.visual.blocks.mlp/model.visual.blocks.8.mlp#vision_mlp",
+     "o303/qwen2_vl_2b_vision_mlp/model.visual.blocks.mlp/model.visual.blocks.9.mlp#vision_mlp",
+     "o303/qwen2_vl_2b_vision_mlp/model.visual.blocks.mlp/model.visual.blocks.10.mlp#vision_mlp",
+     "o303/qwen2_vl_2b_vision_mlp/model.visual.blocks.mlp/model.visual.blocks.11.mlp#vision_mlp",
+     "o303/qwen2_vl_2b_vision_mlp/model.visual.blocks.mlp/model.visual.blocks.12.mlp#vision_mlp",
+     "o303/qwen2_vl_2b_vision_mlp/model.visual.blocks.mlp/model.visual.blocks.13.mlp#vision_mlp",
+     "o303/qwen2_vl_2b_vision_mlp/model.visual.blocks.mlp/model.visual.blocks.14.mlp#vision_mlp",
+     "o303/qwen2_vl_2b_vision_mlp/model.visual.blocks.mlp/model.visual.blocks.15.mlp#vision_mlp",
+     "o303/qwen2_vl_2b_vision_mlp/model.visual.blocks.mlp/model.visual.blocks.16.mlp#vision_mlp",
+     "o303/qwen2_vl_2b_vision_mlp/model.visual.blocks.mlp/model.visual.blocks.17.mlp#vision_mlp",
+     "o303/qwen2_vl_2b_vision_mlp/model.visual.blocks.mlp/model.visual.blocks.18.mlp#vision_mlp",
+     "o303/qwen2_vl_2b_vision_mlp/model.visual.blocks.mlp/model.visual.blocks.19.mlp#vision_mlp",
+     "o303/qwen2_vl_2b_vision_mlp/model.visual.blocks.mlp/model.visual.blocks.20.mlp#vision_mlp",
+     "o303/qwen2_vl_2b_vision_mlp/model.visual.blocks.mlp/model.visual.blocks.21.mlp#vision_mlp",
+     "o303/qwen2_vl_2b_vision_mlp/model.visual.blocks.mlp/model.visual.blocks.22.mlp#vision_mlp",
+     "o303/qwen2_vl_2b_vision_mlp/model.visual.blocks.mlp/model.visual.blocks.23.mlp#vision_mlp",
+     "o303/qwen2_vl_2b_vision_mlp/model.visual.blocks.mlp/model.visual.blocks.24.mlp#vision_mlp",
+     "o303/qwen2_vl_2b_vision_mlp/model.visual.blocks.mlp/model.visual.blocks.25.mlp#vision_mlp",
+     "o303/qwen2_vl_2b_vision_mlp/model.visual.blocks.mlp/model.visual.blocks.26.mlp#vision_mlp",
+     "o303/qwen2_vl_2b_vision_mlp/model.visual.blocks.mlp/model.visual.blocks.27.mlp#vision_mlp",
+     "o303/qwen2_vl_2b_vision_mlp/model.visual.blocks.mlp/model.visual.blocks.28.mlp#vision_mlp",
+     "o303/qwen2_vl_2b_vision_mlp/model.visual.blocks.mlp/model.visual.blocks.29.mlp#vision_mlp",
+     "o303/qwen2_vl_2b_vision_mlp/model.visual.blocks.mlp/model.visual.blocks.30.mlp#vision_mlp",
+     "o303/qwen2_vl_2b_vision_mlp/model.visual.blocks.mlp/model.visual.blocks.31.mlp#vision_mlp"
+    ]
+   },
+   "tier2": {
+    "eager": {
+     "route": "autograd",
+     "speedup": 0.9961371366773315,
+     "ci95": {
+      "iterations": 2000,
+      "low": 0.9942298322182496,
+      "high": 0.9978631693337688
+     },
+     "candidate_ms": 25.560287922620773,
+     "baseline_ms": 25.461552023887634,
+     "speedup_forward": 0.8984091273293298,
+     "speedup_backward": 1.0778779515552745
+    },
+    "torch_compile": {
+     "route": "autograd",
+     "speedup": 1.170145119557119,
+     "ci95": {
+      "iterations": 2000,
+      "low": 1.167911083232431,
+      "high": 1.1723231134611676
+     },
+     "candidate_ms": 25.66891184449196,
+     "baseline_ms": 30.036351919174194,
+     "speedup_forward": 1.2661397702643147,
+     "speedup_backward": 1.1052554760607407
+    }
+   },
+   "tier3_single_site": {
+    "ok": true,
+    "step_ms": 205.70822909940034,
+    "peak_memory_bytes": 22158913536,
+    "cpu_bound_fraction": 0.9885110704313775,
+    "dynamo": null,
+    "speedup": 1.049650669223548,
+    "ci95": {
+     "iterations": 2000,
+     "low": 1.045198846407164,
+     "high": 1.079847167435006
+    },
+    "peak_memory_ratio": 1.0,
+    "cuda_graph": {
+     "ok": true,
+     "step_ms": 66.13834870513529,
+     "cpu_bound_fraction": 0.931416673968479,
+     "capture_s": 0.9166465359739959,
+     "check": {
+      "eager_repeats": [
+       {
+        "loss": 0.0,
+        "grad": 0.0
+       },
+       {
+        "loss": 0.0,
+        "grad": 0.0
+       }
+      ],
+      "replay": {
+       "loss": 0.0,
+       "grad": 0.0
+      },
+      "margin": 2.0,
+      "agrees": true
+     },
+     "speedup": 1.0116427717525334,
+     "ci95": {
+      "iterations": 2000,
+      "low": 1.0112109345549507,
+      "high": 1.0118191016006188
+     }
+    }
+   },
+   "site": "vision_mlp"
+  },
+  "qwen2_vl_2b_text_attention_block/model.language_model.layers.self_attn": {
+   "task": "qwen2_vl_2b_text_attention_block",
+   "level": 2,
+   "family": "attention",
+   "frequency": 28,
+   "recorded": 28,
+   "searched": true,
+   "reason": null,
+   "of": null,
+   "submitted": true,
+   "program": "/u/hding4/adbench-evograd-sol-azure/codex/qwen2_vl_2b/runs/codex/qwen2_vl_2b_text_attention_block__model.language_model.layers.self_attn/submission.py",
+   "program_sha256": "1a3ddf88164fbc06d46a75eda7524cdb8736378b5815a845feacf953c7fc6c3a",
+   "gate1_payloads": "passed",
+   "gate2_operator": "passed",
+   "gate2_model": "passed",
+   "gate3_calibration": "calibrated",
+   "gate3": "passed",
+   "accepted": true,
+   "executable": true,
+   "tier2_inputs": {
+    "source": "real_training_payload",
+    "split": "acceptance",
+    "order": 303,
+    "calls": "every call of the case the corpus records in that order's training step, in call order: all of them, or the subset the model declares",
+    "speedup": "sum of the baseline's per-call medians over the candidate's",
+    "corpus": {
+     "corpus_id": "qwen2_vl_2b-real-training-payloads@a164d24766cc5f53",
+     "corpus_sha256": "a164d24766cc5f5387efd38c4e7f7f55ea4682eb32291853190b6130c1cc23de",
+     "schema": "evograd-real-payload-corpus/1",
+     "reference": null
+    },
+    "payload_ids": [
+     "o303/qwen2_vl_2b_text_attention_block/model.language_model.layers.self_attn/model.language_model.layers.0.self_attn#text_attention_block",
+     "o303/qwen2_vl_2b_text_attention_block/model.language_model.layers.self_attn/model.language_model.layers.1.self_attn#text_attention_block",
+     "o303/qwen2_vl_2b_text_attention_block/model.language_model.layers.self_attn/model.language_model.layers.2.self_attn#text_attention_block",
+     "o303/qwen2_vl_2b_text_attention_block/model.language_model.layers.self_attn/model.language_model.layers.3.self_attn#text_attention_block",
+     "o303/qwen2_vl_2b_text_attention_block/model.language_model.layers.self_attn/model.language_model.layers.4.self_attn#text_attention_block",
+     "o303/qwen2_vl_2b_text_attention_block/model.language_model.layers.self_attn/model.language_model.layers.5.self_attn#text_attention_block",
+     "o303/qwen2_vl_2b_text_attention_block/model.language_model.layers.self_attn/model.language_model.layers.6.self_attn#text_attention_block",
+     "o303/qwen2_vl_2b_text_attention_block/model.language_model.layers.self_attn/model.language_model.layers.7.self_attn#text_attention_block",
+     "o303/qwen2_vl_2b_text_attention_block/model.language_model.layers.self_attn/model.language_model.layers.8.self_attn#text_attention_block",
+     "o303/qwen2_vl_2b_text_attention_block/model.language_model.layers.self_attn/model.language_model.layers.9.self_attn#text_attention_block",
+     "o303/qwen2_vl_2b_text_attention_block/model.language_model.layers.self_attn/model.language_model.layers.10.self_attn#text_attention_block",
+     "o303/qwen2_vl_2b_text_attention_block/model.language_model.layers.self_attn/model.language_model.layers.11.self_attn#text_attention_block",
+     "o303/qwen2_vl_2b_text_attention_block/model.language_model.layers.self_attn/model.language_model.layers.12.self_attn#text_attention_block",
+     "o303/qwen2_vl_2b_text_attention_block/model.language_model.layers.self_attn/model.language_model.layers.13.self_attn#text_attention_block",
+     "o303/qwen2_vl_2b_text_attention_block/model.language_model.layers.self_attn/model.language_model.layers.14.self_attn#text_attention_block",
+     "o303/qwen2_vl_2b_text_attention_block/model.language_model.layers.self_attn/model.language_model.layers.15.self_attn#text_attention_block",
+     "o303/qwen2_vl_2b_text_attention_block/model.language_model.layers.self_attn/model.language_model.layers.16.self_attn#text_attention_block",
+     "o303/qwen2_vl_2b_text_attention_block/model.language_model.layers.self_attn/model.language_model.layers.17.self_attn#text_attention_block",
+     "o303/qwen2_vl_2b_text_attention_block/model.language_model.layers.self_attn/model.language_model.layers.18.self_attn#text_attention_block",
+     "o303/qwen2_vl_2b_text_attention_block/model.language_model.layers.self_attn/model.language_model.layers.19.self_attn#text_attention_block",
+     "o303/qwen2_vl_2b_text_attention_block/model.language_model.layers.self_attn/model.language_model.layers.20.self_attn#text_attention_block",
+     "o303/qwen2_vl_2b_text_attention_block/model.language_model.layers.self_attn/model.language_model.layers.21.self_attn#text_attention_block",
+     "o303/qwen2_vl_2b_text_attention_block/model.language_model.layers.self_attn/model.language_model.layers.22.self_attn#text_attention_block",
+     "o303/qwen2_vl_2b_text_attention_block/model.language_model.layers.self_attn/model.language_model.layers.23.self_attn#text_attention_block",
+     "o303/qwen2_vl_2b_text_attention_block/model.language_model.layers.self_attn/model.language_model.layers.24.self_attn#text_attention_block",
+     "o303/qwen2_vl_2b_text_attention_block/model.language_model.layers.self_attn/model.language_model.layers.25.self_attn#text_attention_block",
+     "o303/qwen2_vl_2b_text_attention_block/model.language_model.layers.self_attn/model.language_model.layers.26.self_attn#text_attention_block",
+     "o303/qwen2_vl_2b_text_attention_block/model.language_model.layers.self_attn/model.language_model.layers.27.self_attn#text_attention_block"
+    ]
+   },
+   "tier2": {
+    "eager": {
+     "route": "autograd",
+     "speedup": 1.3950792714851439,
+     "ci95": {
+      "iterations": 2000,
+      "low": 1.3931507628703985,
+      "high": 1.3984038831966745
+     },
+     "candidate_ms": 44.53571182489395,
+     "baseline_ms": 62.13084840774536,
+     "speedup_forward": 1.3642341615142686,
+     "speedup_backward": 1.4421257355063124
+    },
+    "torch_compile": {
+     "route": "autograd",
+     "speedup": 1.0755510624039766,
+     "ci95": {
+      "iterations": 2000,
+      "low": 1.0732366676998177,
+      "high": 1.0773904236555614
+     },
+     "candidate_ms": 44.61131203174591,
+     "baseline_ms": 47.981744050979614,
+     "speedup_forward": 1.1116396262575303,
+     "speedup_backward": 1.0381077008222912
+    }
+   },
+   "tier3_single_site": {
+    "ok": true,
+    "step_ms": 200.2726022969,
+    "peak_memory_bytes": 22158913536,
+    "cpu_bound_fraction": 0.9880088525823283,
+    "dynamo": null,
+    "speedup": 1.078139385330785,
+    "ci95": {
+     "iterations": 2000,
+     "low": 1.0753007235311443,
+     "high": 1.1047766841313555
+    },
+    "peak_memory_ratio": 1.0,
+    "cuda_graph": {
+     "ok": true,
+     "step_ms": 63.14550364622846,
+     "cpu_bound_fraction": 0.9290264829417862,
+     "capture_s": 0.8889032711740583,
+     "check": {
+      "eager_repeats": [
+       {
+        "loss": 0.0,
+        "grad": 0.0
+       },
+       {
+        "loss": 0.0,
+        "grad": 0.0
+       }
+      ],
+      "replay": {
+       "loss": 0.0,
+       "grad": 0.0
+      },
+      "margin": 2.0,
+      "agrees": true
+     },
+     "speedup": 1.059590604867951,
+     "ci95": {
+      "iterations": 2000,
+      "low": 1.0593235458374197,
+      "high": 1.0597933651780043
+     }
+    }
+   },
+   "site": "text_attention_block"
+  },
+  "qwen2_vl_2b_text_residual_rmsnorm/model.language_model.layers.post_attention_layernorm": {
+   "task": "qwen2_vl_2b_text_residual_rmsnorm",
+   "level": 2,
+   "family": "norm",
+   "frequency": 56,
+   "recorded": 56,
+   "searched": true,
+   "reason": null,
+   "of": null,
+   "submitted": true,
+   "program": "/u/hding4/adbench-evograd-sol-azure/codex/qwen2_vl_2b/runs/codex/qwen2_vl_2b_text_residual_rmsnorm__model.language_model.layers.post_attention_layernorm/submission.py",
+   "program_sha256": "d85a18ef86381a4541449c1ef694ed264e3eed12cfc89087d63b1cbf11dc7314",
+   "gate1_payloads": "passed",
+   "gate2_operator": "passed",
+   "gate2_model": "passed",
+   "gate3_calibration": "calibrated",
+   "gate3": "passed",
+   "accepted": true,
+   "executable": true,
+   "tier2_inputs": {
+    "source": "real_training_payload",
+    "split": "acceptance",
+    "order": 303,
+    "calls": "every call of the case the corpus records in that order's training step, in call order: all of them, or the subset the model declares",
+    "speedup": "sum of the baseline's per-call medians over the candidate's",
+    "corpus": {
+     "corpus_id": "qwen2_vl_2b-real-training-payloads@a164d24766cc5f53",
+     "corpus_sha256": "a164d24766cc5f5387efd38c4e7f7f55ea4682eb32291853190b6130c1cc23de",
+     "schema": "evograd-real-payload-corpus/1",
+     "reference": null
+    },
+    "payload_ids": [
+     "o303/qwen2_vl_2b_text_residual_rmsnorm/model.language_model.layers.post_attention_layernorm/model.language_model.layers.0.post_attention_layernorm#text_residual_rmsnorm",
+     "o303/qwen2_vl_2b_text_residual_rmsnorm/model.language_model.layers.post_attention_layernorm/model.language_model.layers.1.input_layernorm#text_residual_rmsnorm",
+     "o303/qwen2_vl_2b_text_residual_rmsnorm/model.language_model.layers.post_attention_layernorm/model.language_model.layers.1.post_attention_layernorm#text_residual_rmsnorm",
+     "o303/qwen2_vl_2b_text_residual_rmsnorm/model.language_model.layers.post_attention_layernorm/model.language_model.layers.2.input_layernorm#text_residual_rmsnorm",
+     "o303/qwen2_vl_2b_text_residual_rmsnorm/model.language_model.layers.post_attention_layernorm/model.language_model.layers.2.post_attention_layernorm#text_residual_rmsnorm",
+     "o303/qwen2_vl_2b_text_residual_rmsnorm/model.language_model.layers.post_attention_layernorm/model.language_model.layers.3.input_layernorm#text_residual_rmsnorm",
+     "o303/qwen2_vl_2b_text_residual_rmsnorm/model.language_model.layers.post_attention_layernorm/model.language_model.layers.3.post_attention_layernorm#text_residual_rmsnorm",
+     "o303/qwen2_vl_2b_text_residual_rmsnorm/model.language_model.layers.post_attention_layernorm/model.language_model.layers.4.input_layernorm#text_residual_rmsnorm",
+     "o303/qwen2_vl_2b_text_residual_rmsnorm/model.language_model.layers.post_attention_layernorm/model.language_model.layers.4.post_attention_layernorm#text_residual_rmsnorm",
+     "o303/qwen2_vl_2b_text_residual_rmsnorm/model.language_model.layers.post_attention_layernorm/model.language_model.layers.5.input_layernorm#text_residual_rmsnorm",
+     "o303/qwen2_vl_2b_text_residual_rmsnorm/model.language_model.layers.post_attention_layernorm/model.language_model.layers.5.post_attention_layernorm#text_residual_rmsnorm",
+     "o303/qwen2_vl_2b_text_residual_rmsnorm/model.language_model.layers.post_attention_layernorm/model.language_model.layers.6.input_layernorm#text_residual_rmsnorm",
+     "o303/qwen2_vl_2b_text_residual_rmsnorm/model.language_model.layers.post_attention_layernorm/model.language_model.layers.6.post_attention_layernorm#text_residual_rmsnorm",
+     "o303/qwen2_vl_2b_text_residual_rmsnorm/model.language_model.layers.post_attention_layernorm/model.language_model.layers.7.input_layernorm#text_residual_rmsnorm",
+     "o303/qwen2_vl_2b_text_residual_rmsnorm/model.language_model.layers.post_attention_layernorm/model.language_model.layers.7.post_attention_layernorm#text_residual_rmsnorm",
+     "o303/qwen2_vl_2b_text_residual_rmsnorm/model.language_model.layers.post_attention_layernorm/model.language_model.layers.8.input_layernorm#text_residual_rmsnorm",
+     "o303/qwen2_vl_2b_text_residual_rmsnorm/model.language_model.layers.post_attention_layernorm/model.language_model.layers.8.post_attention_layernorm#text_residual_rmsnorm",
+     "o303/qwen2_vl_2b_text_residual_rmsnorm/model.language_model.layers.post_attention_layernorm/model.language_model.layers.9.input_layernorm#text_residual_rmsnorm",
+     "o303/qwen2_vl_2b_text_residual_rmsnorm/model.language_model.layers.post_attention_layernorm/model.language_model.layers.9.post_attention_layernorm#text_residual_rmsnorm",
+     "o303/qwen2_vl_2b_text_residual_rmsnorm/model.language_model.layers.post_attention_layernorm/model.language_model.layers.10.input_layernorm#text_residual_rmsnorm",
+     "o303/qwen2_vl_2b_text_residual_rmsnorm/model.language_model.layers.post_attention_layernorm/model.language_model.layers.10.post_attention_layernorm#text_residual_rmsnorm",
+     "o303/qwen2_vl_2b_text_residual_rmsnorm/model.language_model.layers.post_attention_layernorm/model.language_model.layers.11.input_layernorm#text_residual_rmsnorm",
+     "o303/qwen2_vl_2b_text_residual_rmsnorm/model.language_model.layers.post_attention_layernorm/model.language_model.layers.11.post_attention_layernorm#text_residual_rmsnorm",
+     "o303/qwen2_vl_2b_text_residual_rmsnorm/model.language_model.layers.post_attention_layernorm/model.language_model.layers.12.input_layernorm#text_residual_rmsnorm",
+     "o303/qwen2_vl_2b_text_residual_rmsnorm/model.language_model.layers.post_attention_layernorm/model.language_model.layers.12.post_attention_layernorm#text_residual_rmsnorm",
+     "o303/qwen2_vl_2b_text_residual_rmsnorm/model.language_model.layers.post_attention_layernorm/model.language_model.layers.13.input_layernorm#text_residual_rmsnorm",
+     "o303/qwen2_vl_2b_text_residual_rmsnorm/model.language_model.layers.post_attention_layernorm/model.language_model.layers.13.post_attention_layernorm#text_residual_rmsnorm",
+     "o303/qwen2_vl_2b_text_residual_rmsnorm/model.language_model.layers.post_attention_layernorm/model.language_model.layers.14.input_layernorm#text_residual_rmsnorm",
+     "o303/qwen2_vl_2b_text_residual_rmsnorm/model.language_model.layers.post_attention_layernorm/model.language_model.layers.14.post_attention_layernorm#text_residual_rmsnorm",
+     "o303/qwen2_vl_2b_text_residual_rmsnorm/model.language_model.layers.post_attention_layernorm/model.language_model.layers.15.input_layernorm#text_residual_rmsnorm",
+     "o303/qwen2_vl_2b_text_residual_rmsnorm/model.language_model.layers.post_attention_layernorm/model.language_model.layers.15.post_attention_layernorm#text_residual_rmsnorm",
+     "o303/qwen2_vl_2b_text_residual_rmsnorm/model.language_model.layers.post_attention_layernorm/model.language_model.layers.16.input_layernorm#text_residual_rmsnorm",
+     "o303/qwen2_vl_2b_text_residual_rmsnorm/model.language_model.layers.post_attention_layernorm/model.language_model.layers.16.post_attention_layernorm#text_residual_rmsnorm",
+     "o303/qwen2_vl_2b_text_residual_rmsnorm/model.language_model.layers.post_attention_layernorm/model.language_model.layers.17.input_layernorm#text_residual_rmsnorm",
+     "o303/qwen2_vl_2b_text_residual_rmsnorm/model.language_model.layers.post_attention_layernorm/model.language_model.layers.17.post_attention_layernorm#text_residual_rmsnorm",
+     "o303/qwen2_vl_2b_text_residual_rmsnorm/model.language_model.layers.post_attention_layernorm/model.language_model.layers.18.input_layernorm#text_residual_rmsnorm",
+     "o303/qwen2_vl_2b_text_residual_rmsnorm/model.language_model.layers.post_attention_layernorm/model.language_model.layers.18.post_attention_layernorm#text_residual_rmsnorm",
+     "o303/qwen2_vl_2b_text_residual_rmsnorm/model.language_model.layers.post_attention_layernorm/model.language_model.layers.19.input_layernorm#text_residual_rmsnorm",
+     "o303/qwen2_vl_2b_text_residual_rmsnorm/model.language_model.layers.post_attention_layernorm/model.language_model.layers.19.post_attention_layernorm#text_residual_rmsnorm",
+     "o303/qwen2_vl_2b_text_residual_rmsnorm/model.language_model.layers.post_attention_layernorm/model.language_model.layers.20.input_layernorm#text_residual_rmsnorm",
+     "o303/qwen2_vl_2b_text_residual_rmsnorm/model.language_model.layers.post_attention_layernorm/model.language_model.layers.20.post_attention_layernorm#text_residual_rmsnorm",
+     "o303/qwen2_vl_2b_text_residual_rmsnorm/model.language_model.layers.post_attention_layernorm/model.language_model.layers.21.input_layernorm#text_residual_rmsnorm",
+     "o303/qwen2_vl_2b_text_residual_rmsnorm/model.language_model.layers.post_attention_layernorm/model.language_model.layers.21.post_attention_layernorm#text_residual_rmsnorm",
+     "o303/qwen2_vl_2b_text_residual_rmsnorm/model.language_model.layers.post_attention_layernorm/model.language_model.layers.22.input_layernorm#text_residual_rmsnorm",
+     "o303/qwen2_vl_2b_text_residual_rmsnorm/model.language_model.layers.post_attention_layernorm/model.language_model.layers.22.post_attention_layernorm#text_residual_rmsnorm",
+     "o303/qwen2_vl_2b_text_residual_rmsnorm/model.language_model.layers.post_attention_layernorm/model.language_model.layers.23.input_layernorm#text_residual_rmsnorm",
+     "o303/qwen2_vl_2b_text_residual_rmsnorm/model.language_model.layers.post_attention_layernorm/model.language_model.layers.23.post_attention_layernorm#text_residual_rmsnorm",
+     "o303/qwen2_vl_2b_text_residual_rmsnorm/model.language_model.layers.post_attention_layernorm/model.language_model.layers.24.input_layernorm#text_residual_rmsnorm",
+     "o303/qwen2_vl_2b_text_residual_rmsnorm/model.language_model.layers.post_attention_layernorm/model.language_model.layers.24.post_attention_layernorm#text_residual_rmsnorm",
+     "o303/qwen2_vl_2b_text_residual_rmsnorm/model.language_model.layers.post_attention_layernorm/model.language_model.layers.25.input_layernorm#text_residual_rmsnorm",
+     "o303/qwen2_vl_2b_text_residual_rmsnorm/model.language_model.layers.post_attention_layernorm/model.language_model.layers.25.post_attention_layernorm#text_residual_rmsnorm",
+     "o303/qwen2_vl_2b_text_residual_rmsnorm/model.language_model.layers.post_attention_layernorm/model.language_model.layers.26.input_layernorm#text_residual_rmsnorm",
+     "o303/qwen2_vl_2b_text_residual_rmsnorm/model.language_model.layers.post_attention_layernorm/model.language_model.layers.26.post_attention_layernorm#text_residual_rmsnorm",
+     "o303/qwen2_vl_2b_text_residual_rmsnorm/model.language_model.layers.post_attention_layernorm/model.language_model.layers.27.input_layernorm#text_residual_rmsnorm",
+     "o303/qwen2_vl_2b_text_residual_rmsnorm/model.language_model.layers.post_attention_layernorm/model.language_model.layers.27.post_attention_layernorm#text_residual_rmsnorm",
+     "o303/qwen2_vl_2b_text_residual_rmsnorm/model.language_model.layers.post_attention_layernorm/model.language_model.norm#text_residual_rmsnorm"
+    ]
+   },
+   "tier2": {
+    "eager": {
+     "route": "autograd",
+     "speedup": 1.5255044779169704,
+     "ci95": {
+      "iterations": 2000,
+      "low": 1.5196405786483724,
+      "high": 1.5333024966976823
+     },
+     "candidate_ms": 16.015695974230766,
+     "baseline_ms": 24.43201592564583,
+     "speedup_forward": 3.8574966747885293,
+     "speedup_backward": 1.6006231296690614
+    },
+    "torch_compile": {
+     "route": "autograd",
+     "speedup": 1.2466934610499392,
+     "ci95": {
+      "iterations": 2000,
+      "low": 1.241934419426999,
+      "high": 1.2518420387554021
+     },
+     "candidate_ms": 16.435295969247818,
+     "baseline_ms": 20.489776015281677,
+     "speedup_forward": 3.8482226150655277,
+     "speedup_backward": 0.9943845230862973
+    }
+   },
+   "tier3_single_site": {
+    "ok": true,
+    "step_ms": 199.85377565026283,
+    "peak_memory_bytes": 22158913536,
+    "cpu_bound_fraction": 0.9881256497410711,
+    "dynamo": null,
+    "speedup": 1.0803988047582955,
+    "ci95": {
+     "iterations": 2000,
+     "low": 1.0772190051389496,
+     "high": 1.1098468092414868
+    },
+    "peak_memory_ratio": 1.0,
+    "cuda_graph": {
+     "ok": true,
+     "step_ms": 62.86439460236579,
+     "cpu_bound_fraction": 0.9288180053612218,
+     "capture_s": 0.8882320809643716,
+     "check": {
+      "eager_repeats": [
+       {
+        "loss": 0.0,
+        "grad": 0.0
+       },
+       {
+        "loss": 0.0,
+        "grad": 0.0
+       }
+      ],
+      "replay": {
+       "loss": 0.0,
+       "grad": 0.0
+      },
+      "margin": 2.0,
+      "agrees": true
+     },
+     "speedup": 1.064328748036343,
+     "ci95": {
+      "iterations": 2000,
+      "low": 1.063937407248325,
+      "high": 1.0645211155897023
+     }
+    }
+   },
+   "site": "text_residual_rmsnorm"
+  },
+  "qwen2_vl_2b_text_mlp/model.language_model.layers.mlp": {
+   "task": "qwen2_vl_2b_text_mlp",
+   "level": 2,
+   "family": "mlp",
+   "frequency": 28,
+   "recorded": 28,
+   "searched": true,
+   "reason": null,
+   "of": null,
+   "submitted": true,
+   "program": "/u/hding4/adbench-evograd-sol-azure/codex/qwen2_vl_2b/runs/codex/qwen2_vl_2b_text_mlp__model.language_model.layers.mlp/submission.py",
+   "program_sha256": "192873087bd15f5c4a82ffaa3c2ee3e565d4698fd60965b3cb05f4ff566b2cd8",
+   "gate1_payloads": "passed",
+   "gate2_operator": "passed",
+   "gate2_model": "passed",
+   "gate3_calibration": "calibrated",
+   "gate3": "passed",
+   "accepted": true,
+   "executable": true,
+   "tier2_inputs": {
+    "source": "real_training_payload",
+    "split": "acceptance",
+    "order": 303,
+    "calls": "every call of the case the corpus records in that order's training step, in call order: all of them, or the subset the model declares",
+    "speedup": "sum of the baseline's per-call medians over the candidate's",
+    "corpus": {
+     "corpus_id": "qwen2_vl_2b-real-training-payloads@a164d24766cc5f53",
+     "corpus_sha256": "a164d24766cc5f5387efd38c4e7f7f55ea4682eb32291853190b6130c1cc23de",
+     "schema": "evograd-real-payload-corpus/1",
+     "reference": null
+    },
+    "payload_ids": [
+     "o303/qwen2_vl_2b_text_mlp/model.language_model.layers.mlp/model.language_model.layers.0.mlp#text_mlp",
+     "o303/qwen2_vl_2b_text_mlp/model.language_model.layers.mlp/model.language_model.layers.1.mlp#text_mlp",
+     "o303/qwen2_vl_2b_text_mlp/model.language_model.layers.mlp/model.language_model.layers.2.mlp#text_mlp",
+     "o303/qwen2_vl_2b_text_mlp/model.language_model.layers.mlp/model.language_model.layers.3.mlp#text_mlp",
+     "o303/qwen2_vl_2b_text_mlp/model.language_model.layers.mlp/model.language_model.layers.4.mlp#text_mlp",
+     "o303/qwen2_vl_2b_text_mlp/model.language_model.layers.mlp/model.language_model.layers.5.mlp#text_mlp",
+     "o303/qwen2_vl_2b_text_mlp/model.language_model.layers.mlp/model.language_model.layers.6.mlp#text_mlp",
+     "o303/qwen2_vl_2b_text_mlp/model.language_model.layers.mlp/model.language_model.layers.7.mlp#text_mlp",
+     "o303/qwen2_vl_2b_text_mlp/model.language_model.layers.mlp/model.language_model.layers.8.mlp#text_mlp",
+     "o303/qwen2_vl_2b_text_mlp/model.language_model.layers.mlp/model.language_model.layers.9.mlp#text_mlp",
+     "o303/qwen2_vl_2b_text_mlp/model.language_model.layers.mlp/model.language_model.layers.10.mlp#text_mlp",
+     "o303/qwen2_vl_2b_text_mlp/model.language_model.layers.mlp/model.language_model.layers.11.mlp#text_mlp",
+     "o303/qwen2_vl_2b_text_mlp/model.language_model.layers.mlp/model.language_model.layers.12.mlp#text_mlp",
+     "o303/qwen2_vl_2b_text_mlp/model.language_model.layers.mlp/model.language_model.layers.13.mlp#text_mlp",
+     "o303/qwen2_vl_2b_text_mlp/model.language_model.layers.mlp/model.language_model.layers.14.mlp#text_mlp",
+     "o303/qwen2_vl_2b_text_mlp/model.language_model.layers.mlp/model.language_model.layers.15.mlp#text_mlp",
+     "o303/qwen2_vl_2b_text_mlp/model.language_model.layers.mlp/model.language_model.layers.16.mlp#text_mlp",
+     "o303/qwen2_vl_2b_text_mlp/model.language_model.layers.mlp/model.language_model.layers.17.mlp#text_mlp",
+     "o303/qwen2_vl_2b_text_mlp/model.language_model.layers.mlp/model.language_model.layers.18.mlp#text_mlp",
+     "o303/qwen2_vl_2b_text_mlp/model.language_model.layers.mlp/model.language_model.layers.19.mlp#text_mlp",
+     "o303/qwen2_vl_2b_text_mlp/model.language_model.layers.mlp/model.language_model.layers.20.mlp#text_mlp",
+     "o303/qwen2_vl_2b_text_mlp/model.language_model.layers.mlp/model.language_model.layers.21.mlp#text_mlp",
+     "o303/qwen2_vl_2b_text_mlp/model.language_model.layers.mlp/model.language_model.layers.22.mlp#text_mlp",
+     "o303/qwen2_vl_2b_text_mlp/model.language_model.layers.mlp/model.language_model.layers.23.mlp#text_mlp",
+     "o303/qwen2_vl_2b_text_mlp/model.language_model.layers.mlp/model.language_model.layers.24.mlp#text_mlp",
+     "o303/qwen2_vl_2b_text_mlp/model.language_model.layers.mlp/model.language_model.layers.25.mlp#text_mlp",
+     "o303/qwen2_vl_2b_text_mlp/model.language_model.layers.mlp/model.language_model.layers.26.mlp#text_mlp",
+     "o303/qwen2_vl_2b_text_mlp/model.language_model.layers.mlp/model.language_model.layers.27.mlp#text_mlp"
+    ]
+   },
+   "tier2": {
+    "eager": {
+     "route": "autograd",
+     "speedup": 1.0021964041362377,
+     "ci95": {
+      "iterations": 2000,
+      "low": 0.9998450506134682,
+      "high": 1.0046177038947404
+     },
+     "candidate_ms": 25.430719941854477,
+     "baseline_ms": 25.486576080322266,
+     "speedup_forward": 0.9491162611728569,
+     "speedup_backward": 1.0637566288893319
+    },
+    "torch_compile": {
+     "route": "autograd",
+     "speedup": 1.0992701964754585,
+     "ci95": {
+      "iterations": 2000,
+      "low": 1.0968746355498413,
+      "high": 1.1019322337730522
+     },
+     "candidate_ms": 25.55223998427391,
+     "baseline_ms": 28.08881586790085,
+     "speedup_forward": 1.3021637940785056,
+     "speedup_backward": 1.0148116621464978
+    }
+   },
+   "tier3_single_site": {
+    "ok": true,
+    "step_ms": 213.73309880727902,
+    "peak_memory_bytes": 22158913536,
+    "cpu_bound_fraction": 0.9888921344461885,
+    "dynamo": null,
+    "speedup": 1.0102402554583791,
+    "ci95": {
+     "iterations": 2000,
+     "low": 1.0028773212659527,
+     "high": 1.0348427148354877
+    },
+    "peak_memory_ratio": 1.0,
+    "cuda_graph": {
+     "ok": true,
+     "step_ms": 66.16495369235054,
+     "cpu_bound_fraction": 0.9309931357141393,
+     "capture_s": 0.933492291951552,
+     "check": {
+      "eager_repeats": [
+       {
+        "loss": 0.0,
+        "grad": 0.0
+       },
+       {
+        "loss": 0.0,
+        "grad": 0.0
+       }
+      ],
+      "replay": {
+       "loss": 0.0,
+       "grad": 0.0
+      },
+      "margin": 2.0,
+      "agrees": true
+     },
+     "speedup": 1.0112359892867884,
+     "ci95": {
+      "iterations": 2000,
+      "low": 1.0108197042768994,
+      "high": 1.0114867295602161
+     }
+    }
+   },
+   "site": "text_mlp"
+  }
+ },
+ "corpus": {
+  "corpus_id": "qwen2_vl_2b-real-training-payloads@a164d24766cc5f53",
+  "corpus_sha256": "a164d24766cc5f5387efd38c4e7f7f55ea4682eb32291853190b6130c1cc23de",
+  "schema": "evograd-real-payload-corpus/1",
+  "reference": null
+ },
+ "tier3": {
+  "baselines": {
+   "eager": {
+    "ok": true,
+    "step_ms": 215.92178033897653,
+    "peak_memory_bytes": 22158913536,
+    "cpu_bound_fraction": 0.9890355248185454,
+    "dynamo": null,
+    "peak_memory_ratio": 1.0,
+    "cuda_graph": {
+     "ok": true,
+     "step_ms": 66.90838240319863,
+     "cpu_bound_fraction": 0.9312682937904567,
+     "capture_s": 0.9469330632127821,
+     "check": {
+      "eager_repeats": [
+       {
+        "loss": 0.0,
+        "grad": 0.0
+       },
+       {
+        "loss": 0.0,
+        "grad": 0.0
+       }
+      ],
+      "replay": {
+       "loss": 0.0,
+       "grad": 0.0
+      },
+      "margin": 2.0,
+      "agrees": true
+     }
+    }
+   },
+   "torch_compile": {
+    "ok": false,
+    "error": "InductorError: CppCompileError: C++ compile error\n\nCommand:\nCC -x c++-header /tmp/torchinductor_hding4/precompiled_headers/cofdod3amppaz25kkvsuqrbs5hw7ojqm2mh27js47idi2v7ejndw.h -D TORCH_INDUCTOR_CPP_WRAPPER -D STANDALONE_TORCH_HEADER -D C10_USING_CUSTOM_GENERATED_MACROS -D CPU_CAPABILITY_NEON -D AT_BUILD_ARM_VEC256_WITH_SLEEF -O3 -DNDEBUG -fno-trapping-math -funsafe-math-optimizations -ffinite-math-only -fno-signed-zeros -fno-math-errno -fno-finite-math-only -fno-unsafe-math-optimizations -ffp-contract=off -march=native -fPIC -Wall -std=c++17 -Wno-unused-variable -Wno-unknown-pragmas -fopenmp -I/u/hding4/venvs/adbench-20261028/include/python3.12 -I/u/hding4/venvs/adbench-20261028/lib/python3.12/site-packages/torch/include -I/u/hding4/venvs/adbench-20261028/lib/python3.12/site-packages/torch/include/torch/csrc/api/include -o /tmp/torchinductor_hding4/precompiled_headers/cofdod3amppaz25kkvsuqrbs5hw7ojqm2mh27js47idi2v7ejndw.h.pch\n\nOutput:\nIn file included from /u/hding4/venvs/adbench-20261028/lib/python3.12/site-packages/torch/include/ATen/cpu/vec/vec256/vec256.h:20,\n                 from /u/hding4/venvs/adbench-20261028/lib/python3.12/site-packages/torch/include/ATen/cpu/vec/vec.h:8,\n                 from /u/hding4/venvs/adbench-20261028/lib/python3.12/site-packages/torch/include/ATen/cpu/vec/functional_base.h:7,\n                 from /u/hding4/venvs/adbench-20261028/lib/python3.12/site-packages/torch/include/ATen/cpu/vec/functional.h:4,\n                 from /u/hding4/venvs/adbench-20261028/lib/python3.12/site-packages/torch/include/torch/csrc/inductor/cpp_prefix.h:45,\n                 from /tmp/torchinductor_hding4/precompiled_headers/cofdod3amppaz25kkvsuqrbs5hw7ojqm2mh27js47idi2v7ejndw.h:1:\n/u/hding4/venvs/adbench-20261028/lib/python3.12/site-packages/torch/include/ATen/cpu/vec/vec256/vec256_qint.h: In function \u2018std::pair<at::vec::CPU_CAPABILITY::Vectorized<float>, at::vec::CPU_CAPABILITY::Vectorized<float> > at::vec::CPU_CAPABILITY::convert_int8_to_float(Vectorized<signed char>)\u2019:\n/u/hding4/venvs/adbench-20261028/lib/python3.12/site-packages/torch/include/ATen/cpu/vec/vec256/vec256_qint.h:1380:36: note: parameter passing for argument of type \u2018std::pair<at::vec::CPU_CAPABILITY::Vectorized<float>, at::vec::CPU_CAPABILITY::Vectorized<float> >\u2019 when C++17 is enabled changed to match C++14 in GCC 10.1\n 1380 |     at::vec::Vectorized<int8_t> src) {\n      |                                    ^\n/usr/lib64/gcc/aarch64-suse-linux/14/../../../../aarch64-suse-linux/bin/ld: /usr/lib64/gcc/aarch64-suse-linux/14/../../../../lib64/crt1.o: in function `_start':\n/home/abuild/rpmbuild/BUILD/glibc-2.38/csu/../sysdeps/aarch64/start.S:110:(.text+0x38): undefined reference to `main'\ncollect2: error: ld returned 1 exit status\n\n\nSet TORCHDYNAMO_VERBOSE=1 for the internal stack trace (please do this especially if you're reporting a bug to PyTorch). For even more developer context, set TORCH_LOGS=\"+dynamo\"\n",
+    "failed_at": "measurement",
+    "compile_settings": {
+     "backend": "inductor",
+     "mode": null,
+     "dynamic": false,
+     "fullgraph": false
+    }
+   }
+  },
+  "single_site": {
+   "qwen2_vl_2b_text_attention_block/model.language_model.layers.self_attn": {
+    "ok": true,
+    "step_ms": 200.2726022969,
+    "peak_memory_bytes": 22158913536,
+    "cpu_bound_fraction": 0.9880088525823283,
+    "dynamo": null,
+    "speedup": 1.078139385330785,
+    "ci95": {
+     "iterations": 2000,
+     "low": 1.0753007235311443,
+     "high": 1.1047766841313555
+    },
+    "peak_memory_ratio": 1.0,
+    "cuda_graph": {
+     "ok": true,
+     "step_ms": 63.14550364622846,
+     "cpu_bound_fraction": 0.9290264829417862,
+     "capture_s": 0.8889032711740583,
+     "check": {
+      "eager_repeats": [
+       {
+        "loss": 0.0,
+        "grad": 0.0
+       },
+       {
+        "loss": 0.0,
+        "grad": 0.0
+       }
+      ],
+      "replay": {
+       "loss": 0.0,
+       "grad": 0.0
+      },
+      "margin": 2.0,
+      "agrees": true
+     },
+     "speedup": 1.059590604867951,
+     "ci95": {
+      "iterations": 2000,
+      "low": 1.0593235458374197,
+      "high": 1.0597933651780043
+     }
+    }
+   },
+   "qwen2_vl_2b_text_mlp/model.language_model.layers.mlp": {
+    "ok": true,
+    "step_ms": 213.73309880727902,
+    "peak_memory_bytes": 22158913536,
+    "cpu_bound_fraction": 0.9888921344461885,
+    "dynamo": null,
+    "speedup": 1.0102402554583791,
+    "ci95": {
+     "iterations": 2000,
+     "low": 1.0028773212659527,
+     "high": 1.0348427148354877
+    },
+    "peak_memory_ratio": 1.0,
+    "cuda_graph": {
+     "ok": true,
+     "step_ms": 66.16495369235054,
+     "cpu_bound_fraction": 0.9309931357141393,
+     "capture_s": 0.933492291951552,
+     "check": {
+      "eager_repeats": [
+       {
+        "loss": 0.0,
+        "grad": 0.0
+       },
+       {
+        "loss": 0.0,
+        "grad": 0.0
+       }
+      ],
+      "replay": {
+       "loss": 0.0,
+       "grad": 0.0
+      },
+      "margin": 2.0,
+      "agrees": true
+     },
+     "speedup": 1.0112359892867884,
+     "ci95": {
+      "iterations": 2000,
+      "low": 1.0108197042768994,
+      "high": 1.0114867295602161
+     }
+    }
+   },
+   "qwen2_vl_2b_text_residual_rmsnorm/model.language_model.layers.post_attention_layernorm": {
+    "ok": true,
+    "step_ms": 199.85377565026283,
+    "peak_memory_bytes": 22158913536,
+    "cpu_bound_fraction": 0.9881256497410711,
+    "dynamo": null,
+    "speedup": 1.0803988047582955,
+    "ci95": {
+     "iterations": 2000,
+     "low": 1.0772190051389496,
+     "high": 1.1098468092414868
+    },
+    "peak_memory_ratio": 1.0,
+    "cuda_graph": {
+     "ok": true,
+     "step_ms": 62.86439460236579,
+     "cpu_bound_fraction": 0.9288180053612218,
+     "capture_s": 0.8882320809643716,
+     "check": {
+      "eager_repeats": [
+       {
+        "loss": 0.0,
+        "grad": 0.0
+       },
+       {
+        "loss": 0.0,
+        "grad": 0.0
+       }
+      ],
+      "replay": {
+       "loss": 0.0,
+       "grad": 0.0
+      },
+      "margin": 2.0,
+      "agrees": true
+     },
+     "speedup": 1.064328748036343,
+     "ci95": {
+      "iterations": 2000,
+      "low": 1.063937407248325,
+      "high": 1.0645211155897023
+     }
+    }
+   },
+   "qwen2_vl_2b_vision_attention/model.visual.blocks.attn": {
+    "ok": true,
+    "step_ms": 195.67990754731,
+    "peak_memory_bytes": 22158913536,
+    "cpu_bound_fraction": 0.987716485145016,
+    "dynamo": null,
+    "speedup": 1.1034437978093004,
+    "ci95": {
+     "iterations": 2000,
+     "low": 1.0980002406597202,
+     "high": 1.1312634180321581
+    },
+    "peak_memory_ratio": 1.0,
+    "cuda_graph": {
+     "ok": true,
+     "step_ms": 63.77933310577646,
+     "cpu_bound_fraction": 0.9310763969068641,
+     "capture_s": 0.8523763290140778,
+     "check": {
+      "eager_repeats": [
+       {
+        "loss": 0.0,
+        "grad": 0.0
+       },
+       {
+        "loss": 0.0,
+        "grad": 0.0
+       }
+      ],
+      "replay": {
+       "loss": 0.0,
+       "grad": 0.0
+      },
+      "margin": 2.0,
+      "agrees": true
+     },
+     "speedup": 1.0490605521420664,
+     "ci95": {
+      "iterations": 2000,
+      "low": 1.0487800546173445,
+      "high": 1.0492910417309984
+     }
+    }
+   },
+   "qwen2_vl_2b_vision_mlp/model.visual.blocks.mlp": {
+    "ok": true,
+    "step_ms": 205.70822909940034,
+    "peak_memory_bytes": 22158913536,
+    "cpu_bound_fraction": 0.9885110704313775,
+    "dynamo": null,
+    "speedup": 1.049650669223548,
+    "ci95": {
+     "iterations": 2000,
+     "low": 1.045198846407164,
+     "high": 1.079847167435006
+    },
+    "peak_memory_ratio": 1.0,
+    "cuda_graph": {
+     "ok": true,
+     "step_ms": 66.13834870513529,
+     "cpu_bound_fraction": 0.931416673968479,
+     "capture_s": 0.9166465359739959,
+     "check": {
+      "eager_repeats": [
+       {
+        "loss": 0.0,
+        "grad": 0.0
+       },
+       {
+        "loss": 0.0,
+        "grad": 0.0
+       }
+      ],
+      "replay": {
+       "loss": 0.0,
+       "grad": 0.0
+      },
+      "margin": 2.0,
+      "agrees": true
+     },
+     "speedup": 1.0116427717525334,
+     "ci95": {
+      "iterations": 2000,
+      "low": 1.0112109345549507,
+      "high": 1.0118191016006188
+     }
+    }
+   },
+   "qwen2_vl_2b_vision_residual_layernorm/model.visual.blocks.norm2": {
+    "ok": true,
+    "step_ms": 220.71951139951125,
+    "peak_memory_bytes": 22158913536,
+    "cpu_bound_fraction": 0.9893209459385952,
+    "dynamo": null,
+    "speedup": 0.9782632218143569,
+    "ci95": {
+     "iterations": 2000,
+     "low": 0.976245833318882,
+     "high": 1.002532244940609
+    },
+    "peak_memory_ratio": 1.0,
+    "cuda_graph": {
+     "ok": true,
+     "step_ms": 66.22577444650233,
+     "cpu_bound_fraction": 0.9312270532527481,
+     "capture_s": 0.9738984240684658,
+     "check": {
+      "eager_repeats": [
+       {
+        "loss": 0.0,
+        "grad": 0.0
+       },
+       {
+        "loss": 0.0,
+        "grad": 0.0
+       }
+      ],
+      "replay": {
+       "loss": 0.0,
+       "grad": 0.0
+      },
+      "margin": 2.0,
+      "agrees": true
+     },
+     "speedup": 1.0103072853794668,
+     "ci95": {
+      "iterations": 2000,
+      "low": 1.0099834902117724,
+      "high": 1.0106959715580015
+     }
+    }
+   }
+  },
+  "combination": {
+   "cases": [
+    "qwen2_vl_2b_text_attention_block/model.language_model.layers.self_attn",
+    "qwen2_vl_2b_text_mlp/model.language_model.layers.mlp",
+    "qwen2_vl_2b_text_residual_rmsnorm/model.language_model.layers.post_attention_layernorm",
+    "qwen2_vl_2b_vision_attention/model.visual.blocks.attn",
+    "qwen2_vl_2b_vision_mlp/model.visual.blocks.mlp"
+   ],
+   "patch_set": [
+    "text_attention_block",
+    "text_mlp",
+    "text_residual_rmsnorm",
+    "vision_attention",
+    "vision_mlp"
+   ],
+   "gate2_model": "passed",
+   "gate3_calibration": "calibrated",
+   "gate3": "passed",
+   "accepted": true,
+   "tier3": {
+    "ok": true,
+    "step_ms": 161.7655873997137,
+    "peak_memory_bytes": 22158913536,
+    "cpu_bound_fraction": 0.9846788039956151,
+    "dynamo": null,
+    "speedup": 1.3347819138161068,
+    "ci95": {
+     "iterations": 2000,
+     "low": 1.321886908007973,
+     "high": 1.369220947536766
+    },
+    "peak_memory_ratio": 1.0,
+    "cuda_graph": {
+     "ok": true,
+     "step_ms": 54.57298479741439,
+     "cpu_bound_fraction": 0.9254749587413407,
+     "capture_s": 0.716661331942305,
+     "check": {
+      "eager_repeats": [
+       {
+        "loss": 0.0,
+        "grad": 0.0
+       },
+       {
+        "loss": 0.0,
+        "grad": 0.0
+       }
+      ],
+      "replay": {
+       "loss": 0.0,
+       "grad": 0.0
+      },
+      "margin": 2.0,
+      "agrees": true
+     },
+     "speedup": 1.2260348714950382,
+     "ci95": {
+      "iterations": 2000,
+      "low": 1.2254935734305812,
+      "high": 1.2263401601897945
+     }
+    }
+   },
+   "torch_compile_tier3": {
+    "ok": false,
+    "error": "InductorError: CppCompileError: C++ compile error\n\nCommand:\nCC -x c++-header /tmp/torchinductor_hding4/precompiled_headers/cofdod3amppaz25kkvsuqrbs5hw7ojqm2mh27js47idi2v7ejndw.h -D TORCH_INDUCTOR_CPP_WRAPPER -D STANDALONE_TORCH_HEADER -D C10_USING_CUSTOM_GENERATED_MACROS -D CPU_CAPABILITY_NEON -D AT_BUILD_ARM_VEC256_WITH_SLEEF -O3 -DNDEBUG -fno-trapping-math -funsafe-math-optimizations -ffinite-math-only -fno-signed-zeros -fno-math-errno -fno-finite-math-only -fno-unsafe-math-optimizations -ffp-contract=off -march=native -fPIC -Wall -std=c++17 -Wno-unused-variable -Wno-unknown-pragmas -fopenmp -I/u/hding4/venvs/adbench-20261028/include/python3.12 -I/u/hding4/venvs/adbench-20261028/lib/python3.12/site-packages/torch/include -I/u/hding4/venvs/adbench-20261028/lib/python3.12/site-packages/torch/include/torch/csrc/api/include -o /tmp/torchinductor_hding4/precompiled_headers/cofdod3amppaz25kkvsuqrbs5hw7ojqm2mh27js47idi2v7ejndw.h.pch\n\nOutput:\nIn file included from /u/hding4/venvs/adbench-20261028/lib/python3.12/site-packages/torch/include/ATen/cpu/vec/vec256/vec256.h:20,\n                 from /u/hding4/venvs/adbench-20261028/lib/python3.12/site-packages/torch/include/ATen/cpu/vec/vec.h:8,\n                 from /u/hding4/venvs/adbench-20261028/lib/python3.12/site-packages/torch/include/ATen/cpu/vec/functional_base.h:7,\n                 from /u/hding4/venvs/adbench-20261028/lib/python3.12/site-packages/torch/include/ATen/cpu/vec/functional.h:4,\n                 from /u/hding4/venvs/adbench-20261028/lib/python3.12/site-packages/torch/include/torch/csrc/inductor/cpp_prefix.h:45,\n                 from /tmp/torchinductor_hding4/precompiled_headers/cofdod3amppaz25kkvsuqrbs5hw7ojqm2mh27js47idi2v7ejndw.h:1:\n/u/hding4/venvs/adbench-20261028/lib/python3.12/site-packages/torch/include/ATen/cpu/vec/vec256/vec256_qint.h: In function \u2018std::pair<at::vec::CPU_CAPABILITY::Vectorized<float>, at::vec::CPU_CAPABILITY::Vectorized<float> > at::vec::CPU_CAPABILITY::convert_int8_to_float(Vectorized<signed char>)\u2019:\n/u/hding4/venvs/adbench-20261028/lib/python3.12/site-packages/torch/include/ATen/cpu/vec/vec256/vec256_qint.h:1380:36: note: parameter passing for argument of type \u2018std::pair<at::vec::CPU_CAPABILITY::Vectorized<float>, at::vec::CPU_CAPABILITY::Vectorized<float> >\u2019 when C++17 is enabled changed to match C++14 in GCC 10.1\n 1380 |     at::vec::Vectorized<int8_t> src) {\n      |                                    ^\n/usr/lib64/gcc/aarch64-suse-linux/14/../../../../aarch64-suse-linux/bin/ld: /usr/lib64/gcc/aarch64-suse-linux/14/../../../../lib64/crt1.o: in function `_start':\n/home/abuild/rpmbuild/BUILD/glibc-2.38/csu/../sysdeps/aarch64/start.S:110:(.text+0x38): undefined reference to `main'\ncollect2: error: ld returned 1 exit status\n\n\nSet TORCHDYNAMO_VERBOSE=1 for the internal stack trace (please do this especially if you're reporting a bug to PyTorch). For even more developer context, set TORCH_LOGS=\"+dynamo\"\n",
+    "failed_at": "measurement",
+    "compile_settings": {
+     "backend": "inductor",
+     "mode": null,
+     "dynamic": false,
+     "fullgraph": false
+    }
+   }
+  }
+ },
+ "summary": {
+  "models": [
+   "qwen2_vl_2b"
+  ],
+  "level1": {
+   "funnel": {
+    "configurations": 4,
+    "submitted": 4,
+    "violation": 0,
+    "executable": 4,
+    "gate1": 4,
+    "accepted": 4
+   },
+   "speedup": {
+    "eager": {
+     "geomean": 0.9017348244003051,
+     "configurations_covered": 4
+    },
+    "torch_compile": {
+     "geomean": 1.5170373624814153,
+     "configurations_covered": 4
+    }
+   },
+   "coverage": 1.0
+  },
+  "level2": {
+   "funnel": {
+    "configurations": 6,
+    "submitted": 6,
+    "violation": 0,
+    "executable": 6,
+    "gate1": 6,
+    "accepted": 6
+   },
+   "speedup": {
+    "eager": {
+     "geomean": 1.117614474912636,
+     "configurations_covered": 6
+    },
+    "torch_compile": {
+     "geomean": 1.1710843654794547,
+     "configurations_covered": 6
+    }
+   },
+   "coverage": 1.0,
+   "tier3_single_site": {
+    "qwen2_vl_2b": {
+     "qwen2_vl_2b_text_attention_block/model.language_model.layers.self_attn": {
+      "task": "qwen2_vl_2b_text_attention_block",
+      "benchmark_row": true,
+      "submitted": true,
+      "executable": true,
+      "accepted": true,
+      "gate1_payloads": "passed",
+      "gate2_operator": "passed",
+      "gate2_model": "passed",
+      "gate3": "passed",
+      "positive": true,
+      "selected_for_combination": true,
+      "tier3": {
+       "ok": true,
+       "step_ms": 200.2726022969,
+       "peak_memory_bytes": 22158913536,
+       "cpu_bound_fraction": 0.9880088525823283,
+       "dynamo": null,
+       "speedup": 1.078139385330785,
+       "ci95": {
+        "iterations": 2000,
+        "low": 1.0753007235311443,
+        "high": 1.1047766841313555
+       },
+       "peak_memory_ratio": 1.0,
+       "cuda_graph": {
+        "ok": true,
+        "step_ms": 63.14550364622846,
+        "cpu_bound_fraction": 0.9290264829417862,
+        "capture_s": 0.8889032711740583,
+        "check": {
+         "eager_repeats": [
+          {
+           "loss": 0.0,
+           "grad": 0.0
+          },
+          {
+           "loss": 0.0,
+           "grad": 0.0
+          }
+         ],
+         "replay": {
+          "loss": 0.0,
+          "grad": 0.0
+         },
+         "margin": 2.0,
+         "agrees": true
+        },
+        "speedup": 1.059590604867951,
+        "ci95": {
+         "iterations": 2000,
+         "low": 1.0593235458374197,
+         "high": 1.0597933651780043
+        }
+       }
+      }
+     },
+     "qwen2_vl_2b_text_mlp/model.language_model.layers.mlp": {
+      "task": "qwen2_vl_2b_text_mlp",
+      "benchmark_row": true,
+      "submitted": true,
+      "executable": true,
+      "accepted": true,
+      "gate1_payloads": "passed",
+      "gate2_operator": "passed",
+      "gate2_model": "passed",
+      "gate3": "passed",
+      "positive": true,
+      "selected_for_combination": true,
+      "tier3": {
+       "ok": true,
+       "step_ms": 213.73309880727902,
+       "peak_memory_bytes": 22158913536,
+       "cpu_bound_fraction": 0.9888921344461885,
+       "dynamo": null,
+       "speedup": 1.0102402554583791,
+       "ci95": {
+        "iterations": 2000,
+        "low": 1.0028773212659527,
+        "high": 1.0348427148354877
+       },
+       "peak_memory_ratio": 1.0,
+       "cuda_graph": {
+        "ok": true,
+        "step_ms": 66.16495369235054,
+        "cpu_bound_fraction": 0.9309931357141393,
+        "capture_s": 0.933492291951552,
+        "check": {
+         "eager_repeats": [
+          {
+           "loss": 0.0,
+           "grad": 0.0
+          },
+          {
+           "loss": 0.0,
+           "grad": 0.0
+          }
+         ],
+         "replay": {
+          "loss": 0.0,
+          "grad": 0.0
+         },
+         "margin": 2.0,
+         "agrees": true
+        },
+        "speedup": 1.0112359892867884,
+        "ci95": {
+         "iterations": 2000,
+         "low": 1.0108197042768994,
+         "high": 1.0114867295602161
+        }
+       }
+      }
+     },
+     "qwen2_vl_2b_text_residual_rmsnorm/model.language_model.layers.post_attention_layernorm": {
+      "task": "qwen2_vl_2b_text_residual_rmsnorm",
+      "benchmark_row": true,
+      "submitted": true,
+      "executable": true,
+      "accepted": true,
+      "gate1_payloads": "passed",
+      "gate2_operator": "passed",
+      "gate2_model": "passed",
+      "gate3": "passed",
+      "positive": true,
+      "selected_for_combination": true,
+      "tier3": {
+       "ok": true,
+       "step_ms": 199.85377565026283,
+       "peak_memory_bytes": 22158913536,
+       "cpu_bound_fraction": 0.9881256497410711,
+       "dynamo": null,
+       "speedup": 1.0803988047582955,
+       "ci95": {
+        "iterations": 2000,
+        "low": 1.0772190051389496,
+        "high": 1.1098468092414868
+       },
+       "peak_memory_ratio": 1.0,
+       "cuda_graph": {
+        "ok": true,
+        "step_ms": 62.86439460236579,
+        "cpu_bound_fraction": 0.9288180053612218,
+        "capture_s": 0.8882320809643716,
+        "check": {
+         "eager_repeats": [
+          {
+           "loss": 0.0,
+           "grad": 0.0
+          },
+          {
+           "loss": 0.0,
+           "grad": 0.0
+          }
+         ],
+         "replay": {
+          "loss": 0.0,
+          "grad": 0.0
+         },
+         "margin": 2.0,
+         "agrees": true
+        },
+        "speedup": 1.064328748036343,
+        "ci95": {
+         "iterations": 2000,
+         "low": 1.063937407248325,
+         "high": 1.0645211155897023
+        }
+       }
+      }
+     },
+     "qwen2_vl_2b_vision_attention/model.visual.blocks.attn": {
+      "task": "qwen2_vl_2b_vision_attention",
+      "benchmark_row": true,
+      "submitted": true,
+      "executable": true,
+      "accepted": true,
+      "gate1_payloads": "passed",
+      "gate2_operator": "passed",
+      "gate2_model": "passed",
+      "gate3": "passed",
+      "positive": true,
+      "selected_for_combination": true,
+      "tier3": {
+       "ok": true,
+       "step_ms": 195.67990754731,
+       "peak_memory_bytes": 22158913536,
+       "cpu_bound_fraction": 0.987716485145016,
+       "dynamo": null,
+       "speedup": 1.1034437978093004,
+       "ci95": {
+        "iterations": 2000,
+        "low": 1.0980002406597202,
+        "high": 1.1312634180321581
+       },
+       "peak_memory_ratio": 1.0,
+       "cuda_graph": {
+        "ok": true,
+        "step_ms": 63.77933310577646,
+        "cpu_bound_fraction": 0.9310763969068641,
+        "capture_s": 0.8523763290140778,
+        "check": {
+         "eager_repeats": [
+          {
+           "loss": 0.0,
+           "grad": 0.0
+          },
+          {
+           "loss": 0.0,
+           "grad": 0.0
+          }
+         ],
+         "replay": {
+          "loss": 0.0,
+          "grad": 0.0
+         },
+         "margin": 2.0,
+         "agrees": true
+        },
+        "speedup": 1.0490605521420664,
+        "ci95": {
+         "iterations": 2000,
+         "low": 1.0487800546173445,
+         "high": 1.0492910417309984
+        }
+       }
+      }
+     },
+     "qwen2_vl_2b_vision_mlp/model.visual.blocks.mlp": {
+      "task": "qwen2_vl_2b_vision_mlp",
+      "benchmark_row": true,
+      "submitted": true,
+      "executable": true,
+      "accepted": true,
+      "gate1_payloads": "passed",
+      "gate2_operator": "passed",
+      "gate2_model": "passed",
+      "gate3": "passed",
+      "positive": true,
+      "selected_for_combination": true,
+      "tier3": {
+       "ok": true,
+       "step_ms": 205.70822909940034,
+       "peak_memory_bytes": 22158913536,
+       "cpu_bound_fraction": 0.9885110704313775,
+       "dynamo": null,
+       "speedup": 1.049650669223548,
+       "ci95": {
+        "iterations": 2000,
+        "low": 1.045198846407164,
+        "high": 1.079847167435006
+       },
+       "peak_memory_ratio": 1.0,
+       "cuda_graph": {
+        "ok": true,
+        "step_ms": 66.13834870513529,
+        "cpu_bound_fraction": 0.931416673968479,
+        "capture_s": 0.9166465359739959,
+        "check": {
+         "eager_repeats": [
+          {
+           "loss": 0.0,
+           "grad": 0.0
+          },
+          {
+           "loss": 0.0,
+           "grad": 0.0
+          }
+         ],
+         "replay": {
+          "loss": 0.0,
+          "grad": 0.0
+         },
+         "margin": 2.0,
+         "agrees": true
+        },
+        "speedup": 1.0116427717525334,
+        "ci95": {
+         "iterations": 2000,
+         "low": 1.0112109345549507,
+         "high": 1.0118191016006188
+        }
+       }
+      }
+     },
+     "qwen2_vl_2b_vision_residual_layernorm/model.visual.blocks.norm2": {
+      "task": "qwen2_vl_2b_vision_residual_layernorm",
+      "benchmark_row": true,
+      "submitted": true,
+      "executable": true,
+      "accepted": true,
+      "gate1_payloads": "passed",
+      "gate2_operator": "passed",
+      "gate2_model": "passed",
+      "gate3": "passed",
+      "positive": false,
+      "selected_for_combination": false,
+      "tier3": {
+       "ok": true,
+       "step_ms": 220.71951139951125,
+       "peak_memory_bytes": 22158913536,
+       "cpu_bound_fraction": 0.9893209459385952,
+       "dynamo": null,
+       "speedup": 0.9782632218143569,
+       "ci95": {
+        "iterations": 2000,
+        "low": 0.976245833318882,
+        "high": 1.002532244940609
+       },
+       "peak_memory_ratio": 1.0,
+       "cuda_graph": {
+        "ok": true,
+        "step_ms": 66.22577444650233,
+        "cpu_bound_fraction": 0.9312270532527481,
+        "capture_s": 0.9738984240684658,
+        "check": {
+         "eager_repeats": [
+          {
+           "loss": 0.0,
+           "grad": 0.0
+          },
+          {
+           "loss": 0.0,
+           "grad": 0.0
+          }
+         ],
+         "replay": {
+          "loss": 0.0,
+          "grad": 0.0
+         },
+         "margin": 2.0,
+         "agrees": true
+        },
+        "speedup": 1.0103072853794668,
+        "ci95": {
+         "iterations": 2000,
+         "low": 1.0099834902117724,
+         "high": 1.0106959715580015
+        }
+       }
+      }
+     }
+    }
+   }
+  },
+  "level3": {
+   "models": {
+    "qwen2_vl_2b": {
+     "baselines": {
+      "eager": {
+       "ok": true,
+       "step_ms": 215.92178033897653,
+       "peak_memory_bytes": 22158913536,
+       "cpu_bound_fraction": 0.9890355248185454,
+       "dynamo": null,
+       "peak_memory_ratio": 1.0,
+       "cuda_graph": {
+        "ok": true,
+        "step_ms": 66.90838240319863,
+        "cpu_bound_fraction": 0.9312682937904567,
+        "capture_s": 0.9469330632127821,
+        "check": {
+         "eager_repeats": [
+          {
+           "loss": 0.0,
+           "grad": 0.0
+          },
+          {
+           "loss": 0.0,
+           "grad": 0.0
+          }
+         ],
+         "replay": {
+          "loss": 0.0,
+          "grad": 0.0
+         },
+         "margin": 2.0,
+         "agrees": true
+        }
+       }
+      },
+      "torch_compile": {
+       "ok": false,
+       "error": "InductorError: CppCompileError: C++ compile error\n\nCommand:\nCC -x c++-header /tmp/torchinductor_hding4/precompiled_headers/cofdod3amppaz25kkvsuqrbs5hw7ojqm2mh27js47idi2v7ejndw.h -D TORCH_INDUCTOR_CPP_WRAPPER -D STANDALONE_TORCH_HEADER -D C10_USING_CUSTOM_GENERATED_MACROS -D CPU_CAPABILITY_NEON -D AT_BUILD_ARM_VEC256_WITH_SLEEF -O3 -DNDEBUG -fno-trapping-math -funsafe-math-optimizations -ffinite-math-only -fno-signed-zeros -fno-math-errno -fno-finite-math-only -fno-unsafe-math-optimizations -ffp-contract=off -march=native -fPIC -Wall -std=c++17 -Wno-unused-variable -Wno-unknown-pragmas -fopenmp -I/u/hding4/venvs/adbench-20261028/include/python3.12 -I/u/hding4/venvs/adbench-20261028/lib/python3.12/site-packages/torch/include -I/u/hding4/venvs/adbench-20261028/lib/python3.12/site-packages/torch/include/torch/csrc/api/include -o /tmp/torchinductor_hding4/precompiled_headers/cofdod3amppaz25kkvsuqrbs5hw7ojqm2mh27js47idi2v7ejndw.h.pch\n\nOutput:\nIn file included from /u/hding4/venvs/adbench-20261028/lib/python3.12/site-packages/torch/include/ATen/cpu/vec/vec256/vec256.h:20,\n                 from /u/hding4/venvs/adbench-20261028/lib/python3.12/site-packages/torch/include/ATen/cpu/vec/vec.h:8,\n                 from /u/hding4/venvs/adbench-20261028/lib/python3.12/site-packages/torch/include/ATen/cpu/vec/functional_base.h:7,\n                 from /u/hding4/venvs/adbench-20261028/lib/python3.12/site-packages/torch/include/ATen/cpu/vec/functional.h:4,\n                 from /u/hding4/venvs/adbench-20261028/lib/python3.12/site-packages/torch/include/torch/csrc/inductor/cpp_prefix.h:45,\n                 from /tmp/torchinductor_hding4/precompiled_headers/cofdod3amppaz25kkvsuqrbs5hw7ojqm2mh27js47idi2v7ejndw.h:1:\n/u/hding4/venvs/adbench-20261028/lib/python3.12/site-packages/torch/include/ATen/cpu/vec/vec256/vec256_qint.h: In function \u2018std::pair<at::vec::CPU_CAPABILITY::Vectorized<float>, at::vec::CPU_CAPABILITY::Vectorized<float> > at::vec::CPU_CAPABILITY::convert_int8_to_float(Vectorized<signed char>)\u2019:\n/u/hding4/venvs/adbench-20261028/lib/python3.12/site-packages/torch/include/ATen/cpu/vec/vec256/vec256_qint.h:1380:36: note: parameter passing for argument of type \u2018std::pair<at::vec::CPU_CAPABILITY::Vectorized<float>, at::vec::CPU_CAPABILITY::Vectorized<float> >\u2019 when C++17 is enabled changed to match C++14 in GCC 10.1\n 1380 |     at::vec::Vectorized<int8_t> src) {\n      |                                    ^\n/usr/lib64/gcc/aarch64-suse-linux/14/../../../../aarch64-suse-linux/bin/ld: /usr/lib64/gcc/aarch64-suse-linux/14/../../../../lib64/crt1.o: in function `_start':\n/home/abuild/rpmbuild/BUILD/glibc-2.38/csu/../sysdeps/aarch64/start.S:110:(.text+0x38): undefined reference to `main'\ncollect2: error: ld returned 1 exit status\n\n\nSet TORCHDYNAMO_VERBOSE=1 for the internal stack trace (please do this especially if you're reporting a bug to PyTorch). For even more developer context, set TORCH_LOGS=\"+dynamo\"\n",
+       "failed_at": "measurement",
+       "compile_settings": {
+        "backend": "inductor",
+        "mode": null,
+        "dynamic": false,
+        "fullgraph": false
+       }
+      }
+     },
+     "cases": [
+      "qwen2_vl_2b_text_attention_block/model.language_model.layers.self_attn",
+      "qwen2_vl_2b_text_mlp/model.language_model.layers.mlp",
+      "qwen2_vl_2b_text_residual_rmsnorm/model.language_model.layers.post_attention_layernorm",
+      "qwen2_vl_2b_vision_attention/model.visual.blocks.attn",
+      "qwen2_vl_2b_vision_mlp/model.visual.blocks.mlp"
+     ],
+     "accepted": true,
+     "gate2_model": "passed",
+     "gate3": "passed",
+     "speedup": 1.3347819138161068,
+     "ci95": {
+      "iterations": 2000,
+      "low": 1.321886908007973,
+      "high": 1.369220947536766
+     },
+     "speedup_vs_torch_compile": null,
+     "peak_memory_ratio": 1.0,
+     "cpu_bound_fraction": 0.9846788039956151,
+     "cuda_graph": {
+      "speedup": 1.2260348714950382,
+      "ci95": {
+       "iterations": 2000,
+       "low": 1.2254935734305812,
+       "high": 1.2263401601897945
+      },
+      "speedup_vs_torch_compile": null
+     }
+    }
+   },
+   "speedup": {
+    "geomean": 1.3347819138161068,
+    "models_covered": 1
+   },
+   "cuda_graph_speedup": {
+    "geomean": 1.2260348714950382,
+    "models_covered": 1
+   },
+   "coverage": 1.0,
+   "peak_memory_ratio_geomean": 1.0
+  }
+ }
+}

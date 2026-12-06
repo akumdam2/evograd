@@ -1,0 +1,1009 @@
+{
+ "protocol": "evograd-evaluation-v6",
+ "model": "olmoe_1b_7b",
+ "workload": {
+  "model": "olmoe_1b_7b",
+  "device": "cuda",
+  "dtype": "bfloat16",
+  "batch_size": 2,
+  "seq_len": 2048,
+  "seed": 0,
+  "data_seed": 0,
+  "attn_implementation": "sdpa",
+  "experts_implementation": "grouped_mm",
+  "weights": "pretrained:allenai/OLMoE-1B-7B-0924@6d84c48581ece794365f2b8e9cfb043c68ade9c5",
+  "data": "wikitext-2-raw:b08601e04326c79dfdd32d625aee71d232d685c3"
+ },
+ "environment": {
+  "torch": "2.11.0+cu128",
+  "cuda": "12.8",
+  "gpu_name": "NVIDIA GH200 120GB",
+  "cuda_alloc_conf": "expandable_segments:True",
+  "evograd": {
+   "commit": null,
+   "dirty": false,
+   "host": "gh017.hsn.cm.delta.internal.ncsa.edu"
+  }
+ },
+ "reference": "eager",
+ "settings": {
+  "verification": {
+   "CUBLAS_WORKSPACE_CONFIG": ":4096:8",
+   "deterministic_algorithms": true,
+   "cudnn_deterministic": true,
+   "cudnn_benchmark": false,
+   "matmul_allow_tf32": false,
+   "float32_matmul_precision": "highest",
+   "sdp_flash": true,
+   "sdp_mem_efficient": true,
+   "sdp_cudnn": true,
+   "sdp_math": true,
+   "torch_num_threads": 8
+  },
+  "calibration_reuse": {
+   "version": "native-control-reuse/2",
+   "share_gate3_native": true
+  },
+  "tier2": {
+   "warmup": 10,
+   "reps": 50,
+   "blocks": 3,
+   "seed": 0
+  },
+  "tier2_inputs": {
+   "source": "real_training_payload",
+   "split": "acceptance",
+   "order": 303,
+   "calls": "every call of the case the corpus records in that order's training step, in call order: all of them, or the subset the model declares",
+   "speedup": "sum of the baseline's per-call medians over the candidate's"
+  },
+  "tier3": {
+   "warmup": 3,
+   "steps": 10,
+   "blocks": 10,
+   "loss_steps": 5,
+   "learning_rate": 0.0001,
+   "seed": 0,
+   "cuda_graph": true
+  },
+  "combination_rule": "every accepted Level-2 candidate whose single-site Tier 3 speedup over eager, both launched eagerly (T3), has a 95% bootstrap interval with its lower bound above 1",
+  "timing": {
+   "CUBLAS_WORKSPACE_CONFIG": ":4096:8",
+   "deterministic_algorithms": false,
+   "cudnn_deterministic": false,
+   "cudnn_benchmark": false,
+   "matmul_allow_tf32": false,
+   "float32_matmul_precision": "highest",
+   "sdp_flash": true,
+   "sdp_mem_efficient": true,
+   "sdp_cudnn": true,
+   "sdp_math": true,
+   "torch_num_threads": 8
+  }
+ },
+ "cases": {
+  "linear_no_bias/attn_kv_proj": {
+   "task": "linear_no_bias",
+   "level": 1,
+   "family": "gemm",
+   "frequency": 64,
+   "recorded": 0,
+   "searched": false,
+   "reason": "vendor",
+   "of": null,
+   "submitted": false
+  },
+  "linear_no_bias/lm_head": {
+   "task": "linear_no_bias",
+   "level": 1,
+   "family": "gemm",
+   "frequency": 1,
+   "recorded": 0,
+   "searched": false,
+   "reason": "vendor",
+   "of": null,
+   "submitted": false
+  },
+  "rmsnorm/residual_norm": {
+   "task": "rmsnorm",
+   "level": 1,
+   "family": "norm",
+   "frequency": 65,
+   "recorded": 65,
+   "searched": true,
+   "reason": null,
+   "of": null,
+   "submitted": true,
+   "program": "/u/hding4/adbench-evograd-sol-azure/kernelagent/olmoe_1b_7b/runs/kernelagent/rmsnorm__residual_norm/submission.py",
+   "program_sha256": "fe58f373f5d636e44ef926c94cc7a25a3d6de4dd9272269cdc5e0f8e308e908a",
+   "gate1_payloads": "passed",
+   "gate2_operator": "passed",
+   "accepted": true,
+   "executable": true,
+   "tier2_inputs": {
+    "source": "real_training_payload",
+    "split": "acceptance",
+    "order": 303,
+    "calls": "every call of the case the corpus records in that order's training step, in call order: all of them, or the subset the model declares",
+    "speedup": "sum of the baseline's per-call medians over the candidate's",
+    "corpus": {
+     "corpus_id": "olmoe_1b_7b-real-training-payloads@3b70d1027ccde41d",
+     "corpus_sha256": "3b70d1027ccde41dabf0440bc6b4aef56ba08376fe1de3199ad69c5d84e432cd",
+     "schema": "evograd-real-payload-corpus/1",
+     "reference": null
+    },
+    "payload_ids": [
+     "o303/rmsnorm/residual_norm/model.layers.0.input_layernorm",
+     "o303/rmsnorm/residual_norm/model.layers.0.self_attn.q_norm",
+     "o303/rmsnorm/residual_norm/model.layers.0.self_attn.k_norm",
+     "o303/rmsnorm/residual_norm/model.layers.0.post_attention_layernorm",
+     "o303/rmsnorm/residual_norm/model.layers.1.input_layernorm",
+     "o303/rmsnorm/residual_norm/model.layers.1.self_attn.q_norm",
+     "o303/rmsnorm/residual_norm/model.layers.1.self_attn.k_norm",
+     "o303/rmsnorm/residual_norm/model.layers.1.post_attention_layernorm",
+     "o303/rmsnorm/residual_norm/model.layers.2.input_layernorm",
+     "o303/rmsnorm/residual_norm/model.layers.2.self_attn.q_norm",
+     "o303/rmsnorm/residual_norm/model.layers.2.self_attn.k_norm",
+     "o303/rmsnorm/residual_norm/model.layers.2.post_attention_layernorm",
+     "o303/rmsnorm/residual_norm/model.layers.3.input_layernorm",
+     "o303/rmsnorm/residual_norm/model.layers.3.self_attn.q_norm",
+     "o303/rmsnorm/residual_norm/model.layers.3.self_attn.k_norm",
+     "o303/rmsnorm/residual_norm/model.layers.3.post_attention_layernorm",
+     "o303/rmsnorm/residual_norm/model.layers.4.input_layernorm",
+     "o303/rmsnorm/residual_norm/model.layers.4.self_attn.q_norm",
+     "o303/rmsnorm/residual_norm/model.layers.4.self_attn.k_norm",
+     "o303/rmsnorm/residual_norm/model.layers.4.post_attention_layernorm",
+     "o303/rmsnorm/residual_norm/model.layers.5.input_layernorm",
+     "o303/rmsnorm/residual_norm/model.layers.5.self_attn.q_norm",
+     "o303/rmsnorm/residual_norm/model.layers.5.self_attn.k_norm",
+     "o303/rmsnorm/residual_norm/model.layers.5.post_attention_layernorm",
+     "o303/rmsnorm/residual_norm/model.layers.6.input_layernorm",
+     "o303/rmsnorm/residual_norm/model.layers.6.self_attn.q_norm",
+     "o303/rmsnorm/residual_norm/model.layers.6.self_attn.k_norm",
+     "o303/rmsnorm/residual_norm/model.layers.6.post_attention_layernorm",
+     "o303/rmsnorm/residual_norm/model.layers.7.input_layernorm",
+     "o303/rmsnorm/residual_norm/model.layers.7.self_attn.q_norm",
+     "o303/rmsnorm/residual_norm/model.layers.7.self_attn.k_norm",
+     "o303/rmsnorm/residual_norm/model.layers.7.post_attention_layernorm",
+     "o303/rmsnorm/residual_norm/model.layers.8.input_layernorm",
+     "o303/rmsnorm/residual_norm/model.layers.8.self_attn.q_norm",
+     "o303/rmsnorm/residual_norm/model.layers.8.self_attn.k_norm",
+     "o303/rmsnorm/residual_norm/model.layers.8.post_attention_layernorm",
+     "o303/rmsnorm/residual_norm/model.layers.9.input_layernorm",
+     "o303/rmsnorm/residual_norm/model.layers.9.self_attn.q_norm",
+     "o303/rmsnorm/residual_norm/model.layers.9.self_attn.k_norm",
+     "o303/rmsnorm/residual_norm/model.layers.9.post_attention_layernorm",
+     "o303/rmsnorm/residual_norm/model.layers.10.input_layernorm",
+     "o303/rmsnorm/residual_norm/model.layers.10.self_attn.q_norm",
+     "o303/rmsnorm/residual_norm/model.layers.10.self_attn.k_norm",
+     "o303/rmsnorm/residual_norm/model.layers.10.post_attention_layernorm",
+     "o303/rmsnorm/residual_norm/model.layers.11.input_layernorm",
+     "o303/rmsnorm/residual_norm/model.layers.11.self_attn.q_norm",
+     "o303/rmsnorm/residual_norm/model.layers.11.self_attn.k_norm",
+     "o303/rmsnorm/residual_norm/model.layers.11.post_attention_layernorm",
+     "o303/rmsnorm/residual_norm/model.layers.12.input_layernorm",
+     "o303/rmsnorm/residual_norm/model.layers.12.self_attn.q_norm",
+     "o303/rmsnorm/residual_norm/model.layers.12.self_attn.k_norm",
+     "o303/rmsnorm/residual_norm/model.layers.12.post_attention_layernorm",
+     "o303/rmsnorm/residual_norm/model.layers.13.input_layernorm",
+     "o303/rmsnorm/residual_norm/model.layers.13.self_attn.q_norm",
+     "o303/rmsnorm/residual_norm/model.layers.13.self_attn.k_norm",
+     "o303/rmsnorm/residual_norm/model.layers.13.post_attention_layernorm",
+     "o303/rmsnorm/residual_norm/model.layers.14.input_layernorm",
+     "o303/rmsnorm/residual_norm/model.layers.14.self_attn.q_norm",
+     "o303/rmsnorm/residual_norm/model.layers.14.self_attn.k_norm",
+     "o303/rmsnorm/residual_norm/model.layers.14.post_attention_layernorm",
+     "o303/rmsnorm/residual_norm/model.layers.15.input_layernorm",
+     "o303/rmsnorm/residual_norm/model.layers.15.self_attn.q_norm",
+     "o303/rmsnorm/residual_norm/model.layers.15.self_attn.k_norm",
+     "o303/rmsnorm/residual_norm/model.layers.15.post_attention_layernorm",
+     "o303/rmsnorm/residual_norm/model.norm"
+    ]
+   },
+   "tier2": {
+    "eager": {
+     "route": "autograd",
+     "speedup": 1.359785119579227,
+     "ci95": {
+      "iterations": 2000,
+      "low": 1.3571613835106258,
+      "high": 1.3657499829507471
+     },
+     "candidate_ms": 20.928847953677177,
+     "baseline_ms": 28.458736017346382,
+     "speedup_forward": 2.7099187268167966,
+     "speedup_backward": 1.4768843516162298
+    },
+    "torch_compile": {
+     "route": "autograd",
+     "speedup": 1.145430796028155,
+     "ci95": {
+      "iterations": 2000,
+      "low": 1.14218914526145,
+      "high": 1.1484842821624937
+     },
+     "candidate_ms": 21.079551994800568,
+     "baseline_ms": 24.145168021321297,
+     "speedup_forward": 1.8113079436380437,
+     "speedup_backward": 0.9781778715253959
+    }
+   }
+  },
+  "rope/rope": {
+   "task": "rope",
+   "level": 1,
+   "family": "positional",
+   "frequency": 16,
+   "recorded": 16,
+   "searched": false,
+   "reason": "identical_config_of",
+   "of": "qwen3_0_6b:rope/rope",
+   "submitted": false
+  },
+  "rope/rope_kv": {
+   "task": "rope",
+   "level": 1,
+   "family": "positional",
+   "frequency": 16,
+   "recorded": 0,
+   "searched": false,
+   "reason": "not_time_max_config",
+   "of": null,
+   "submitted": false
+  },
+  "causal_gqa_attention/causal_gqa_sdpa": {
+   "task": "causal_gqa_attention",
+   "level": 1,
+   "family": "attention",
+   "frequency": 16,
+   "recorded": 0,
+   "searched": false,
+   "reason": "vendor",
+   "of": null,
+   "submitted": false
+  },
+  "swiglu/moe_activation": {
+   "task": "swiglu",
+   "level": 1,
+   "family": "activation",
+   "frequency": 16,
+   "recorded": 16,
+   "searched": true,
+   "reason": null,
+   "of": null,
+   "submitted": true,
+   "program": "/u/hding4/adbench-evograd-sol-azure/kernelagent/olmoe_1b_7b/runs/kernelagent/swiglu__moe_activation/submission.py",
+   "program_sha256": "7b55b0080f89a733206ae04e71f8888367cb94bd222c0a0405bb98c52d10c039",
+   "gate1_payloads": "passed",
+   "gate2_operator": "passed",
+   "accepted": true,
+   "executable": true,
+   "tier2_inputs": {
+    "source": "real_training_payload",
+    "split": "acceptance",
+    "order": 303,
+    "calls": "every call of the case the corpus records in that order's training step, in call order: all of them, or the subset the model declares",
+    "speedup": "sum of the baseline's per-call medians over the candidate's",
+    "corpus": {
+     "corpus_id": "olmoe_1b_7b-real-training-payloads@3b70d1027ccde41d",
+     "corpus_sha256": "3b70d1027ccde41dabf0440bc6b4aef56ba08376fe1de3199ad69c5d84e432cd",
+     "schema": "evograd-real-payload-corpus/1",
+     "reference": null
+    },
+    "payload_ids": [
+     "o303/swiglu/moe_activation/model.layers.0.mlp.experts#apply_gate",
+     "o303/swiglu/moe_activation/model.layers.1.mlp.experts#apply_gate",
+     "o303/swiglu/moe_activation/model.layers.2.mlp.experts#apply_gate",
+     "o303/swiglu/moe_activation/model.layers.3.mlp.experts#apply_gate",
+     "o303/swiglu/moe_activation/model.layers.4.mlp.experts#apply_gate",
+     "o303/swiglu/moe_activation/model.layers.5.mlp.experts#apply_gate",
+     "o303/swiglu/moe_activation/model.layers.6.mlp.experts#apply_gate",
+     "o303/swiglu/moe_activation/model.layers.7.mlp.experts#apply_gate",
+     "o303/swiglu/moe_activation/model.layers.8.mlp.experts#apply_gate",
+     "o303/swiglu/moe_activation/model.layers.9.mlp.experts#apply_gate",
+     "o303/swiglu/moe_activation/model.layers.10.mlp.experts#apply_gate",
+     "o303/swiglu/moe_activation/model.layers.11.mlp.experts#apply_gate",
+     "o303/swiglu/moe_activation/model.layers.12.mlp.experts#apply_gate",
+     "o303/swiglu/moe_activation/model.layers.13.mlp.experts#apply_gate",
+     "o303/swiglu/moe_activation/model.layers.14.mlp.experts#apply_gate",
+     "o303/swiglu/moe_activation/model.layers.15.mlp.experts#apply_gate"
+    ]
+   },
+   "tier2": {
+    "eager": {
+     "route": "autograd",
+     "speedup": 2.967418724113494,
+     "ci95": {
+      "iterations": 2000,
+      "low": 2.955036720419206,
+      "high": 2.983365667074673
+     },
+     "candidate_ms": 4.161407992243767,
+     "baseline_ms": 12.348639994859695,
+     "speedup_forward": 5.649519073479551,
+     "speedup_backward": 2.8697760368712735
+    },
+    "torch_compile": {
+     "route": "autograd",
+     "speedup": 1.163661212204284,
+     "ci95": {
+      "iterations": 2000,
+      "low": 1.1556398705434574,
+      "high": 1.1685047181746326
+     },
+     "candidate_ms": 4.166656032204628,
+     "baseline_ms": 4.848576009273529,
+     "speedup_forward": 1.47882065758531,
+     "speedup_backward": 1.0683673030150422
+    },
+    "megafold": {
+     "error": "ModuleNotFoundError: No module named 'megafold'"
+    }
+   }
+  },
+  "cross_entropy/logits": {
+   "task": "cross_entropy",
+   "level": 1,
+   "family": "loss",
+   "frequency": 1,
+   "recorded": 1,
+   "searched": true,
+   "reason": null,
+   "of": null,
+   "submitted": true,
+   "program": "/u/hding4/adbench-evograd-sol-azure/kernelagent/olmoe_1b_7b/runs/kernelagent/cross_entropy__logits/submission.py",
+   "program_sha256": "0a698c140a035424614fe4461a686d1eed957af4d29d9cd3f96bffb3f3cd8dad",
+   "gate1_payloads": "passed",
+   "gate2_operator": "passed",
+   "accepted": true,
+   "executable": true,
+   "tier2_inputs": {
+    "source": "real_training_payload",
+    "split": "acceptance",
+    "order": 303,
+    "calls": "every call of the case the corpus records in that order's training step, in call order: all of them, or the subset the model declares",
+    "speedup": "sum of the baseline's per-call medians over the candidate's",
+    "corpus": {
+     "corpus_id": "olmoe_1b_7b-real-training-payloads@3b70d1027ccde41d",
+     "corpus_sha256": "3b70d1027ccde41dabf0440bc6b4aef56ba08376fe1de3199ad69c5d84e432cd",
+     "schema": "evograd-real-payload-corpus/1",
+     "reference": null
+    },
+    "payload_ids": [
+     "o303/cross_entropy/logits/loss_function#fixed_cross_entropy"
+    ]
+   },
+   "tier2": {
+    "eager": {
+     "route": "autograd",
+     "speedup": 3.0206188058619317,
+     "ci95": {
+      "iterations": 2000,
+      "low": 3.0149179271035234,
+      "high": 3.0272006334753407
+     },
+     "candidate_ms": 0.6991679966449738,
+     "baseline_ms": 2.1119199991226196,
+     "speedup_forward": 3.6935059698171835,
+     "speedup_backward": 2.607104047578688
+    },
+    "torch_compile": {
+     "route": "autograd",
+     "speedup": 1.1502130450011967,
+     "ci95": {
+      "iterations": 2000,
+      "low": 1.1479238087115131,
+      "high": 1.151243364931384
+     },
+     "candidate_ms": 0.698527991771698,
+     "baseline_ms": 0.8034560084342957,
+     "speedup_forward": 1.2190543279413668,
+     "speedup_backward": 1.0661865204563061
+    }
+   }
+  },
+  "olmoe_attention_block/attention_block": {
+   "task": "olmoe_attention_block",
+   "level": 2,
+   "family": "attention",
+   "frequency": 16,
+   "recorded": 16,
+   "searched": true,
+   "reason": null,
+   "of": null,
+   "submitted": false
+  },
+  "olmoe_moe_experts/moe_experts": {
+   "task": "olmoe_moe_experts",
+   "level": 2,
+   "family": "moe",
+   "frequency": 16,
+   "recorded": 16,
+   "searched": true,
+   "reason": null,
+   "of": null,
+   "submitted": true,
+   "program": "/u/hding4/adbench-evograd-sol-azure/kernelagent/olmoe_1b_7b/runs/kernelagent/olmoe_moe_experts__moe_experts/submission.py",
+   "program_sha256": "b319c0e81c16a4b77d06082f2d9f1006323821cb55d1f918d9d181e4ad410f4d",
+   "gate1_payloads": "passed",
+   "gate2_operator": "passed",
+   "gate2_model": "passed",
+   "gate3_calibration": "calibrated",
+   "gate3": "passed",
+   "accepted": true,
+   "executable": true,
+   "tier2_inputs": {
+    "source": "real_training_payload",
+    "split": "acceptance",
+    "order": 303,
+    "calls": "every call of the case the corpus records in that order's training step, in call order: all of them, or the subset the model declares",
+    "speedup": "sum of the baseline's per-call medians over the candidate's",
+    "corpus": {
+     "corpus_id": "olmoe_1b_7b-real-training-payloads@3b70d1027ccde41d",
+     "corpus_sha256": "3b70d1027ccde41dabf0440bc6b4aef56ba08376fe1de3199ad69c5d84e432cd",
+     "schema": "evograd-real-payload-corpus/1",
+     "reference": null
+    },
+    "payload_ids": [
+     "o303/olmoe_moe_experts/moe_experts/model.layers.0.mlp.experts#experts",
+     "o303/olmoe_moe_experts/moe_experts/model.layers.1.mlp.experts#experts",
+     "o303/olmoe_moe_experts/moe_experts/model.layers.2.mlp.experts#experts",
+     "o303/olmoe_moe_experts/moe_experts/model.layers.3.mlp.experts#experts",
+     "o303/olmoe_moe_experts/moe_experts/model.layers.4.mlp.experts#experts",
+     "o303/olmoe_moe_experts/moe_experts/model.layers.5.mlp.experts#experts",
+     "o303/olmoe_moe_experts/moe_experts/model.layers.6.mlp.experts#experts",
+     "o303/olmoe_moe_experts/moe_experts/model.layers.7.mlp.experts#experts",
+     "o303/olmoe_moe_experts/moe_experts/model.layers.8.mlp.experts#experts",
+     "o303/olmoe_moe_experts/moe_experts/model.layers.9.mlp.experts#experts",
+     "o303/olmoe_moe_experts/moe_experts/model.layers.10.mlp.experts#experts",
+     "o303/olmoe_moe_experts/moe_experts/model.layers.11.mlp.experts#experts",
+     "o303/olmoe_moe_experts/moe_experts/model.layers.12.mlp.experts#experts",
+     "o303/olmoe_moe_experts/moe_experts/model.layers.13.mlp.experts#experts",
+     "o303/olmoe_moe_experts/moe_experts/model.layers.14.mlp.experts#experts",
+     "o303/olmoe_moe_experts/moe_experts/model.layers.15.mlp.experts#experts"
+    ]
+   },
+   "tier2": {
+    "eager": {
+     "route": "autograd",
+     "speedup": 0.3079673970078038,
+     "ci95": {
+      "iterations": 2000,
+      "low": 0.30696871896732897,
+      "high": 0.3090699625403909
+     },
+     "candidate_ms": 309.37830543518066,
+     "baseline_ms": 95.27843141555786,
+     "speedup_forward": 0.325310018382364,
+     "speedup_backward": 0.2988614362885731
+    },
+    "torch_compile": {
+     "route": "autograd",
+     "speedup": 0.21611255315836014,
+     "ci95": {
+      "iterations": 2000,
+      "low": 0.21545348813472118,
+      "high": 0.21677410023597155
+     },
+     "candidate_ms": 310.2205753326416,
+     "baseline_ms": 67.04256057739258,
+     "speedup_forward": 0.2348678396942271,
+     "speedup_backward": 0.20200202154533997
+    }
+   },
+   "tier3_single_site": {
+    "ok": true,
+    "step_ms": 484.98909175395966,
+    "peak_memory_bytes": 69258794496,
+    "cpu_bound_fraction": 0.9929282822522442,
+    "dynamo": null,
+    "speedup": 0.5370752438163245,
+    "ci95": {
+     "iterations": 2000,
+     "low": 0.5344926913378668,
+     "high": 0.5526582383355744
+    },
+    "peak_memory_ratio": 1.0,
+    "cuda_graph": {
+     "ok": false,
+     "failed_at": "capture",
+     "error": "OutOfMemoryError: CUDA out of memory. Tried to allocate 1024.00 MiB. GPU 0 has a total capacity of 95.08 GiB of which 286.56 MiB is free. Process 1489826 has 27.92 GiB memory in use. Including non-PyTorch memory, this process has 66.87 GiB memory in use. Of the allocated memory 65.50 GiB is allocated by PyTorch, and 665.67 MiB is reserved by PyTorch but unallocated. If reserved but unallocated memory is large try setting PYTORCH_CUDA_ALLOC_CONF=expandable_segments:True to avoid fragmentation.  See documentation for Memory Management  (https://docs.pytorch.org/docs/stable/notes/cuda.html#optimizing-memory-usage-with-pytorch-cuda-alloc-conf)"
+    }
+   }
+  },
+  "olmoe_residual_rmsnorm/residual_rmsnorm": {
+   "task": "olmoe_residual_rmsnorm",
+   "level": 2,
+   "family": "norm",
+   "frequency": 32,
+   "recorded": 32,
+   "searched": true,
+   "reason": null,
+   "of": null,
+   "submitted": true,
+   "program": "/u/hding4/adbench-evograd-sol-azure/kernelagent/olmoe_1b_7b/runs/kernelagent/olmoe_residual_rmsnorm__residual_rmsnorm/submission.py",
+   "program_sha256": "7e4651ba99c34e54a056e143506e220cbd67f338b0569a4b85d58544de0bc27c",
+   "gate1_payloads": "passed",
+   "gate2_operator": "passed",
+   "gate2_model": "passed",
+   "gate3_calibration": "calibrated",
+   "gate3": "passed",
+   "accepted": true,
+   "executable": true,
+   "tier2_inputs": {
+    "source": "real_training_payload",
+    "split": "acceptance",
+    "order": 303,
+    "calls": "every call of the case the corpus records in that order's training step, in call order: all of them, or the subset the model declares",
+    "speedup": "sum of the baseline's per-call medians over the candidate's",
+    "corpus": {
+     "corpus_id": "olmoe_1b_7b-real-training-payloads@3b70d1027ccde41d",
+     "corpus_sha256": "3b70d1027ccde41dabf0440bc6b4aef56ba08376fe1de3199ad69c5d84e432cd",
+     "schema": "evograd-real-payload-corpus/1",
+     "reference": null
+    },
+    "payload_ids": [
+     "o303/olmoe_residual_rmsnorm/residual_rmsnorm/model.layers.0#residual_post_attention",
+     "o303/olmoe_residual_rmsnorm/residual_rmsnorm/model.layers.0#residual_mlp_to_next",
+     "o303/olmoe_residual_rmsnorm/residual_rmsnorm/model.layers.1#residual_post_attention",
+     "o303/olmoe_residual_rmsnorm/residual_rmsnorm/model.layers.1#residual_mlp_to_next",
+     "o303/olmoe_residual_rmsnorm/residual_rmsnorm/model.layers.2#residual_post_attention",
+     "o303/olmoe_residual_rmsnorm/residual_rmsnorm/model.layers.2#residual_mlp_to_next",
+     "o303/olmoe_residual_rmsnorm/residual_rmsnorm/model.layers.3#residual_post_attention",
+     "o303/olmoe_residual_rmsnorm/residual_rmsnorm/model.layers.3#residual_mlp_to_next",
+     "o303/olmoe_residual_rmsnorm/residual_rmsnorm/model.layers.4#residual_post_attention",
+     "o303/olmoe_residual_rmsnorm/residual_rmsnorm/model.layers.4#residual_mlp_to_next",
+     "o303/olmoe_residual_rmsnorm/residual_rmsnorm/model.layers.5#residual_post_attention",
+     "o303/olmoe_residual_rmsnorm/residual_rmsnorm/model.layers.5#residual_mlp_to_next",
+     "o303/olmoe_residual_rmsnorm/residual_rmsnorm/model.layers.6#residual_post_attention",
+     "o303/olmoe_residual_rmsnorm/residual_rmsnorm/model.layers.6#residual_mlp_to_next",
+     "o303/olmoe_residual_rmsnorm/residual_rmsnorm/model.layers.7#residual_post_attention",
+     "o303/olmoe_residual_rmsnorm/residual_rmsnorm/model.layers.7#residual_mlp_to_next",
+     "o303/olmoe_residual_rmsnorm/residual_rmsnorm/model.layers.8#residual_post_attention",
+     "o303/olmoe_residual_rmsnorm/residual_rmsnorm/model.layers.8#residual_mlp_to_next",
+     "o303/olmoe_residual_rmsnorm/residual_rmsnorm/model.layers.9#residual_post_attention",
+     "o303/olmoe_residual_rmsnorm/residual_rmsnorm/model.layers.9#residual_mlp_to_next",
+     "o303/olmoe_residual_rmsnorm/residual_rmsnorm/model.layers.10#residual_post_attention",
+     "o303/olmoe_residual_rmsnorm/residual_rmsnorm/model.layers.10#residual_mlp_to_next",
+     "o303/olmoe_residual_rmsnorm/residual_rmsnorm/model.layers.11#residual_post_attention",
+     "o303/olmoe_residual_rmsnorm/residual_rmsnorm/model.layers.11#residual_mlp_to_next",
+     "o303/olmoe_residual_rmsnorm/residual_rmsnorm/model.layers.12#residual_post_attention",
+     "o303/olmoe_residual_rmsnorm/residual_rmsnorm/model.layers.12#residual_mlp_to_next",
+     "o303/olmoe_residual_rmsnorm/residual_rmsnorm/model.layers.13#residual_post_attention",
+     "o303/olmoe_residual_rmsnorm/residual_rmsnorm/model.layers.13#residual_mlp_to_next",
+     "o303/olmoe_residual_rmsnorm/residual_rmsnorm/model.layers.14#residual_post_attention",
+     "o303/olmoe_residual_rmsnorm/residual_rmsnorm/model.layers.14#residual_mlp_to_next",
+     "o303/olmoe_residual_rmsnorm/residual_rmsnorm/model.layers.15#residual_post_attention",
+     "o303/olmoe_residual_rmsnorm/residual_rmsnorm/model.layers.15#residual_mlp_to_final"
+    ]
+   },
+   "tier2": {
+    "eager": {
+     "route": "autograd",
+     "speedup": 1.4286798579444073,
+     "ci95": {
+      "iterations": 2000,
+      "low": 1.4236791996596274,
+      "high": 1.4345890359811433
+     },
+     "candidate_ms": 10.624096006155014,
+     "baseline_ms": 15.17843197286129,
+     "speedup_forward": 3.7327945893806502,
+     "speedup_backward": 1.5049754501384651
+    },
+    "torch_compile": {
+     "route": "autograd",
+     "speedup": 1.2513904857755924,
+     "ci95": {
+      "iterations": 2000,
+      "low": 1.2459397763710214,
+      "high": 1.2561292626772607
+     },
+     "candidate_ms": 10.640848025679588,
+     "baseline_ms": 13.315855979919434,
+     "speedup_forward": 2.574506008240184,
+     "speedup_backward": 1.0470483542648048
+    }
+   },
+   "tier3_single_site": {
+    "ok": true,
+    "step_ms": 249.96449186000973,
+    "peak_memory_bytes": 69258794496,
+    "cpu_bound_fraction": 0.986122644173323,
+    "dynamo": null,
+    "speedup": 1.0420505439144236,
+    "ci95": {
+     "iterations": 2000,
+     "low": 1.039061225291179,
+     "high": 1.0630642980126663
+    },
+    "peak_memory_ratio": 1.0,
+    "cuda_graph": {
+     "ok": false,
+     "failed_at": "capture",
+     "error": "OutOfMemoryError: CUDA out of memory. Tried to allocate 1024.00 MiB. GPU 0 has a total capacity of 95.08 GiB of which 382.50 MiB is free. Process 1489826 has 27.92 GiB memory in use. Including non-PyTorch memory, this process has 66.77 GiB memory in use. Of the allocated memory 65.50 GiB is allocated by PyTorch, and 567.67 MiB is reserved by PyTorch but unallocated. If reserved but unallocated memory is large try setting PYTORCH_CUDA_ALLOC_CONF=expandable_segments:True to avoid fragmentation.  See documentation for Memory Management  (https://docs.pytorch.org/docs/stable/notes/cuda.html#optimizing-memory-usage-with-pytorch-cuda-alloc-conf)"
+    }
+   },
+   "site": "residual_rmsnorm"
+  }
+ },
+ "corpus": {
+  "corpus_id": "olmoe_1b_7b-real-training-payloads@3b70d1027ccde41d",
+  "corpus_sha256": "3b70d1027ccde41dabf0440bc6b4aef56ba08376fe1de3199ad69c5d84e432cd",
+  "schema": "evograd-real-payload-corpus/1",
+  "reference": null
+ },
+ "tier3": {
+  "baselines": {
+   "eager": {
+    "ok": true,
+    "step_ms": 260.47563470201567,
+    "peak_memory_bytes": 69258794496,
+    "cpu_bound_fraction": 0.9867381276040541,
+    "dynamo": null,
+    "peak_memory_ratio": 1.0,
+    "cuda_graph": {
+     "ok": false,
+     "failed_at": "capture",
+     "error": "OutOfMemoryError: CUDA out of memory. Tried to allocate 786.00 MiB. GPU 0 has a total capacity of 95.08 GiB of which 420.56 MiB is free. Process 1489826 has 27.92 GiB memory in use. Including non-PyTorch memory, this process has 66.74 GiB memory in use. Of the allocated memory 65.37 GiB is allocated by PyTorch, and 662.32 MiB is reserved by PyTorch but unallocated. If reserved but unallocated memory is large try setting PYTORCH_CUDA_ALLOC_CONF=expandable_segments:True to avoid fragmentation.  See documentation for Memory Management  (https://docs.pytorch.org/docs/stable/notes/cuda.html#optimizing-memory-usage-with-pytorch-cuda-alloc-conf)"
+    }
+   },
+   "torch_compile": {
+    "ok": true,
+    "step_ms": 194.87825174583122,
+    "peak_memory_bytes": 69284091904,
+    "cpu_bound_fraction": 0.9819883819126505,
+    "dynamo": {
+     "graph_breaks": 8,
+     "graph_break_reasons": {
+      "Unsupported context manager\n  Explanation: Dynamo does not know how to enter a `lock` context manager.\n  Hint: Avoid using the unsupported context manager.\n  Hi": 3,
+      "Failed to trace builtin operator\n  Explanation: Dynamo does not know how to trace builtin operator `setattr` with argument types ['type', 'str', 'int'] (has_kwa": 4,
+      "Dynamic shape operator\n  Explanation: Operator `aten.bincount.default`'s output shape depends on input Tensor data.\n  Hint: Enable tracing of dynamic shape oper": 1
+     },
+     "unique_graphs": 3,
+     "calls_captured": 1867
+    },
+    "compile_settings": {
+     "backend": "inductor",
+     "mode": null,
+     "dynamic": false,
+     "fullgraph": false
+    },
+    "speedup": 1.3366069962580505,
+    "ci95": {
+     "iterations": 2000,
+     "low": 1.3308345476631345,
+     "high": 1.3660050748997719
+    },
+    "peak_memory_ratio": 1.0003652591441143,
+    "cuda_graph": {
+     "ok": false,
+     "failed_at": "capture",
+     "error": "OutOfMemoryError: CUDA out of memory. Tried to allocate 1024.00 MiB. GPU 0 has a total capacity of 95.08 GiB of which 276.56 MiB is free. Process 1489826 has 27.92 GiB memory in use. Including non-PyTorch memory, this process has 66.88 GiB memory in use. Of the allocated memory 65.53 GiB is allocated by PyTorch, and 651.54 MiB is reserved by PyTorch but unallocated. If reserved but unallocated memory is large try setting PYTORCH_CUDA_ALLOC_CONF=expandable_segments:True to avoid fragmentation.  See documentation for Memory Management  (https://docs.pytorch.org/docs/stable/notes/cuda.html#optimizing-memory-usage-with-pytorch-cuda-alloc-conf)"
+    }
+   }
+  },
+  "single_site": {
+   "olmoe_moe_experts/moe_experts": {
+    "ok": true,
+    "step_ms": 484.98909175395966,
+    "peak_memory_bytes": 69258794496,
+    "cpu_bound_fraction": 0.9929282822522442,
+    "dynamo": null,
+    "speedup": 0.5370752438163245,
+    "ci95": {
+     "iterations": 2000,
+     "low": 0.5344926913378668,
+     "high": 0.5526582383355744
+    },
+    "peak_memory_ratio": 1.0,
+    "cuda_graph": {
+     "ok": false,
+     "failed_at": "capture",
+     "error": "OutOfMemoryError: CUDA out of memory. Tried to allocate 1024.00 MiB. GPU 0 has a total capacity of 95.08 GiB of which 286.56 MiB is free. Process 1489826 has 27.92 GiB memory in use. Including non-PyTorch memory, this process has 66.87 GiB memory in use. Of the allocated memory 65.50 GiB is allocated by PyTorch, and 665.67 MiB is reserved by PyTorch but unallocated. If reserved but unallocated memory is large try setting PYTORCH_CUDA_ALLOC_CONF=expandable_segments:True to avoid fragmentation.  See documentation for Memory Management  (https://docs.pytorch.org/docs/stable/notes/cuda.html#optimizing-memory-usage-with-pytorch-cuda-alloc-conf)"
+    }
+   },
+   "olmoe_residual_rmsnorm/residual_rmsnorm": {
+    "ok": true,
+    "step_ms": 249.96449186000973,
+    "peak_memory_bytes": 69258794496,
+    "cpu_bound_fraction": 0.986122644173323,
+    "dynamo": null,
+    "speedup": 1.0420505439144236,
+    "ci95": {
+     "iterations": 2000,
+     "low": 1.039061225291179,
+     "high": 1.0630642980126663
+    },
+    "peak_memory_ratio": 1.0,
+    "cuda_graph": {
+     "ok": false,
+     "failed_at": "capture",
+     "error": "OutOfMemoryError: CUDA out of memory. Tried to allocate 1024.00 MiB. GPU 0 has a total capacity of 95.08 GiB of which 382.50 MiB is free. Process 1489826 has 27.92 GiB memory in use. Including non-PyTorch memory, this process has 66.77 GiB memory in use. Of the allocated memory 65.50 GiB is allocated by PyTorch, and 567.67 MiB is reserved by PyTorch but unallocated. If reserved but unallocated memory is large try setting PYTORCH_CUDA_ALLOC_CONF=expandable_segments:True to avoid fragmentation.  See documentation for Memory Management  (https://docs.pytorch.org/docs/stable/notes/cuda.html#optimizing-memory-usage-with-pytorch-cuda-alloc-conf)"
+    }
+   }
+  },
+  "combination": {
+   "cases": [
+    "olmoe_residual_rmsnorm/residual_rmsnorm"
+   ],
+   "patch_set": [
+    "residual_rmsnorm"
+   ],
+   "gate2_model": "passed",
+   "gate3_calibration": "calibrated",
+   "gate3": "passed",
+   "accepted": true,
+   "reused_from": "single_site:olmoe_residual_rmsnorm/residual_rmsnorm",
+   "tier3_reused_from": "single_site:olmoe_residual_rmsnorm/residual_rmsnorm",
+   "tier3": {
+    "ok": true,
+    "step_ms": 249.96449186000973,
+    "peak_memory_bytes": 69258794496,
+    "cpu_bound_fraction": 0.986122644173323,
+    "dynamo": null,
+    "speedup": 1.0420505439144236,
+    "ci95": {
+     "iterations": 2000,
+     "low": 1.039061225291179,
+     "high": 1.0630642980126663
+    },
+    "peak_memory_ratio": 1.0,
+    "cuda_graph": {
+     "ok": false,
+     "failed_at": "capture",
+     "error": "OutOfMemoryError: CUDA out of memory. Tried to allocate 1024.00 MiB. GPU 0 has a total capacity of 95.08 GiB of which 382.50 MiB is free. Process 1489826 has 27.92 GiB memory in use. Including non-PyTorch memory, this process has 66.77 GiB memory in use. Of the allocated memory 65.50 GiB is allocated by PyTorch, and 567.67 MiB is reserved by PyTorch but unallocated. If reserved but unallocated memory is large try setting PYTORCH_CUDA_ALLOC_CONF=expandable_segments:True to avoid fragmentation.  See documentation for Memory Management  (https://docs.pytorch.org/docs/stable/notes/cuda.html#optimizing-memory-usage-with-pytorch-cuda-alloc-conf)"
+    }
+   },
+   "torch_compile_tier3": {
+    "ok": true,
+    "step_ms": 194.87825174583122,
+    "peak_memory_bytes": 69284091904,
+    "cpu_bound_fraction": 0.9819883819126505,
+    "dynamo": {
+     "graph_breaks": 8,
+     "graph_break_reasons": {
+      "Unsupported context manager\n  Explanation: Dynamo does not know how to enter a `lock` context manager.\n  Hint: Avoid using the unsupported context manager.\n  Hi": 3,
+      "Failed to trace builtin operator\n  Explanation: Dynamo does not know how to trace builtin operator `setattr` with argument types ['type', 'str', 'int'] (has_kwa": 4,
+      "Dynamic shape operator\n  Explanation: Operator `aten.bincount.default`'s output shape depends on input Tensor data.\n  Hint: Enable tracing of dynamic shape oper": 1
+     },
+     "unique_graphs": 3,
+     "calls_captured": 1867
+    },
+    "compile_settings": {
+     "backend": "inductor",
+     "mode": null,
+     "dynamic": false,
+     "fullgraph": false
+    },
+    "speedup": 1.3366069962580505,
+    "ci95": {
+     "iterations": 2000,
+     "low": 1.3306176817724222,
+     "high": 1.3660050748997719
+    },
+    "peak_memory_ratio": 1.0003652591441143,
+    "cuda_graph": {
+     "ok": false,
+     "failed_at": "capture",
+     "error": "OutOfMemoryError: CUDA out of memory. Tried to allocate 1024.00 MiB. GPU 0 has a total capacity of 95.08 GiB of which 276.56 MiB is free. Process 1489826 has 27.92 GiB memory in use. Including non-PyTorch memory, this process has 66.88 GiB memory in use. Of the allocated memory 65.53 GiB is allocated by PyTorch, and 651.54 MiB is reserved by PyTorch but unallocated. If reserved but unallocated memory is large try setting PYTORCH_CUDA_ALLOC_CONF=expandable_segments:True to avoid fragmentation.  See documentation for Memory Management  (https://docs.pytorch.org/docs/stable/notes/cuda.html#optimizing-memory-usage-with-pytorch-cuda-alloc-conf)"
+    }
+   },
+   "speedup_vs_torch_compile": 0.7796237389387728
+  }
+ },
+ "summary": {
+  "models": [
+   "olmoe_1b_7b"
+  ],
+  "level1": {
+   "funnel": {
+    "configurations": 4,
+    "submitted": 3,
+    "violation": 0,
+    "executable": 3,
+    "gate1": 3,
+    "accepted": 3
+   },
+   "speedup": {
+    "eager": {
+     "geomean": 2.301344734988002,
+     "configurations_covered": 3
+    },
+    "torch_compile": {
+     "geomean": 1.1530759149946062,
+     "configurations_covered": 3
+    }
+   },
+   "coverage": 0.75
+  },
+  "level2": {
+   "funnel": {
+    "configurations": 3,
+    "submitted": 2,
+    "violation": 0,
+    "executable": 2,
+    "gate1": 2,
+    "accepted": 2
+   },
+   "speedup": {
+    "eager": {
+     "geomean": 0.6633150209430041,
+     "configurations_covered": 2
+    },
+    "torch_compile": {
+     "geomean": 0.5200396070291606,
+     "configurations_covered": 2
+    }
+   },
+   "coverage": 0.6666666666666666,
+   "tier3_single_site": {
+    "olmoe_1b_7b": {
+     "olmoe_attention_block/attention_block": {
+      "task": "olmoe_attention_block",
+      "benchmark_row": true,
+      "submitted": false,
+      "executable": false,
+      "accepted": false,
+      "gate1_payloads": null,
+      "gate2_operator": null,
+      "gate2_model": null,
+      "gate3": null,
+      "positive": false,
+      "selected_for_combination": false,
+      "tier3": {}
+     },
+     "olmoe_moe_experts/moe_experts": {
+      "task": "olmoe_moe_experts",
+      "benchmark_row": true,
+      "submitted": true,
+      "executable": true,
+      "accepted": true,
+      "gate1_payloads": "passed",
+      "gate2_operator": "passed",
+      "gate2_model": "passed",
+      "gate3": "passed",
+      "positive": false,
+      "selected_for_combination": false,
+      "tier3": {
+       "ok": true,
+       "step_ms": 484.98909175395966,
+       "peak_memory_bytes": 69258794496,
+       "cpu_bound_fraction": 0.9929282822522442,
+       "dynamo": null,
+       "speedup": 0.5370752438163245,
+       "ci95": {
+        "iterations": 2000,
+        "low": 0.5344926913378668,
+        "high": 0.5526582383355744
+       },
+       "peak_memory_ratio": 1.0,
+       "cuda_graph": {
+        "ok": false,
+        "failed_at": "capture",
+        "error": "OutOfMemoryError: CUDA out of memory. Tried to allocate 1024.00 MiB. GPU 0 has a total capacity of 95.08 GiB of which 286.56 MiB is free. Process 1489826 has 27.92 GiB memory in use. Including non-PyTorch memory, this process has 66.87 GiB memory in use. Of the allocated memory 65.50 GiB is allocated by PyTorch, and 665.67 MiB is reserved by PyTorch but unallocated. If reserved but unallocated memory is large try setting PYTORCH_CUDA_ALLOC_CONF=expandable_segments:True to avoid fragmentation.  See documentation for Memory Management  (https://docs.pytorch.org/docs/stable/notes/cuda.html#optimizing-memory-usage-with-pytorch-cuda-alloc-conf)"
+       }
+      }
+     },
+     "olmoe_residual_rmsnorm/residual_rmsnorm": {
+      "task": "olmoe_residual_rmsnorm",
+      "benchmark_row": true,
+      "submitted": true,
+      "executable": true,
+      "accepted": true,
+      "gate1_payloads": "passed",
+      "gate2_operator": "passed",
+      "gate2_model": "passed",
+      "gate3": "passed",
+      "positive": true,
+      "selected_for_combination": true,
+      "tier3": {
+       "ok": true,
+       "step_ms": 249.96449186000973,
+       "peak_memory_bytes": 69258794496,
+       "cpu_bound_fraction": 0.986122644173323,
+       "dynamo": null,
+       "speedup": 1.0420505439144236,
+       "ci95": {
+        "iterations": 2000,
+        "low": 1.039061225291179,
+        "high": 1.0630642980126663
+       },
+       "peak_memory_ratio": 1.0,
+       "cuda_graph": {
+        "ok": false,
+        "failed_at": "capture",
+        "error": "OutOfMemoryError: CUDA out of memory. Tried to allocate 1024.00 MiB. GPU 0 has a total capacity of 95.08 GiB of which 382.50 MiB is free. Process 1489826 has 27.92 GiB memory in use. Including non-PyTorch memory, this process has 66.77 GiB memory in use. Of the allocated memory 65.50 GiB is allocated by PyTorch, and 567.67 MiB is reserved by PyTorch but unallocated. If reserved but unallocated memory is large try setting PYTORCH_CUDA_ALLOC_CONF=expandable_segments:True to avoid fragmentation.  See documentation for Memory Management  (https://docs.pytorch.org/docs/stable/notes/cuda.html#optimizing-memory-usage-with-pytorch-cuda-alloc-conf)"
+       }
+      }
+     }
+    }
+   }
+  },
+  "level3": {
+   "models": {
+    "olmoe_1b_7b": {
+     "baselines": {
+      "eager": {
+       "ok": true,
+       "step_ms": 260.47563470201567,
+       "peak_memory_bytes": 69258794496,
+       "cpu_bound_fraction": 0.9867381276040541,
+       "dynamo": null,
+       "peak_memory_ratio": 1.0,
+       "cuda_graph": {
+        "ok": false,
+        "failed_at": "capture",
+        "error": "OutOfMemoryError: CUDA out of memory. Tried to allocate 786.00 MiB. GPU 0 has a total capacity of 95.08 GiB of which 420.56 MiB is free. Process 1489826 has 27.92 GiB memory in use. Including non-PyTorch memory, this process has 66.74 GiB memory in use. Of the allocated memory 65.37 GiB is allocated by PyTorch, and 662.32 MiB is reserved by PyTorch but unallocated. If reserved but unallocated memory is large try setting PYTORCH_CUDA_ALLOC_CONF=expandable_segments:True to avoid fragmentation.  See documentation for Memory Management  (https://docs.pytorch.org/docs/stable/notes/cuda.html#optimizing-memory-usage-with-pytorch-cuda-alloc-conf)"
+       }
+      },
+      "torch_compile": {
+       "ok": true,
+       "step_ms": 194.87825174583122,
+       "peak_memory_bytes": 69284091904,
+       "cpu_bound_fraction": 0.9819883819126505,
+       "dynamo": {
+        "graph_breaks": 8,
+        "graph_break_reasons": {
+         "Unsupported context manager\n  Explanation: Dynamo does not know how to enter a `lock` context manager.\n  Hint: Avoid using the unsupported context manager.\n  Hi": 3,
+         "Failed to trace builtin operator\n  Explanation: Dynamo does not know how to trace builtin operator `setattr` with argument types ['type', 'str', 'int'] (has_kwa": 4,
+         "Dynamic shape operator\n  Explanation: Operator `aten.bincount.default`'s output shape depends on input Tensor data.\n  Hint: Enable tracing of dynamic shape oper": 1
+        },
+        "unique_graphs": 3,
+        "calls_captured": 1867
+       },
+       "compile_settings": {
+        "backend": "inductor",
+        "mode": null,
+        "dynamic": false,
+        "fullgraph": false
+       },
+       "speedup": 1.3366069962580505,
+       "ci95": {
+        "iterations": 2000,
+        "low": 1.3308345476631345,
+        "high": 1.3660050748997719
+       },
+       "peak_memory_ratio": 1.0003652591441143,
+       "cuda_graph": {
+        "ok": false,
+        "failed_at": "capture",
+        "error": "OutOfMemoryError: CUDA out of memory. Tried to allocate 1024.00 MiB. GPU 0 has a total capacity of 95.08 GiB of which 276.56 MiB is free. Process 1489826 has 27.92 GiB memory in use. Including non-PyTorch memory, this process has 66.88 GiB memory in use. Of the allocated memory 65.53 GiB is allocated by PyTorch, and 651.54 MiB is reserved by PyTorch but unallocated. If reserved but unallocated memory is large try setting PYTORCH_CUDA_ALLOC_CONF=expandable_segments:True to avoid fragmentation.  See documentation for Memory Management  (https://docs.pytorch.org/docs/stable/notes/cuda.html#optimizing-memory-usage-with-pytorch-cuda-alloc-conf)"
+       }
+      }
+     },
+     "cases": [
+      "olmoe_residual_rmsnorm/residual_rmsnorm"
+     ],
+     "accepted": true,
+     "gate2_model": "passed",
+     "gate3": "passed",
+     "speedup": 1.0420505439144236,
+     "ci95": {
+      "iterations": 2000,
+      "low": 1.039061225291179,
+      "high": 1.0630642980126663
+     },
+     "speedup_vs_torch_compile": 0.7796237389387728,
+     "peak_memory_ratio": 1.0,
+     "cpu_bound_fraction": 0.986122644173323,
+     "cuda_graph": {
+      "speedup": null,
+      "ci95": null,
+      "speedup_vs_torch_compile": null
+     }
+    }
+   },
+   "speedup": {
+    "geomean": 1.0420505439144236,
+    "models_covered": 1
+   },
+   "cuda_graph_speedup": {
+    "geomean": null,
+    "models_covered": 0
+   },
+   "coverage": 1.0,
+   "peak_memory_ratio_geomean": 1.0
+  }
+ }
+}
