@@ -1,0 +1,1484 @@
+{
+ "protocol": "evograd-evaluation-v6",
+ "model": "convnextv2_tiny",
+ "workload": {
+  "model": "convnextv2_tiny",
+  "device": "cuda",
+  "weights": "pretrained",
+  "stream": true
+ },
+ "environment": {
+  "torch": "2.11.0+cu128",
+  "cuda": "12.8",
+  "gpu_name": "NVIDIA GH200 120GB",
+  "cuda_alloc_conf": "expandable_segments:True",
+  "evograd": {
+   "commit": null,
+   "dirty": false,
+   "host": "gh041.hsn.cm.delta.internal.ncsa.edu"
+  }
+ },
+ "reference": "eager",
+ "settings": {
+  "verification": {
+   "CUBLAS_WORKSPACE_CONFIG": ":4096:8",
+   "deterministic_algorithms": true,
+   "cudnn_deterministic": true,
+   "cudnn_benchmark": false,
+   "matmul_allow_tf32": false,
+   "float32_matmul_precision": "highest",
+   "sdp_flash": true,
+   "sdp_mem_efficient": true,
+   "sdp_cudnn": true,
+   "sdp_math": true,
+   "torch_num_threads": 8
+  },
+  "calibration_reuse": {
+   "version": "native-control-reuse/2",
+   "share_gate3_native": true
+  },
+  "tier2": {
+   "warmup": 10,
+   "reps": 50,
+   "blocks": 3,
+   "seed": 0
+  },
+  "tier2_inputs": {
+   "source": "real_training_payload",
+   "split": "acceptance",
+   "order": 303,
+   "calls": "every call of the case the corpus records in that order's training step, in call order: all of them, or the subset the model declares",
+   "speedup": "sum of the baseline's per-call medians over the candidate's"
+  },
+  "tier3": {
+   "warmup": 3,
+   "steps": 10,
+   "blocks": 10,
+   "loss_steps": 5,
+   "learning_rate": 0.0001,
+   "seed": 0,
+   "cuda_graph": true
+  },
+  "combination_rule": "every accepted Level-2 candidate whose single-site Tier 3 speedup over eager, both launched eagerly (T3), has a 95% bootstrap interval with its lower bound above 1",
+  "timing": {
+   "CUBLAS_WORKSPACE_CONFIG": ":4096:8",
+   "deterministic_algorithms": false,
+   "cudnn_deterministic": false,
+   "cudnn_benchmark": false,
+   "matmul_allow_tf32": false,
+   "float32_matmul_precision": "highest",
+   "sdp_flash": true,
+   "sdp_mem_efficient": true,
+   "sdp_cudnn": true,
+   "sdp_math": true,
+   "torch_num_threads": 8
+  }
+ },
+ "cases": {
+  "spatial_conv2d/convnextv2.embeddings.patch_embeddings": {
+   "task": "spatial_conv2d",
+   "level": 1,
+   "family": "convolution",
+   "frequency": 1,
+   "recorded": 0,
+   "searched": false,
+   "reason": "vendor",
+   "of": null,
+   "submitted": false
+  },
+  "spatial_conv2d/convnextv2.encoder.stages.0.layers.dwconv": {
+   "task": "spatial_conv2d",
+   "level": 1,
+   "family": "convolution",
+   "frequency": 3,
+   "recorded": 0,
+   "searched": false,
+   "reason": "vendor",
+   "of": null,
+   "submitted": false
+  },
+  "spatial_conv2d/convnextv2.encoder.stages.1.downsampling_layer": {
+   "task": "spatial_conv2d",
+   "level": 1,
+   "family": "convolution",
+   "frequency": 1,
+   "recorded": 0,
+   "searched": false,
+   "reason": "vendor",
+   "of": null,
+   "submitted": false
+  },
+  "spatial_conv2d/convnextv2.encoder.stages.1.layers.dwconv": {
+   "task": "spatial_conv2d",
+   "level": 1,
+   "family": "convolution",
+   "frequency": 3,
+   "recorded": 0,
+   "searched": false,
+   "reason": "vendor",
+   "of": null,
+   "submitted": false
+  },
+  "spatial_conv2d/convnextv2.encoder.stages.2.downsampling_layer": {
+   "task": "spatial_conv2d",
+   "level": 1,
+   "family": "convolution",
+   "frequency": 1,
+   "recorded": 0,
+   "searched": false,
+   "reason": "vendor",
+   "of": null,
+   "submitted": false
+  },
+  "spatial_conv2d/convnextv2.encoder.stages.2.layers.dwconv": {
+   "task": "spatial_conv2d",
+   "level": 1,
+   "family": "convolution",
+   "frequency": 9,
+   "recorded": 0,
+   "searched": false,
+   "reason": "vendor",
+   "of": null,
+   "submitted": false
+  },
+  "spatial_conv2d/convnextv2.encoder.stages.3.downsampling_layer": {
+   "task": "spatial_conv2d",
+   "level": 1,
+   "family": "convolution",
+   "frequency": 1,
+   "recorded": 0,
+   "searched": false,
+   "reason": "vendor",
+   "of": null,
+   "submitted": false
+  },
+  "spatial_conv2d/convnextv2.encoder.stages.3.layers.dwconv": {
+   "task": "spatial_conv2d",
+   "level": 1,
+   "family": "convolution",
+   "frequency": 3,
+   "recorded": 0,
+   "searched": false,
+   "reason": "vendor",
+   "of": null,
+   "submitted": false
+  },
+  "layernorm/convnextv2.embeddings.layernorm": {
+   "task": "layernorm",
+   "level": 1,
+   "family": "norm",
+   "frequency": 1,
+   "recorded": 0,
+   "searched": false,
+   "reason": "not_time_max_config",
+   "of": null,
+   "submitted": false
+  },
+  "layernorm/convnextv2.encoder.stages.0.layers.layernorm": {
+   "task": "layernorm",
+   "level": 1,
+   "family": "norm",
+   "frequency": 4,
+   "recorded": 0,
+   "searched": false,
+   "reason": "not_time_max_config",
+   "of": null,
+   "submitted": false
+  },
+  "layernorm/convnextv2.encoder.stages.1.layers.layernorm": {
+   "task": "layernorm",
+   "level": 1,
+   "family": "norm",
+   "frequency": 4,
+   "recorded": 0,
+   "searched": false,
+   "reason": "not_time_max_config",
+   "of": null,
+   "submitted": false
+  },
+  "layernorm/convnextv2.encoder.stages.2.layers.layernorm": {
+   "task": "layernorm",
+   "level": 1,
+   "family": "norm",
+   "frequency": 10,
+   "recorded": 10,
+   "searched": true,
+   "reason": null,
+   "of": null,
+   "submitted": true,
+   "program": "/work/hdd/bcjw/hding4/adbench-sol-plugins-azure/convnextv2_tiny/runs/gepa/layernorm__convnextv2.encoder.stages.2.layers.layernorm/submission.py",
+   "program_sha256": "9476d4bc9c65fb1b36130115771c499d00a59bf8baac6ac6e9a4b60dbf2ad504",
+   "gate1_payloads": "passed",
+   "gate2_operator": "passed",
+   "accepted": true,
+   "executable": true,
+   "tier2_inputs": {
+    "source": "real_training_payload",
+    "split": "acceptance",
+    "order": 303,
+    "calls": "every call of the case the corpus records in that order's training step, in call order: all of them, or the subset the model declares",
+    "speedup": "sum of the baseline's per-call medians over the candidate's",
+    "corpus": {
+     "corpus_id": "convnextv2_tiny-real-training-payloads@d37b5d92f78d5dab",
+     "corpus_sha256": "d37b5d92f78d5dab5dc8c86db001b9e06b128a25d87bc5d527f787d4f57175f7",
+     "schema": "evograd-real-payload-corpus/1",
+     "reference": null
+    },
+    "payload_ids": [
+     "o303/layernorm/convnextv2.encoder.stages.2.layers.layernorm/convnextv2.encoder.stages.2.layers.0.layernorm",
+     "o303/layernorm/convnextv2.encoder.stages.2.layers.layernorm/convnextv2.encoder.stages.2.layers.1.layernorm",
+     "o303/layernorm/convnextv2.encoder.stages.2.layers.layernorm/convnextv2.encoder.stages.2.layers.2.layernorm",
+     "o303/layernorm/convnextv2.encoder.stages.2.layers.layernorm/convnextv2.encoder.stages.2.layers.3.layernorm",
+     "o303/layernorm/convnextv2.encoder.stages.2.layers.layernorm/convnextv2.encoder.stages.2.layers.4.layernorm",
+     "o303/layernorm/convnextv2.encoder.stages.2.layers.layernorm/convnextv2.encoder.stages.2.layers.5.layernorm",
+     "o303/layernorm/convnextv2.encoder.stages.2.layers.layernorm/convnextv2.encoder.stages.2.layers.6.layernorm",
+     "o303/layernorm/convnextv2.encoder.stages.2.layers.layernorm/convnextv2.encoder.stages.2.layers.7.layernorm",
+     "o303/layernorm/convnextv2.encoder.stages.2.layers.layernorm/convnextv2.encoder.stages.2.layers.8.layernorm",
+     "o303/layernorm/convnextv2.encoder.stages.2.layers.layernorm/convnextv2.encoder.stages.3.downsampling_layer.0"
+    ]
+   },
+   "tier2": {
+    "eager": {
+     "route": "autograd",
+     "speedup": 0.5155393819649923,
+     "ci95": {
+      "iterations": 2000,
+      "low": 0.49345303170583243,
+      "high": 0.5226863394565554
+     },
+     "candidate_ms": 2.4438559859991074,
+     "baseline_ms": 1.2599040046334267,
+     "speedup_forward": 1.4875883335696056,
+     "speedup_backward": 0.5356859297534071
+    },
+    "torch_compile": {
+     "route": "autograd",
+     "speedup": 1.4086854528317558,
+     "ci95": {
+      "iterations": 2000,
+      "low": 1.3849000783666945,
+      "high": 1.4304257604136759
+     },
+     "candidate_ms": 2.4574400037527084,
+     "baseline_ms": 3.4617599844932556,
+     "speedup_forward": 9.511162508709864,
+     "speedup_backward": 1.037470943394303
+    }
+   }
+  },
+  "layernorm/convnextv2.encoder.stages.3.layers.layernorm": {
+   "task": "layernorm",
+   "level": 1,
+   "family": "norm",
+   "frequency": 3,
+   "recorded": 0,
+   "searched": false,
+   "reason": "not_time_max_config",
+   "of": null,
+   "submitted": false
+  },
+  "layernorm/convnextv2.layernorm": {
+   "task": "layernorm",
+   "level": 1,
+   "family": "norm",
+   "frequency": 1,
+   "recorded": 0,
+   "searched": false,
+   "reason": "not_time_max_config",
+   "of": null,
+   "submitted": false
+  },
+  "linear/convnextv2.encoder.stages.0.layers.pwconv1": {
+   "task": "linear",
+   "level": 1,
+   "family": "gemm",
+   "frequency": 3,
+   "recorded": 0,
+   "searched": false,
+   "reason": "vendor",
+   "of": null,
+   "submitted": false
+  },
+  "linear/convnextv2.encoder.stages.0.layers.pwconv2": {
+   "task": "linear",
+   "level": 1,
+   "family": "gemm",
+   "frequency": 3,
+   "recorded": 0,
+   "searched": false,
+   "reason": "vendor",
+   "of": null,
+   "submitted": false
+  },
+  "linear/convnextv2.encoder.stages.1.layers.pwconv1": {
+   "task": "linear",
+   "level": 1,
+   "family": "gemm",
+   "frequency": 3,
+   "recorded": 0,
+   "searched": false,
+   "reason": "vendor",
+   "of": null,
+   "submitted": false
+  },
+  "linear/convnextv2.encoder.stages.1.layers.pwconv2": {
+   "task": "linear",
+   "level": 1,
+   "family": "gemm",
+   "frequency": 3,
+   "recorded": 0,
+   "searched": false,
+   "reason": "vendor",
+   "of": null,
+   "submitted": false
+  },
+  "linear/convnextv2.encoder.stages.2.layers.pwconv1": {
+   "task": "linear",
+   "level": 1,
+   "family": "gemm",
+   "frequency": 9,
+   "recorded": 0,
+   "searched": false,
+   "reason": "vendor",
+   "of": null,
+   "submitted": false
+  },
+  "linear/convnextv2.encoder.stages.2.layers.pwconv2": {
+   "task": "linear",
+   "level": 1,
+   "family": "gemm",
+   "frequency": 9,
+   "recorded": 0,
+   "searched": false,
+   "reason": "vendor",
+   "of": null,
+   "submitted": false
+  },
+  "linear/convnextv2.encoder.stages.3.layers.pwconv1": {
+   "task": "linear",
+   "level": 1,
+   "family": "gemm",
+   "frequency": 3,
+   "recorded": 0,
+   "searched": false,
+   "reason": "vendor",
+   "of": null,
+   "submitted": false
+  },
+  "linear/convnextv2.encoder.stages.3.layers.pwconv2": {
+   "task": "linear",
+   "level": 1,
+   "family": "gemm",
+   "frequency": 3,
+   "recorded": 0,
+   "searched": false,
+   "reason": "vendor",
+   "of": null,
+   "submitted": false
+  },
+  "linear/classifier": {
+   "task": "linear",
+   "level": 1,
+   "family": "gemm",
+   "frequency": 1,
+   "recorded": 0,
+   "searched": false,
+   "reason": "vendor",
+   "of": null,
+   "submitted": false
+  },
+  "gelu/convnextv2.encoder.stages.0.layers.act": {
+   "task": "gelu",
+   "level": 1,
+   "family": "activation",
+   "frequency": 3,
+   "recorded": 0,
+   "searched": false,
+   "reason": "not_time_max_config",
+   "of": null,
+   "submitted": false
+  },
+  "gelu/convnextv2.encoder.stages.1.layers.act": {
+   "task": "gelu",
+   "level": 1,
+   "family": "activation",
+   "frequency": 3,
+   "recorded": 0,
+   "searched": false,
+   "reason": "not_time_max_config",
+   "of": null,
+   "submitted": false
+  },
+  "gelu/convnextv2.encoder.stages.2.layers.act": {
+   "task": "gelu",
+   "level": 1,
+   "family": "activation",
+   "frequency": 9,
+   "recorded": 9,
+   "searched": true,
+   "reason": null,
+   "of": null,
+   "submitted": true,
+   "program": "/work/hdd/bcjw/hding4/adbench-sol-plugins-azure/convnextv2_tiny/runs/gepa/gelu__convnextv2.encoder.stages.2.layers.act/submission.py",
+   "program_sha256": "4e1922cffce87edaf879ec72ab2bcda84b0f1a2d55d6073fa1570333fdbcb92a",
+   "gate1_payloads": "passed",
+   "gate2_operator": "passed",
+   "accepted": true,
+   "executable": true,
+   "tier2_inputs": {
+    "source": "real_training_payload",
+    "split": "acceptance",
+    "order": 303,
+    "calls": "every call of the case the corpus records in that order's training step, in call order: all of them, or the subset the model declares",
+    "speedup": "sum of the baseline's per-call medians over the candidate's",
+    "corpus": {
+     "corpus_id": "convnextv2_tiny-real-training-payloads@d37b5d92f78d5dab",
+     "corpus_sha256": "d37b5d92f78d5dab5dc8c86db001b9e06b128a25d87bc5d527f787d4f57175f7",
+     "schema": "evograd-real-payload-corpus/1",
+     "reference": null
+    },
+    "payload_ids": [
+     "o303/gelu/convnextv2.encoder.stages.2.layers.act/convnextv2.encoder.stages.2.layers.0.act",
+     "o303/gelu/convnextv2.encoder.stages.2.layers.act/convnextv2.encoder.stages.2.layers.1.act",
+     "o303/gelu/convnextv2.encoder.stages.2.layers.act/convnextv2.encoder.stages.2.layers.2.act",
+     "o303/gelu/convnextv2.encoder.stages.2.layers.act/convnextv2.encoder.stages.2.layers.3.act",
+     "o303/gelu/convnextv2.encoder.stages.2.layers.act/convnextv2.encoder.stages.2.layers.4.act",
+     "o303/gelu/convnextv2.encoder.stages.2.layers.act/convnextv2.encoder.stages.2.layers.5.act",
+     "o303/gelu/convnextv2.encoder.stages.2.layers.act/convnextv2.encoder.stages.2.layers.6.act",
+     "o303/gelu/convnextv2.encoder.stages.2.layers.act/convnextv2.encoder.stages.2.layers.7.act",
+     "o303/gelu/convnextv2.encoder.stages.2.layers.act/convnextv2.encoder.stages.2.layers.8.act"
+    ]
+   },
+   "tier2": {
+    "eager": {
+     "route": "autograd",
+     "speedup": 0.6838347022978454,
+     "ci95": {
+      "iterations": 2000,
+      "low": 0.6744608267379377,
+      "high": 0.696181948609165
+     },
+     "candidate_ms": 1.221183992922306,
+     "baseline_ms": 0.8350879922509193,
+     "speedup_forward": 0.9312154606407409,
+     "speedup_backward": 0.8191409397869684
+    },
+    "torch_compile": {
+     "route": "autograd",
+     "speedup": 1.9836719882832,
+     "ci95": {
+      "iterations": 2000,
+      "low": 1.9386567888561022,
+      "high": 2.033744083396761
+     },
+     "candidate_ms": 1.2268480062484741,
+     "baseline_ms": 2.43366402387619,
+     "speedup_forward": 4.2115012696308165,
+     "speedup_backward": 1.4173519760150983
+    }
+   }
+  },
+  "gelu/convnextv2.encoder.stages.3.layers.act": {
+   "task": "gelu",
+   "level": 1,
+   "family": "activation",
+   "frequency": 3,
+   "recorded": 0,
+   "searched": false,
+   "reason": "not_time_max_config",
+   "of": null,
+   "submitted": false
+  },
+  "grn/convnextv2.encoder.stages.0.layers.grn": {
+   "task": "grn",
+   "level": 1,
+   "family": "normalization",
+   "frequency": 3,
+   "recorded": 3,
+   "searched": true,
+   "reason": null,
+   "of": null,
+   "submitted": true,
+   "program": "/work/hdd/bcjw/hding4/adbench-sol-plugins-azure/convnextv2_tiny/runs/gepa/grn__convnextv2.encoder.stages.0.layers.grn/submission.py",
+   "program_sha256": "55bf455244c5ecbf6c054a8022ed6f815d1c72611960e53d6b14b35690690834",
+   "gate1_payloads": "passed",
+   "gate2_operator": "passed",
+   "accepted": true,
+   "executable": true,
+   "tier2_inputs": {
+    "source": "real_training_payload",
+    "split": "acceptance",
+    "order": 303,
+    "calls": "every call of the case the corpus records in that order's training step, in call order: all of them, or the subset the model declares",
+    "speedup": "sum of the baseline's per-call medians over the candidate's",
+    "corpus": {
+     "corpus_id": "convnextv2_tiny-real-training-payloads@d37b5d92f78d5dab",
+     "corpus_sha256": "d37b5d92f78d5dab5dc8c86db001b9e06b128a25d87bc5d527f787d4f57175f7",
+     "schema": "evograd-real-payload-corpus/1",
+     "reference": null
+    },
+    "payload_ids": [
+     "o303/grn/convnextv2.encoder.stages.0.layers.grn/convnextv2.encoder.stages.0.layers.0.grn",
+     "o303/grn/convnextv2.encoder.stages.0.layers.grn/convnextv2.encoder.stages.0.layers.1.grn",
+     "o303/grn/convnextv2.encoder.stages.0.layers.grn/convnextv2.encoder.stages.0.layers.2.grn"
+    ]
+   },
+   "tier2": {
+    "eager": {
+     "route": "autograd",
+     "speedup": 3.9977389217647596,
+     "ci95": {
+      "iterations": 2000,
+      "low": 3.9635818740405675,
+      "high": 4.017902252600101
+     },
+     "candidate_ms": 1.0897439867258072,
+     "baseline_ms": 4.356511950492859,
+     "speedup_forward": 4.6276743809748435,
+     "speedup_backward": 4.481639409225496
+    },
+    "torch_compile": {
+     "route": "autograd",
+     "speedup": 1.086248333545731,
+     "ci95": {
+      "iterations": 2000,
+      "low": 1.0515708891639763,
+      "high": 1.1078256760617655
+     },
+     "candidate_ms": 1.105088010430336,
+     "baseline_ms": 1.2004000097513199,
+     "speedup_forward": 1.2799577990529643,
+     "speedup_backward": 1.1107099259286035
+    }
+   }
+  },
+  "grn/convnextv2.encoder.stages.1.layers.grn": {
+   "task": "grn",
+   "level": 1,
+   "family": "normalization",
+   "frequency": 3,
+   "recorded": 0,
+   "searched": false,
+   "reason": "not_time_max_config",
+   "of": null,
+   "submitted": false
+  },
+  "grn/convnextv2.encoder.stages.2.layers.grn": {
+   "task": "grn",
+   "level": 1,
+   "family": "normalization",
+   "frequency": 9,
+   "recorded": 0,
+   "searched": false,
+   "reason": "not_time_max_config",
+   "of": null,
+   "submitted": false
+  },
+  "grn/convnextv2.encoder.stages.3.layers.grn": {
+   "task": "grn",
+   "level": 1,
+   "family": "normalization",
+   "frequency": 3,
+   "recorded": 0,
+   "searched": false,
+   "reason": "not_time_max_config",
+   "of": null,
+   "submitted": false
+  },
+  "convnextv2_tiny_dwconv_layernorm/convnextv2.encoder.stages.0.layers": {
+   "task": "convnextv2_tiny_dwconv_layernorm",
+   "level": 2,
+   "family": "convolution",
+   "frequency": 3,
+   "recorded": 0,
+   "searched": false,
+   "reason": "not_time_max_config",
+   "of": null,
+   "submitted": false
+  },
+  "convnextv2_tiny_dwconv_layernorm/convnextv2.encoder.stages.1.layers": {
+   "task": "convnextv2_tiny_dwconv_layernorm",
+   "level": 2,
+   "family": "convolution",
+   "frequency": 3,
+   "recorded": 0,
+   "searched": false,
+   "reason": "not_time_max_config",
+   "of": null,
+   "submitted": false
+  },
+  "convnextv2_tiny_dwconv_layernorm/convnextv2.encoder.stages.2.layers": {
+   "task": "convnextv2_tiny_dwconv_layernorm",
+   "level": 2,
+   "family": "convolution",
+   "frequency": 9,
+   "recorded": 9,
+   "searched": true,
+   "reason": null,
+   "of": null,
+   "submitted": true,
+   "program": "/work/hdd/bcjw/hding4/adbench-sol-plugins-azure/convnextv2_tiny/runs/gepa/convnextv2_tiny_dwconv_layernorm__convnextv2.encoder.stages.2.layers/submission.py",
+   "program_sha256": "5a94d9f879f1f610383a33585c134997be273cbad81fdf547a88e67d383cc0a5",
+   "gate1_payloads": "passed",
+   "gate2_operator": "passed",
+   "gate2_model": "passed",
+   "gate3_calibration": "calibrated",
+   "gate3": "passed",
+   "accepted": true,
+   "executable": true,
+   "tier2_inputs": {
+    "source": "real_training_payload",
+    "split": "acceptance",
+    "order": 303,
+    "calls": "every call of the case the corpus records in that order's training step, in call order: all of them, or the subset the model declares",
+    "speedup": "sum of the baseline's per-call medians over the candidate's",
+    "corpus": {
+     "corpus_id": "convnextv2_tiny-real-training-payloads@d37b5d92f78d5dab",
+     "corpus_sha256": "d37b5d92f78d5dab5dc8c86db001b9e06b128a25d87bc5d527f787d4f57175f7",
+     "schema": "evograd-real-payload-corpus/1",
+     "reference": null
+    },
+    "payload_ids": [
+     "o303/convnextv2_tiny_dwconv_layernorm/convnextv2.encoder.stages.2.layers/convnextv2.encoder.stages.2.layers.0#dwconv_layernorm",
+     "o303/convnextv2_tiny_dwconv_layernorm/convnextv2.encoder.stages.2.layers/convnextv2.encoder.stages.2.layers.1#dwconv_layernorm",
+     "o303/convnextv2_tiny_dwconv_layernorm/convnextv2.encoder.stages.2.layers/convnextv2.encoder.stages.2.layers.2#dwconv_layernorm",
+     "o303/convnextv2_tiny_dwconv_layernorm/convnextv2.encoder.stages.2.layers/convnextv2.encoder.stages.2.layers.3#dwconv_layernorm",
+     "o303/convnextv2_tiny_dwconv_layernorm/convnextv2.encoder.stages.2.layers/convnextv2.encoder.stages.2.layers.4#dwconv_layernorm",
+     "o303/convnextv2_tiny_dwconv_layernorm/convnextv2.encoder.stages.2.layers/convnextv2.encoder.stages.2.layers.5#dwconv_layernorm",
+     "o303/convnextv2_tiny_dwconv_layernorm/convnextv2.encoder.stages.2.layers/convnextv2.encoder.stages.2.layers.6#dwconv_layernorm",
+     "o303/convnextv2_tiny_dwconv_layernorm/convnextv2.encoder.stages.2.layers/convnextv2.encoder.stages.2.layers.7#dwconv_layernorm",
+     "o303/convnextv2_tiny_dwconv_layernorm/convnextv2.encoder.stages.2.layers/convnextv2.encoder.stages.2.layers.8#dwconv_layernorm"
+    ]
+   },
+   "tier2": {
+    "eager": {
+     "route": "autograd",
+     "speedup": 0.7561280942520063,
+     "ci95": {
+      "iterations": 2000,
+      "low": 0.7448619637729273,
+      "high": 0.7639757041609673
+     },
+     "candidate_ms": 3.656607985496521,
+     "baseline_ms": 2.7648640275001526,
+     "speedup_forward": 0.8637174687975964,
+     "speedup_backward": 0.7313760288584236
+    },
+    "torch_compile": {
+     "route": "autograd",
+     "speedup": 1.2815397772845218,
+     "ci95": {
+      "iterations": 2000,
+      "low": 1.270784388942679,
+      "high": 1.2918264451143835
+     },
+     "candidate_ms": 3.7303999960422516,
+     "baseline_ms": 4.7806559801101685,
+     "speedup_forward": 2.196836317299124,
+     "speedup_backward": 1.0477976209753013
+    }
+   },
+   "tier3_single_site": {
+    "ok": true,
+    "step_ms": 31.878041243180633,
+    "peak_memory_bytes": 3021101056,
+    "cpu_bound_fraction": 0.9924861580051454,
+    "dynamo": null,
+    "speedup": 0.8978156759730728,
+    "ci95": {
+     "iterations": 2000,
+     "low": 0.8876167516707052,
+     "high": 0.9039742818638098
+    },
+    "peak_memory_ratio": 1.0001128828482817,
+    "cuda_graph": {
+     "ok": true,
+     "step_ms": 21.175461052916944,
+     "cpu_bound_fraction": 0.6139812980098273,
+     "capture_s": 0.17609265609644353,
+     "check": {
+      "eager_repeats": [
+       {
+        "loss": 0.0,
+        "grad": 0.0
+       },
+       {
+        "loss": 0.0,
+        "grad": 0.0
+       }
+      ],
+      "replay": {
+       "loss": 0.0,
+       "grad": 0.0
+      },
+      "margin": 2.0,
+      "agrees": true
+     },
+     "speedup": 1.0305595446612157,
+     "ci95": {
+      "iterations": 2000,
+      "low": 1.03001487454393,
+      "high": 1.031437089440488
+     }
+    }
+   }
+  },
+  "convnextv2_tiny_dwconv_layernorm/convnextv2.encoder.stages.3.layers": {
+   "task": "convnextv2_tiny_dwconv_layernorm",
+   "level": 2,
+   "family": "convolution",
+   "frequency": 3,
+   "recorded": 0,
+   "searched": false,
+   "reason": "not_time_max_config",
+   "of": null,
+   "submitted": false
+  },
+  "convnextv2_tiny_convnext_mlp/convnextv2.encoder.stages.0.layers": {
+   "task": "convnextv2_tiny_convnext_mlp",
+   "level": 2,
+   "family": "mlp",
+   "frequency": 3,
+   "recorded": 0,
+   "searched": false,
+   "reason": "not_time_max_config",
+   "of": null,
+   "submitted": false
+  },
+  "convnextv2_tiny_convnext_mlp/convnextv2.encoder.stages.1.layers": {
+   "task": "convnextv2_tiny_convnext_mlp",
+   "level": 2,
+   "family": "mlp",
+   "frequency": 3,
+   "recorded": 0,
+   "searched": false,
+   "reason": "not_time_max_config",
+   "of": null,
+   "submitted": false
+  },
+  "convnextv2_tiny_convnext_mlp/convnextv2.encoder.stages.2.layers": {
+   "task": "convnextv2_tiny_convnext_mlp",
+   "level": 2,
+   "family": "mlp",
+   "frequency": 9,
+   "recorded": 9,
+   "searched": true,
+   "reason": null,
+   "of": null,
+   "submitted": true,
+   "program": "/work/hdd/bcjw/hding4/adbench-sol-plugins-azure/convnextv2_tiny/runs/gepa/convnextv2_tiny_convnext_mlp__convnextv2.encoder.stages.2.layers/submission.py",
+   "program_sha256": "f2a4e32e0038d19bab1f7aa961c2c5f2a217f16c73967da9e76f2012ee899cff",
+   "gate1_payloads": "passed",
+   "gate2_operator": "passed",
+   "gate2_model": "passed",
+   "gate3_calibration": "calibrated",
+   "gate3": "passed",
+   "accepted": true,
+   "executable": true,
+   "tier2_inputs": {
+    "source": "real_training_payload",
+    "split": "acceptance",
+    "order": 303,
+    "calls": "every call of the case the corpus records in that order's training step, in call order: all of them, or the subset the model declares",
+    "speedup": "sum of the baseline's per-call medians over the candidate's",
+    "corpus": {
+     "corpus_id": "convnextv2_tiny-real-training-payloads@d37b5d92f78d5dab",
+     "corpus_sha256": "d37b5d92f78d5dab5dc8c86db001b9e06b128a25d87bc5d527f787d4f57175f7",
+     "schema": "evograd-real-payload-corpus/1",
+     "reference": null
+    },
+    "payload_ids": [
+     "o303/convnextv2_tiny_convnext_mlp/convnextv2.encoder.stages.2.layers/convnextv2.encoder.stages.2.layers.0#convnext_mlp",
+     "o303/convnextv2_tiny_convnext_mlp/convnextv2.encoder.stages.2.layers/convnextv2.encoder.stages.2.layers.1#convnext_mlp",
+     "o303/convnextv2_tiny_convnext_mlp/convnextv2.encoder.stages.2.layers/convnextv2.encoder.stages.2.layers.2#convnext_mlp",
+     "o303/convnextv2_tiny_convnext_mlp/convnextv2.encoder.stages.2.layers/convnextv2.encoder.stages.2.layers.3#convnext_mlp",
+     "o303/convnextv2_tiny_convnext_mlp/convnextv2.encoder.stages.2.layers/convnextv2.encoder.stages.2.layers.4#convnext_mlp",
+     "o303/convnextv2_tiny_convnext_mlp/convnextv2.encoder.stages.2.layers/convnextv2.encoder.stages.2.layers.5#convnext_mlp",
+     "o303/convnextv2_tiny_convnext_mlp/convnextv2.encoder.stages.2.layers/convnextv2.encoder.stages.2.layers.6#convnext_mlp",
+     "o303/convnextv2_tiny_convnext_mlp/convnextv2.encoder.stages.2.layers/convnextv2.encoder.stages.2.layers.7#convnext_mlp",
+     "o303/convnextv2_tiny_convnext_mlp/convnextv2.encoder.stages.2.layers/convnextv2.encoder.stages.2.layers.8#convnext_mlp"
+    ]
+   },
+   "tier2": {
+    "eager": {
+     "route": "autograd",
+     "speedup": 1.226063767597555,
+     "ci95": {
+      "iterations": 2000,
+      "low": 1.1982802591469652,
+      "high": 1.2318285236779074
+     },
+     "candidate_ms": 8.089328020811081,
+     "baseline_ms": 9.918031990528107,
+     "speedup_forward": 1.1531760381808565,
+     "speedup_backward": 1.3027280418052831
+    },
+    "torch_compile": {
+     "route": "autograd",
+     "speedup": 1.1767137577464233,
+     "ci95": {
+      "iterations": 2000,
+      "low": 1.163752391014046,
+      "high": 1.1908997720498973
+     },
+     "candidate_ms": 8.16262400150299,
+     "baseline_ms": 9.60507196187973,
+     "speedup_forward": 1.3191377281930665,
+     "speedup_backward": 1.0611058091607755
+    }
+   },
+   "tier3_single_site": {
+    "ok": true,
+    "step_ms": 27.696033904794604,
+    "peak_memory_bytes": 2673058816,
+    "cpu_bound_fraction": 0.9901752755461748,
+    "dynamo": null,
+    "speedup": 1.0333828029611507,
+    "ci95": {
+     "iterations": 2000,
+     "low": 1.0239311916928207,
+     "high": 1.0412381871266243
+    },
+    "peak_memory_ratio": 0.8848961054061393,
+    "cuda_graph": {
+     "ok": true,
+     "step_ms": 19.261341297533363,
+     "cpu_bound_fraction": 0.5063505049145531,
+     "capture_s": 0.1550127922091633,
+     "check": {
+      "eager_repeats": [
+       {
+        "loss": 0.0,
+        "grad": 0.0
+       },
+       {
+        "loss": 0.0,
+        "grad": 0.0
+       }
+      ],
+      "replay": {
+       "loss": 0.0,
+       "grad": 0.0
+      },
+      "margin": 2.0,
+      "agrees": true
+     },
+     "speedup": 1.1329726815795547,
+     "ci95": {
+      "iterations": 2000,
+      "low": 1.1323516457434344,
+      "high": 1.133671951070261
+     }
+    }
+   },
+   "site": "convnext_mlp_stage2"
+  },
+  "convnextv2_tiny_convnext_mlp/convnextv2.encoder.stages.3.layers": {
+   "task": "convnextv2_tiny_convnext_mlp",
+   "level": 2,
+   "family": "mlp",
+   "frequency": 3,
+   "recorded": 0,
+   "searched": false,
+   "reason": "not_time_max_config",
+   "of": null,
+   "submitted": false
+  }
+ },
+ "corpus": {
+  "corpus_id": "convnextv2_tiny-real-training-payloads@d37b5d92f78d5dab",
+  "corpus_sha256": "d37b5d92f78d5dab5dc8c86db001b9e06b128a25d87bc5d527f787d4f57175f7",
+  "schema": "evograd-real-payload-corpus/1",
+  "reference": null
+ },
+ "tier3": {
+  "baselines": {
+   "eager": {
+    "ok": true,
+    "step_ms": 28.62060514744371,
+    "peak_memory_bytes": 3020760064,
+    "cpu_bound_fraction": 0.9902228625602782,
+    "dynamo": null,
+    "peak_memory_ratio": 1.0,
+    "cuda_graph": {
+     "ok": true,
+     "step_ms": 21.822573500685394,
+     "cpu_bound_fraction": 0.6439595864394683,
+     "capture_s": 0.17521218000911176,
+     "check": {
+      "eager_repeats": [
+       {
+        "loss": 0.0,
+        "grad": 0.0
+       },
+       {
+        "loss": 0.0,
+        "grad": 0.0
+       }
+      ],
+      "replay": {
+       "loss": 0.0,
+       "grad": 0.0
+      },
+      "margin": 2.0,
+      "agrees": true
+     }
+    }
+   },
+   "torch_compile": {
+    "ok": true,
+    "step_ms": 23.509639559779316,
+    "peak_memory_bytes": 1909007360,
+    "cpu_bound_fraction": 0.9998582404467813,
+    "dynamo": {
+     "graph_breaks": 0,
+     "graph_break_reasons": {},
+     "unique_graphs": 2,
+     "calls_captured": 622
+    },
+    "compile_settings": {
+     "backend": "inductor",
+     "mode": null,
+     "dynamic": false,
+     "fullgraph": false
+    },
+    "speedup": 1.2173987216889672,
+    "ci95": {
+     "iterations": 2000,
+     "low": 1.2072672974883607,
+     "high": 1.2279083742533516
+    },
+    "peak_memory_ratio": 0.6319625920478271,
+    "cuda_graph": {
+     "ok": true,
+     "step_ms": 11.498217307962477,
+     "cpu_bound_fraction": 0.16507974287575,
+     "capture_s": 0.1259654040914029,
+     "check": {
+      "eager_repeats": [
+       {
+        "loss": 0.0,
+        "grad": 0.0
+       },
+       {
+        "loss": 0.0,
+        "grad": 0.0
+       }
+      ],
+      "replay": {
+       "loss": 0.0,
+       "grad": 0.0
+      },
+      "margin": 2.0,
+      "agrees": true
+     },
+     "speedup": 1.897909294649818,
+     "ci95": {
+      "iterations": 2000,
+      "low": 1.896901732294711,
+      "high": 1.8988899029598738
+     }
+    }
+   }
+  },
+  "single_site": {
+   "convnextv2_tiny_convnext_mlp/convnextv2.encoder.stages.2.layers": {
+    "ok": true,
+    "step_ms": 27.696033904794604,
+    "peak_memory_bytes": 2673058816,
+    "cpu_bound_fraction": 0.9901752755461748,
+    "dynamo": null,
+    "speedup": 1.0333828029611507,
+    "ci95": {
+     "iterations": 2000,
+     "low": 1.0239311916928207,
+     "high": 1.0412381871266243
+    },
+    "peak_memory_ratio": 0.8848961054061393,
+    "cuda_graph": {
+     "ok": true,
+     "step_ms": 19.261341297533363,
+     "cpu_bound_fraction": 0.5063505049145531,
+     "capture_s": 0.1550127922091633,
+     "check": {
+      "eager_repeats": [
+       {
+        "loss": 0.0,
+        "grad": 0.0
+       },
+       {
+        "loss": 0.0,
+        "grad": 0.0
+       }
+      ],
+      "replay": {
+       "loss": 0.0,
+       "grad": 0.0
+      },
+      "margin": 2.0,
+      "agrees": true
+     },
+     "speedup": 1.1329726815795547,
+     "ci95": {
+      "iterations": 2000,
+      "low": 1.1323516457434344,
+      "high": 1.133671951070261
+     }
+    }
+   },
+   "convnextv2_tiny_dwconv_layernorm/convnextv2.encoder.stages.2.layers": {
+    "ok": true,
+    "step_ms": 31.878041243180633,
+    "peak_memory_bytes": 3021101056,
+    "cpu_bound_fraction": 0.9924861580051454,
+    "dynamo": null,
+    "speedup": 0.8978156759730728,
+    "ci95": {
+     "iterations": 2000,
+     "low": 0.8876167516707052,
+     "high": 0.9039742818638098
+    },
+    "peak_memory_ratio": 1.0001128828482817,
+    "cuda_graph": {
+     "ok": true,
+     "step_ms": 21.175461052916944,
+     "cpu_bound_fraction": 0.6139812980098273,
+     "capture_s": 0.17609265609644353,
+     "check": {
+      "eager_repeats": [
+       {
+        "loss": 0.0,
+        "grad": 0.0
+       },
+       {
+        "loss": 0.0,
+        "grad": 0.0
+       }
+      ],
+      "replay": {
+       "loss": 0.0,
+       "grad": 0.0
+      },
+      "margin": 2.0,
+      "agrees": true
+     },
+     "speedup": 1.0305595446612157,
+     "ci95": {
+      "iterations": 2000,
+      "low": 1.03001487454393,
+      "high": 1.031437089440488
+     }
+    }
+   }
+  },
+  "combination": {
+   "cases": [
+    "convnextv2_tiny_convnext_mlp/convnextv2.encoder.stages.2.layers"
+   ],
+   "patch_set": [
+    "convnext_mlp_stage2"
+   ],
+   "gate2_model": "passed",
+   "gate3_calibration": "calibrated",
+   "gate3": "passed",
+   "accepted": true,
+   "reused_from": "single_site:convnextv2_tiny_convnext_mlp/convnextv2.encoder.stages.2.layers",
+   "tier3_reused_from": "single_site:convnextv2_tiny_convnext_mlp/convnextv2.encoder.stages.2.layers",
+   "tier3": {
+    "ok": true,
+    "step_ms": 27.696033904794604,
+    "peak_memory_bytes": 2673058816,
+    "cpu_bound_fraction": 0.9901752755461748,
+    "dynamo": null,
+    "speedup": 1.0333828029611507,
+    "ci95": {
+     "iterations": 2000,
+     "low": 1.0239311916928207,
+     "high": 1.0412381871266243
+    },
+    "peak_memory_ratio": 0.8848961054061393,
+    "cuda_graph": {
+     "ok": true,
+     "step_ms": 19.261341297533363,
+     "cpu_bound_fraction": 0.5063505049145531,
+     "capture_s": 0.1550127922091633,
+     "check": {
+      "eager_repeats": [
+       {
+        "loss": 0.0,
+        "grad": 0.0
+       },
+       {
+        "loss": 0.0,
+        "grad": 0.0
+       }
+      ],
+      "replay": {
+       "loss": 0.0,
+       "grad": 0.0
+      },
+      "margin": 2.0,
+      "agrees": true
+     },
+     "speedup": 1.1329726815795547,
+     "ci95": {
+      "iterations": 2000,
+      "low": 1.1323516457434344,
+      "high": 1.133671951070261
+     }
+    }
+   },
+   "torch_compile_tier3": {
+    "ok": true,
+    "step_ms": 23.509639559779316,
+    "peak_memory_bytes": 1909007360,
+    "cpu_bound_fraction": 0.9998582404467813,
+    "dynamo": {
+     "graph_breaks": 0,
+     "graph_break_reasons": {},
+     "unique_graphs": 2,
+     "calls_captured": 622
+    },
+    "compile_settings": {
+     "backend": "inductor",
+     "mode": null,
+     "dynamic": false,
+     "fullgraph": false
+    },
+    "speedup": 1.2173987216889672,
+    "ci95": {
+     "iterations": 2000,
+     "low": 1.2075123732769586,
+     "high": 1.2262317063030819
+    },
+    "peak_memory_ratio": 0.6319625920478271,
+    "cuda_graph": {
+     "ok": true,
+     "step_ms": 11.498217307962477,
+     "cpu_bound_fraction": 0.16507974287575,
+     "capture_s": 0.1259654040914029,
+     "check": {
+      "eager_repeats": [
+       {
+        "loss": 0.0,
+        "grad": 0.0
+       },
+       {
+        "loss": 0.0,
+        "grad": 0.0
+       }
+      ],
+      "replay": {
+       "loss": 0.0,
+       "grad": 0.0
+      },
+      "margin": 2.0,
+      "agrees": true
+     },
+     "speedup": 1.897909294649818,
+     "ci95": {
+      "iterations": 2000,
+      "low": 1.8968344853220063,
+      "high": 1.8989159339272448
+     }
+    }
+   },
+   "speedup_vs_torch_compile": 0.8488449877189614,
+   "cuda_graph_speedup_vs_torch_compile": 0.596958287086422
+  }
+ },
+ "summary": {
+  "models": [
+   "convnextv2_tiny"
+  ],
+  "level1": {
+   "funnel": {
+    "configurations": 3,
+    "submitted": 3,
+    "violation": 0,
+    "executable": 3,
+    "gate1": 3,
+    "accepted": 3
+   },
+   "speedup": {
+    "eager": {
+     "geomean": 1.1211811917137005,
+     "configurations_covered": 3
+    },
+    "torch_compile": {
+     "geomean": 1.4478970097627268,
+     "configurations_covered": 3
+    }
+   },
+   "coverage": 1.0
+  },
+  "level2": {
+   "funnel": {
+    "configurations": 2,
+    "submitted": 2,
+    "violation": 0,
+    "executable": 2,
+    "gate1": 2,
+    "accepted": 2
+   },
+   "speedup": {
+    "eager": {
+     "geomean": 0.9628402048237154,
+     "configurations_covered": 2
+    },
+    "torch_compile": {
+     "geomean": 1.2280087487595452,
+     "configurations_covered": 2
+    }
+   },
+   "coverage": 1.0,
+   "tier3_single_site": {
+    "convnextv2_tiny": {
+     "convnextv2_tiny_convnext_mlp/convnextv2.encoder.stages.2.layers": {
+      "task": "convnextv2_tiny_convnext_mlp",
+      "benchmark_row": true,
+      "submitted": true,
+      "executable": true,
+      "accepted": true,
+      "gate1_payloads": "passed",
+      "gate2_operator": "passed",
+      "gate2_model": "passed",
+      "gate3": "passed",
+      "positive": true,
+      "selected_for_combination": true,
+      "tier3": {
+       "ok": true,
+       "step_ms": 27.696033904794604,
+       "peak_memory_bytes": 2673058816,
+       "cpu_bound_fraction": 0.9901752755461748,
+       "dynamo": null,
+       "speedup": 1.0333828029611507,
+       "ci95": {
+        "iterations": 2000,
+        "low": 1.0239311916928207,
+        "high": 1.0412381871266243
+       },
+       "peak_memory_ratio": 0.8848961054061393,
+       "cuda_graph": {
+        "ok": true,
+        "step_ms": 19.261341297533363,
+        "cpu_bound_fraction": 0.5063505049145531,
+        "capture_s": 0.1550127922091633,
+        "check": {
+         "eager_repeats": [
+          {
+           "loss": 0.0,
+           "grad": 0.0
+          },
+          {
+           "loss": 0.0,
+           "grad": 0.0
+          }
+         ],
+         "replay": {
+          "loss": 0.0,
+          "grad": 0.0
+         },
+         "margin": 2.0,
+         "agrees": true
+        },
+        "speedup": 1.1329726815795547,
+        "ci95": {
+         "iterations": 2000,
+         "low": 1.1323516457434344,
+         "high": 1.133671951070261
+        }
+       }
+      }
+     },
+     "convnextv2_tiny_dwconv_layernorm/convnextv2.encoder.stages.2.layers": {
+      "task": "convnextv2_tiny_dwconv_layernorm",
+      "benchmark_row": true,
+      "submitted": true,
+      "executable": true,
+      "accepted": true,
+      "gate1_payloads": "passed",
+      "gate2_operator": "passed",
+      "gate2_model": "passed",
+      "gate3": "passed",
+      "positive": false,
+      "selected_for_combination": false,
+      "tier3": {
+       "ok": true,
+       "step_ms": 31.878041243180633,
+       "peak_memory_bytes": 3021101056,
+       "cpu_bound_fraction": 0.9924861580051454,
+       "dynamo": null,
+       "speedup": 0.8978156759730728,
+       "ci95": {
+        "iterations": 2000,
+        "low": 0.8876167516707052,
+        "high": 0.9039742818638098
+       },
+       "peak_memory_ratio": 1.0001128828482817,
+       "cuda_graph": {
+        "ok": true,
+        "step_ms": 21.175461052916944,
+        "cpu_bound_fraction": 0.6139812980098273,
+        "capture_s": 0.17609265609644353,
+        "check": {
+         "eager_repeats": [
+          {
+           "loss": 0.0,
+           "grad": 0.0
+          },
+          {
+           "loss": 0.0,
+           "grad": 0.0
+          }
+         ],
+         "replay": {
+          "loss": 0.0,
+          "grad": 0.0
+         },
+         "margin": 2.0,
+         "agrees": true
+        },
+        "speedup": 1.0305595446612157,
+        "ci95": {
+         "iterations": 2000,
+         "low": 1.03001487454393,
+         "high": 1.031437089440488
+        }
+       }
+      }
+     }
+    }
+   }
+  },
+  "level3": {
+   "models": {
+    "convnextv2_tiny": {
+     "baselines": {
+      "eager": {
+       "ok": true,
+       "step_ms": 28.62060514744371,
+       "peak_memory_bytes": 3020760064,
+       "cpu_bound_fraction": 0.9902228625602782,
+       "dynamo": null,
+       "peak_memory_ratio": 1.0,
+       "cuda_graph": {
+        "ok": true,
+        "step_ms": 21.822573500685394,
+        "cpu_bound_fraction": 0.6439595864394683,
+        "capture_s": 0.17521218000911176,
+        "check": {
+         "eager_repeats": [
+          {
+           "loss": 0.0,
+           "grad": 0.0
+          },
+          {
+           "loss": 0.0,
+           "grad": 0.0
+          }
+         ],
+         "replay": {
+          "loss": 0.0,
+          "grad": 0.0
+         },
+         "margin": 2.0,
+         "agrees": true
+        }
+       }
+      },
+      "torch_compile": {
+       "ok": true,
+       "step_ms": 23.509639559779316,
+       "peak_memory_bytes": 1909007360,
+       "cpu_bound_fraction": 0.9998582404467813,
+       "dynamo": {
+        "graph_breaks": 0,
+        "graph_break_reasons": {},
+        "unique_graphs": 2,
+        "calls_captured": 622
+       },
+       "compile_settings": {
+        "backend": "inductor",
+        "mode": null,
+        "dynamic": false,
+        "fullgraph": false
+       },
+       "speedup": 1.2173987216889672,
+       "ci95": {
+        "iterations": 2000,
+        "low": 1.2072672974883607,
+        "high": 1.2279083742533516
+       },
+       "peak_memory_ratio": 0.6319625920478271,
+       "cuda_graph": {
+        "ok": true,
+        "step_ms": 11.498217307962477,
+        "cpu_bound_fraction": 0.16507974287575,
+        "capture_s": 0.1259654040914029,
+        "check": {
+         "eager_repeats": [
+          {
+           "loss": 0.0,
+           "grad": 0.0
+          },
+          {
+           "loss": 0.0,
+           "grad": 0.0
+          }
+         ],
+         "replay": {
+          "loss": 0.0,
+          "grad": 0.0
+         },
+         "margin": 2.0,
+         "agrees": true
+        },
+        "speedup": 1.897909294649818,
+        "ci95": {
+         "iterations": 2000,
+         "low": 1.896901732294711,
+         "high": 1.8988899029598738
+        }
+       }
+      }
+     },
+     "cases": [
+      "convnextv2_tiny_convnext_mlp/convnextv2.encoder.stages.2.layers"
+     ],
+     "accepted": true,
+     "gate2_model": "passed",
+     "gate3": "passed",
+     "speedup": 1.0333828029611507,
+     "ci95": {
+      "iterations": 2000,
+      "low": 1.0239311916928207,
+      "high": 1.0412381871266243
+     },
+     "speedup_vs_torch_compile": 0.8488449877189614,
+     "peak_memory_ratio": 0.8848961054061393,
+     "cpu_bound_fraction": 0.9901752755461748,
+     "cuda_graph": {
+      "speedup": 1.1329726815795547,
+      "ci95": {
+       "iterations": 2000,
+       "low": 1.1323516457434344,
+       "high": 1.133671951070261
+      },
+      "speedup_vs_torch_compile": 0.596958287086422
+     }
+    }
+   },
+   "speedup": {
+    "geomean": 1.0333828029611507,
+    "models_covered": 1
+   },
+   "cuda_graph_speedup": {
+    "geomean": 1.1329726815795547,
+    "models_covered": 1
+   },
+   "coverage": 1.0,
+   "peak_memory_ratio_geomean": 0.8848961054061393
+  }
+ }
+}
