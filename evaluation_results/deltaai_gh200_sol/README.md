@@ -1,16 +1,35 @@
-# DeltaAI GH200 evaluation: ADopt-OpenEvolve (evograd), OpenEvolve and GEPA on nine models
+# DeltaAI GH200 evaluation: eight search methods on nine models
 
-**The three search methods end close to each other, and the compiler seed gives ADopt-OpenEvolve
-(`evograd`) no measurable advantage over OpenEvolve started from an empty skeleton (`openevolve`) or
-over GEPA (`gepa`).** Nearly every submitted Level 1 program is accepted and about four in five
-Level 2 programs are, for all three methods. In the training step (Level 3) the methods tie on
-dit_s_2 and llama_3_2_1b, GEPA is ahead on qwen3_0_6b and qwen2_vl_2b, and OpenEvolve is ahead on
-olmoe_1b_7b and qwen3_5_4b. One case decides the largest gap: on qwen3_5_4b OpenEvolve's hand-written
-chunked `gated_delta_rule` makes the step 9.6× faster than eager, where evograd's program, expanded
-from the compiler seed, reaches 1.83× (the speed of whole-model `torch.compile`) and GEPA's does
-not compile. Against whole-model `torch.compile` most combinations are slower; they come within 1%
-of it or beat it only on dit_s_2, GEPA's torchrec_dlrm, OpenEvolve's olmoe_1b_7b, evograd's and
-OpenEvolve's qwen3_5_4b, and MegaFold (where `torch.compile` itself is slower than eager).
+**Starting from the compiler seed helps KernelAgent on every count and leaves GEPA and Codex about
+where they were; OpenEvolve alone stays ahead of its seeded version (`evograd`).** Each method was
+run with and without the seed, and the pairs are compared on the models both have a record for
+(section "Seeded against unseeded search"):
+
+- **KernelAgent** (6 models): alone it leaves 31 programs and its 13 accepted Level 2 programs are
+  slower than eager (0.78×); with the seed (`adopt_kernelagent`) 39 of the 40 cases have a program
+  (the seed failed for the last one), all 39 are accepted, Level 2 reaches 1.39× and the training
+  step is faster on each of the four models where both have a combination (1.27× against 1.08×).
+- **Codex** (7 models) and **GEPA** (8 models): the pooled numbers of the seeded and unseeded runs
+  are within a few percent (training step 1.30× against 1.25× for Codex, 1.30× against 1.22× for
+  GEPA), with per-model differences in both directions; the two runs of a pair were timed on
+  different nodes, so this is no evidence of a difference.
+- **OpenEvolve** (9 models): 1.65× against 1.25×, decided by one case (qwen3_5_4b
+  `gated_delta_rule`, 9.6× against 1.83×); without that model the pair is at 1.23× against 1.17×.
+
+`adopt_codex` and `adopt_kernelagent` are evaluated on seven models so far (qwen3_5_4b and MegaFold
+are running), and `codex`, `kernelagent` and `adopt_gepa` are tabulated from hding4's evaluation
+records without re-running them. The largest single result of the new runs is `adopt_codex` on
+dit_s_2: 1.60× eager and 1.41× whole-model `torch.compile`, from one accepted `dit_mlp` program (see
+"Verdicts worth a second look").
+
+For the three methods evaluated first (`evograd`, `openevolve`, `gepa`) nothing has changed: nearly
+every submitted Level 1 program is accepted and about four in five Level 2 programs are; in the
+training step they tie on dit_s_2 and llama_3_2_1b, GEPA is ahead on qwen3_0_6b and qwen2_vl_2b, and
+OpenEvolve on olmoe_1b_7b and qwen3_5_4b. Against whole-model `torch.compile` most combinations of
+all eight methods are slower; they come within 1% of it or beat it on dit_s_2 (every method that
+has a combination there, `adopt_codex` well ahead), on olmoe_1b_7b for `openevolve`,
+`codex`, `adopt_gepa` and `adopt_kernelagent`, on qwen3_5_4b for `evograd` and `openevolve`, on
+GEPA's torchrec_dlrm, and on MegaFold (where `torch.compile` itself is slower than eager).
 
 This directory holds the summary tables below, every case's raw Tier 2 and Tier 3 measurements
 (`summary/cases.csv`, and the "Per case" section), the combinations (`summary/combinations.csv`)
@@ -18,37 +37,63 @@ and the protocol's own record for each method and model
 (`<model>/evaluation/<method>/evaluation.json`). Read "Limits of these numbers" before comparing
 methods within a few percent.
 
-Tables generated 2026-12-06 13:20 (US Central) from the `evaluation.json` files copied into this directory.
+**Not finished when this file was written:** adopt_codex on qwen3_5_4b, adopt_codex on megafold, adopt_kernelagent on qwen3_5_4b, adopt_kernelagent on megafold.
+
+**No record in this directory** (hding4's evaluations): codex on megafold, kernelagent on torchrec_dlrm, kernelagent on qwen3_5_4b, kernelagent on megafold, adopt_gepa on megafold.
+
+Tables generated 2026-12-07 12:04 (US Central) from the `evaluation.json` files copied into this directory.
 
 ## What was evaluated
 
-| model | L1 configurations | L2 configurations | searched cases | evograd programs | openevolve programs | gepa programs | T3 blocks × steps | corpus |
-|---|---|---|---|---|---|---|---|---|
-| convnextv2_tiny | 3 | 2 | 5 | 5 | 5 | 5 | 10 × 10 | `d37b5d92f78d5dab` |
-| dit_s_2 | 0 | 3 | 3 | 3 | 3 | 3 | 10 × 10 | `c419dbd3ad643901` |
-| torchrec_dlrm | 1 | 1 | 2 | 1 | 2 | 2 | 10 × 10 | `209f439bcaeb6c76` |
-| qwen3_0_6b | 4 | 4 | 8 | 8 | 8 | 8 | 10 × 10 | `97ecb5d09245717b` |
-| llama_3_2_1b | 4 | 3 | 7 | 7 | 7 | 7 | 10 × 10 | `69a6b4291a0c24e7` |
-| qwen2_vl_2b | 4 | 6 | 10 | 9 | 10 | 10 | 10 × 10 | `a164d24766cc5f53` |
-| olmoe_1b_7b | 4 | 3 | 7 | 7 | 7 | 7 | 10 × 10 | `3b70d1027ccde41d` |
-| qwen3_5_4b | 8 | 6 | 14 | 14 | 14 | 14 | 10 × 10 | `4f30edde55f86b9a` |
-| megafold | 8 | 7 | 15 | 14 | 15 | 15 | 2 × 10 | `02756ec482916d94` |
-| **total** | **36** | **35** | **71** | **68** | **71** | **71** | | |
+| method | search | evaluated by | models with a record here |
+|---|---|---|---|
+| `evograd` | compiler seed, then OpenEvolve (ADopt-OpenEvolve) | wzhan | 9 of 9 |
+| `openevolve` | OpenEvolve from an empty skeleton | wzhan | 9 of 9 |
+| `gepa` | GEPA | wzhan | 9 of 9 |
+| `codex` | Codex | hding4 | 8 of 9 (missing: megafold) |
+| `kernelagent` | KernelAgent | hding4 | 6 of 9 (missing: torchrec_dlrm, qwen3_5_4b, megafold) |
+| `adopt_gepa` | compiler seed, then GEPA | hding4 | 8 of 9 (missing: megafold) |
+| `adopt_codex` | compiler seed, then Codex | wzhan | 7 of 9 (missing: qwen3_5_4b, megafold) |
+| `adopt_kernelagent` | compiler seed, then KernelAgent | wzhan | 7 of 9 (missing: qwen3_5_4b, megafold) |
+
+| model | L1 configurations | L2 configurations | searched cases | evograd programs | openevolve programs | gepa programs | codex programs | kernelagent programs | adopt_gepa programs | adopt_codex programs | adopt_kernelagent programs | T3 blocks × steps | corpus |
+|---|---|---|---|---|---|---|---|---|---|---|---|---|---|
+| convnextv2_tiny | 3 | 2 | 5 | 5 | 5 | 5 | 5 | 5 | 5 | 5 | 5 | 10 × 10 | `d37b5d92f78d5dab` |
+| dit_s_2 | 0 | 3 | 3 | 3 | 3 | 3 | 3 | 2 | 3 | 3 | 3 | 10 × 10 | `c419dbd3ad643901` |
+| torchrec_dlrm | 1 | 1 | 2 | 1 | 2 | 2 | 2 | no record | 1 | 1 | 1 | 10 × 10 | `209f439bcaeb6c76` |
+| qwen3_0_6b | 4 | 4 | 8 | 8 | 8 | 8 | 8 | 6 | 8 | 8 | 8 | 10 × 10 | `97ecb5d09245717b` |
+| llama_3_2_1b | 4 | 3 | 7 | 7 | 7 | 7 | 7 | 6 | 7 | 7 | 7 | 10 × 10 | `69a6b4291a0c24e7` |
+| qwen2_vl_2b | 4 | 6 | 10 | 9 | 10 | 10 | 10 | 7 | 9 | 9 | 9 | 10 × 10 | `a164d24766cc5f53` |
+| olmoe_1b_7b | 4 | 3 | 7 | 7 | 7 | 7 | 7 | 5 | 7 | 7 | 7 | 10 × 10 | `3b70d1027ccde41d` |
+| qwen3_5_4b | 8 | 6 | 14 | 14 | 14 | 14 | 13 | no record | 14 | not finished | not finished | 10 × 10 | `4f30edde55f86b9a` |
+| megafold | 8 | 7 | 15 | 14 | 15 | 15 | no record | no record | no record | not finished | not finished | 2 × 10 | `02756ec482916d94` |
+| **total** | **36** | **35** | **71** | **68** | **71** | **71** | **55** | **31** | **54** | **40** | **40** | | |
 
 A configuration is one benchmark case of the model: a Level 1 case is a basic operator, a Level 2
 case a composite site. All of them were searched; "programs" counts the cases for which the search
 left a submission.
 
-- **Search.** hding4's runs under `/work/hdd/bcjw/hding4/adbench-sol-azure`: LLM `gpt-6.2-sol`, 10
-  requests per case. `evograd` is ADopt-OpenEvolve (`frontend: d`: the compiler-generated seed, then
-  OpenEvolve); `openevolve` is OpenEvolve alone (`frontend: null, seed: skeleton, prompt: statement`);
-  `gepa` is GEPA.
+- **Search.** All searches are hding4's, with LLM `gpt-6.2-sol`.
+  - Unseeded, under `/work/hdd/bcjw/hding4/adbench-sol-azure` (10 requests per case for `openevolve`, `gepa` and `evograd`): `openevolve`
+    is OpenEvolve alone (`frontend: null, seed: skeleton, prompt: statement`), `gepa` is GEPA,
+    `codex` is Codex (53 of its 55 evaluated programs have the sha256 of the submissions under this
+    root). `kernelagent`'s evaluated programs are not the ones under this root, which has KernelAgent
+    runs for two models only; their root is not named in the evaluation records.
+  - Seeded: `evograd` is ADopt-OpenEvolve (`frontend: d`: the compiler-generated seed, then
+    OpenEvolve), in the same root. `adopt_gepa`, `adopt_codex` and `adopt_kernelagent` are the
+    `gepa`, `codex` and `kernelagent` runs under
+    `/work/hdd/bcjw/hding4/adbench-sol-plugins-azure`, each started from the compiler seed in that
+    root's `runs/seed`; the task packs are those of the first root.
+- **Who evaluated.** `evograd`, `openevolve`, `gepa`, `adopt_codex` and `adopt_kernelagent` were
+  evaluated by wzhan as described below. `codex`, `kernelagent` and `adopt_gepa` were evaluated by
+  hding4; their `evaluation.json` files carry the same protocol version and Tier 3 settings and no
+  commit, and are tabulated here as they are.
 
 ## How it was measured
 
-Protocol `evograd-evaluation-v6` at commit `8166185`, settings as in
-`candidates/EVALUATION_SETTINGS.md`, one NVIDIA GH200 120GB per evaluation (NCSA DeltaAI), 8 CPU
-threads, PyTorch 2.11.0+cu128, 2026-12-04 to 2026-12-06.
+Protocol `evograd-evaluation-v6` at commit `8166185` (`adopt_codex` and `adopt_kernelagent`: `5929dd7`,
+the same protocol code), settings as in `candidates/EVALUATION_SETTINGS.md`, one NVIDIA GH200 120GB
+per evaluation (NCSA DeltaAI), 8 CPU threads, PyTorch 2.11.0+cu128, 2026-12-04 to 2026-12-07.
 
 - **Acceptance.** Static rules, then Gate 1 (every recorded payload within tolerance of the
   reference) and operator-scope Gate 2 (errors within the threshold calibrated from `torch.compile`
@@ -76,21 +121,65 @@ threads, PyTorch 2.11.0+cu128, 2026-12-04 to 2026-12-06.
 
 ## Results across the models
 
-L1/L2 speedups are Tier 2 geomeans over accepted configurations; L3 is the training-step geomean of the accepted combinations (`protocol.summarize` over the models each method finished). A model without an accepted combination is not in the L3 geomean; it lowers the coverage.
+L1/L2 speedups are Tier 2 geomeans over accepted configurations; L3 is the training-step geomean of the accepted combinations (`protocol.summarize` over the models each method has a record for). A model without an accepted combination is not in the L3 geomean; it lowers the coverage. **The methods do not cover the same models** (the "models" column): compare rows with different model sets through the per-model tables below, not through these geomeans.
 
-| agent | level | configurations | submitted | violation | executable | Gate 1 | accepted | coverage | × eager | × torch.compile |
-|---|---|---|---|---|---|---|---|---|---|---|
-| evograd | L1 | 36 | 34 | 0 | 34 | 34 | **34** | 0.944 | 1.944 | 1.508 |
-| evograd | L2 | 35 | 34 | 0 | 34 | 34 | **28** | 0.800 | 1.638 | 1.252 |
-| evograd | L3 | 9 models | 7 with a combination | | | | **7** | 0.778 | 1.250 (training step) | 0.908 (training step, the same 7 models) |
-| openevolve | L1 | 36 | 36 | 0 | 35 | 35 | **35** | 0.972 | 1.632 | 1.466 |
-| openevolve | L2 | 35 | 35 | 0 | 35 | 35 | **29** | 0.829 | 2.139 | 1.645 |
-| openevolve | L3 | 9 models | 8 with a combination | | | | **8** | 0.889 | 1.548 (training step) | 1.118 (training step, the same 8 models) |
-| gepa | L1 | 36 | 36 | 0 | 36 | 35 | **35** | 0.972 | 1.745 | 1.544 |
-| gepa | L2 | 35 | 35 | 0 | 34 | 34 | **27** | 0.771 | 1.852 | 1.475 |
-| gepa | L3 | 9 models | 8 with a combination | | | | **7** | 0.778 | 1.190 (training step) | 0.874 (training step, the same 7 models) |
+| agent | models | level | configurations | submitted | violation | executable | Gate 1 | accepted | coverage | × eager | × torch.compile |
+|---|---|---|---|---|---|---|---|---|---|---|---|
+| evograd | 9 | L1 | 36 | 34 | 0 | 34 | 34 | **34** | 0.944 | 1.944 | 1.508 |
+| evograd | 9 | L2 | 35 | 34 | 0 | 34 | 34 | **28** | 0.800 | 1.638 | 1.252 |
+| evograd | 9 | L3 | 9 models | 7 with a combination | | | | **7** | 0.778 | 1.250 (training step) | 0.908 (training step, the same 7 models) |
+| openevolve | 9 | L1 | 36 | 36 | 0 | 35 | 35 | **35** | 0.972 | 1.632 | 1.466 |
+| openevolve | 9 | L2 | 35 | 35 | 0 | 35 | 35 | **29** | 0.829 | 2.139 | 1.645 |
+| openevolve | 9 | L3 | 9 models | 8 with a combination | | | | **8** | 0.889 | 1.548 (training step) | 1.118 (training step, the same 8 models) |
+| gepa | 9 | L1 | 36 | 36 | 0 | 36 | 35 | **35** | 0.972 | 1.745 | 1.544 |
+| gepa | 9 | L2 | 35 | 35 | 0 | 34 | 34 | **27** | 0.771 | 1.852 | 1.475 |
+| gepa | 9 | L3 | 9 models | 8 with a combination | | | | **7** | 0.778 | 1.190 (training step) | 0.874 (training step, the same 7 models) |
+| codex | 8 | L1 | 28 | 28 | 0 | 28 | 28 | **28** | 1.000 | 1.576 | 1.311 |
+| codex | 8 | L2 | 28 | 27 | 0 | 27 | 27 | **24** | 0.857 | 1.656 | 1.364 |
+| codex | 8 | L3 | 8 models | 5 with a combination | | | | **5** | 0.625 | 1.201 (training step) | 0.818 (training step, the same 4 models) |
+| kernelagent | 6 | L1 | 19 | 17 | 0 | 17 | 17 | **17** | 0.895 | 1.559 | 1.138 |
+| kernelagent | 6 | L2 | 21 | 14 | 0 | 14 | 14 | **13** | 0.619 | 0.779 | 0.768 |
+| kernelagent | 6 | L3 | 6 models | 4 with a combination | | | | **4** | 0.667 | 1.078 (training step) | 0.696 (training step, the same 3 models) |
+| adopt_gepa | 8 | L1 | 28 | 27 | 0 | 27 | 27 | **27** | 0.964 | 2.182 | 1.541 |
+| adopt_gepa | 8 | L2 | 28 | 27 | 0 | 27 | 26 | **25** | 0.893 | 1.774 | 1.422 |
+| adopt_gepa | 8 | L3 | 8 models | 8 with a combination | | | | **7** | 0.875 | 1.272 (training step) | 0.911 (training step, the same 7 models) |
+| adopt_codex | 7 | L1 | 20 | 19 | 0 | 19 | 19 | **19** | 0.950 | 1.857 | 1.368 |
+| adopt_codex | 7 | L2 | 22 | 21 | 0 | 21 | 21 | **19** | 0.864 | 1.622 | 1.427 |
+| adopt_codex | 7 | L3 | 7 models | 5 with a combination | | | | **5** | 0.714 | 1.242 (training step) | 0.887 (training step, the same 5 models) |
+| adopt_kernelagent | 7 | L1 | 20 | 19 | 0 | 19 | 19 | **19** | 0.950 | 1.671 | 1.248 |
+| adopt_kernelagent | 7 | L2 | 22 | 21 | 0 | 21 | 21 | **21** | 0.955 | 1.533 | 1.225 |
+| adopt_kernelagent | 7 | L3 | 7 models | 7 with a combination | | | | **7** | 1.000 | 1.193 (training step) | 0.901 (training step, the same 7 models) |
 
-Peak-memory ratio of the accepted combinations against eager (geomean): evograd 0.986, openevolve 0.892, gepa 0.948.
+Peak-memory ratio of the accepted combinations against eager (geomean): evograd 0.986, openevolve 0.892, gepa 0.948, codex 0.955, kernelagent 0.978, adopt_gepa 0.974, adopt_codex 0.965, adopt_kernelagent 0.944.
+
+## Seeded against unseeded search
+
+Each pair is one search method with and without the compiler seed, pooled over the models for which both have a record (`protocol.summarize` over those models only). The L3 geomean is over the models where both have an accepted combination.
+
+| search | models | method | submitted | accepted | L1 accepted, × eager | L2 accepted, × eager | models with an accepted combination | L3 × eager, paired models |
+|---|---|---|---|---|---|---|---|---|
+| OpenEvolve | 9 | openevolve | 71 | 64 | 35, 1.632 | 29, 2.139 | 8 | 1.645 (7 models) |
+| OpenEvolve | 9 | evograd | 68 | 62 | 34, 1.944 | 28, 1.638 | 7 | 1.250 (7 models) |
+| GEPA | 8 | gepa | 56 | 51 | 28, 1.894 | 23, 1.711 | 6 | 1.218 (5 models) |
+| GEPA | 8 | adopt_gepa | 54 | 52 | 27, 2.182 | 25, 1.774 | 7 | 1.301 (5 models) |
+| Codex | 7 | codex | 42 | 40 | 20, 1.649 | 20, 1.628 | 4 | 1.254 (4 models) |
+| Codex | 7 | adopt_codex | 40 | 38 | 19, 1.857 | 19, 1.622 | 5 | 1.302 (4 models) |
+| KernelAgent | 6 | kernelagent | 31 | 30 | 17, 1.559 | 13, 0.779 | 4 | 1.078 (4 models) |
+| KernelAgent | 6 | adopt_kernelagent | 39 | 39 | 19, 1.671 | 20, 1.390 | 6 | 1.274 (4 models) |
+
+Training-step speedup of the accepted combination against eager, per model ("none": no accepted combination; blank: no record):
+
+| model | openevolve | evograd | gepa | adopt_gepa | codex | adopt_codex | kernelagent | adopt_kernelagent |
+|---|---|---|---|---|---|---|---|---|
+| convnextv2_tiny | 1.011 | none | none | 1.033 | none | none | none | 1.151 |
+| dit_s_2 | 1.149 | 1.144 | 1.136 | 1.148 | 1.139 | 1.605 | none | 1.124 |
+| torchrec_dlrm | none | none | 1.071 | 1.008 | none | none |  | 1.008 |
+| qwen3_0_6b | 1.430 | 1.494 | 1.776 | 1.446 | none | 1.028 | 1.070 | 1.260 |
+| llama_3_2_1b | 1.228 | 1.212 | 1.204 | 1.213 | 1.198 | 1.195 | 1.092 | 1.223 |
+| qwen2_vl_2b | 1.161 | 1.086 | 1.245 | none | 1.335 | 1.153 | 1.111 | 1.288 |
+| olmoe_1b_7b | 1.364 | 1.137 | none | 1.396 | 1.358 | 1.300 | 1.042 | 1.329 |
+| qwen3_5_4b | 9.616 | 1.834 | 1.029 | 1.836 | 1.010 |  |  |  |
+| megafold | 1.061 | 1.018 | 1.012 |  |  |  |  |  |
 
 ## Per model and agent
 
@@ -99,30 +188,75 @@ Peak-memory ratio of the accepted combinations against eager (geomean): evograd 
 | convnextv2_tiny | evograd | 3 | **3** | 0.995 / 1.541 | 2 | 2 | **2** | 0.843 / 1.142 |
 | convnextv2_tiny | openevolve | 3 | **3** | 0.882 / 1.315 | 2 | 2 | **2** | 0.804 / 1.066 |
 | convnextv2_tiny | gepa | 3 | **3** | 0.833 / 1.340 | 2 | 2 | **2** | 0.897 / 1.203 |
+| convnextv2_tiny | codex | 3 | **3** | 1.038 / 1.291 | 2 | 2 | **2** | 0.932 / 1.170 |
+| convnextv2_tiny | kernelagent | 3 | **3** | 0.930 / 1.171 | 2 | 2 | **2** | 0.997 / 1.239 |
+| convnextv2_tiny | adopt_gepa | 3 | **3** | 1.121 / 1.448 | 2 | 2 | **2** | 0.963 / 1.228 |
+| convnextv2_tiny | adopt_codex | 3 | **3** | 0.851 / 1.334 | 2 | 2 | **2** | 0.794 / 1.061 |
+| convnextv2_tiny | adopt_kernelagent | 3 | **3** | 0.784 / 1.213 | 2 | 2 | **2** | 1.089 / 1.443 |
 | dit_s_2 | evograd | 0 | **0** | — / — | 3 | 3 | **3** | 1.694 / 1.107 |
 | dit_s_2 | openevolve | 0 | **0** | — / — | 3 | 3 | **3** | 1.740 / 1.166 |
 | dit_s_2 | gepa | 0 | **0** | — / — | 3 | 3 | **2** | 2.154 / 1.145 |
+| dit_s_2 | codex | 0 | **0** | — / — | 3 | 3 | **3** | 1.466 / 0.975 |
+| dit_s_2 | kernelagent | 0 | **0** | — / — | 2 | 2 | **2** | 0.764 / 0.735 |
+| dit_s_2 | adopt_gepa | 0 | **0** | — / — | 3 | 2 | **2** | 2.156 / 1.145 |
+| dit_s_2 | adopt_codex | 0 | **0** | — / — | 3 | 3 | **3** | 2.220 / 1.491 |
+| dit_s_2 | adopt_kernelagent | 0 | **0** | — / — | 3 | 3 | **3** | 1.456 / 0.977 |
 | torchrec_dlrm | evograd | 0 | **0** | — / — | 1 | 1 | **1** | 1.125 / 1.227 |
 | torchrec_dlrm | openevolve | 1 | **1** | 0.832 / 2.247 | 1 | 1 | **1** | 3.526 / 3.764 |
 | torchrec_dlrm | gepa | 1 | **1** | 0.923 / 2.408 | 1 | 1 | **1** | 3.189 / 3.665 |
+| torchrec_dlrm | codex | 1 | **1** | 1.065 / 2.271 | 1 | 1 | **1** | 3.120 / 3.497 |
+| torchrec_dlrm | kernelagent | no record | | | | | | |
+| torchrec_dlrm | adopt_gepa | 0 | **0** | — / — | 1 | 1 | **1** | 3.255 / 3.726 |
+| torchrec_dlrm | adopt_codex | 0 | **0** | — / — | 1 | 1 | **1** | 3.284 / 4.075 |
+| torchrec_dlrm | adopt_kernelagent | 0 | **0** | — / — | 1 | 1 | **1** | 3.052 / 3.006 |
 | qwen3_0_6b | evograd | 4 | **4** | 1.923 / 1.409 | 4 | 4 | **3** | 1.788 / 1.413 |
 | qwen3_0_6b | openevolve | 4 | **4** | 1.895 / 1.351 | 4 | 4 | **3** | 1.349 / 1.102 |
 | qwen3_0_6b | gepa | 4 | **4** | 1.843 / 1.371 | 4 | 4 | **3** | 1.654 / 1.331 |
+| qwen3_0_6b | codex | 4 | **4** | 1.831 / 1.344 | 4 | 4 | **2** | 1.421 / 1.276 |
+| qwen3_0_6b | kernelagent | 3 | **3** | 1.785 / 1.216 | 3 | 3 | **2** | 1.359 / 1.284 |
+| qwen3_0_6b | adopt_gepa | 4 | **4** | 2.019 / 1.474 | 4 | 4 | **3** | 1.684 / 1.321 |
+| qwen3_0_6b | adopt_codex | 4 | **4** | 2.075 / 1.476 | 4 | 4 | **2** | 1.202 / 1.150 |
+| qwen3_0_6b | adopt_kernelagent | 4 | **4** | 1.605 / 1.160 | 4 | 4 | **4** | 1.515 / 1.090 |
 | llama_3_2_1b | evograd | 4 | **4** | 2.381 / 1.387 | 3 | 3 | **3** | 1.484 / 1.230 |
 | llama_3_2_1b | openevolve | 4 | **4** | 2.361 / 1.366 | 3 | 3 | **3** | 1.458 / 1.204 |
 | llama_3_2_1b | gepa | 4 | **4** | 2.568 / 1.394 | 3 | 3 | **3** | 1.351 / 1.111 |
+| llama_3_2_1b | codex | 4 | **4** | 2.217 / 1.389 | 3 | 3 | **3** | 1.454 / 1.236 |
+| llama_3_2_1b | kernelagent | 4 | **4** | 1.815 / 1.138 | 2 | 2 | **2** | 0.644 / 0.584 |
+| llama_3_2_1b | adopt_gepa | 4 | **4** | 2.465 / 1.475 | 3 | 3 | **3** | 1.477 / 1.238 |
+| llama_3_2_1b | adopt_codex | 4 | **4** | 2.395 / 1.384 | 3 | 3 | **3** | 1.375 / 1.146 |
+| llama_3_2_1b | adopt_kernelagent | 4 | **4** | 2.344 / 1.344 | 3 | 3 | **3** | 1.323 / 1.100 |
 | qwen2_vl_2b | evograd | 4 | **4** | 0.901 / 1.666 | 5 | 5 | **5** | 1.293 / 1.297 |
 | qwen2_vl_2b | openevolve | 4 | **4** | 0.763 / 1.606 | 6 | 6 | **6** | 1.163 / 1.266 |
 | qwen2_vl_2b | gepa | 4 | **4** | 0.704 / 1.562 | 6 | 6 | **6** | 1.264 / 1.364 |
+| qwen2_vl_2b | codex | 4 | **4** | 0.902 / 1.517 | 6 | 6 | **6** | 1.118 / 1.171 |
+| qwen2_vl_2b | kernelagent | 4 | **4** | 0.753 / 1.242 | 3 | 3 | **3** | 1.602 / 1.532 |
+| qwen2_vl_2b | adopt_gepa | 4 | **4** | 0.982 / 1.588 | 5 | 5 | **5** | 1.361 / 1.383 |
+| qwen2_vl_2b | adopt_codex | 4 | **4** | 0.812 / 1.551 | 5 | 5 | **5** | 1.286 / 1.334 |
+| qwen2_vl_2b | adopt_kernelagent | 4 | **4** | 0.763 / 1.574 | 5 | 5 | **5** | 1.153 / 1.227 |
 | olmoe_1b_7b | evograd | 4 | **4** | 2.228 / 1.277 | 3 | 3 | **2** | 1.603 / 1.121 |
 | olmoe_1b_7b | openevolve | 4 | **4** | 2.082 / 1.189 | 3 | 3 | **3** | 1.565 / 1.100 |
 | olmoe_1b_7b | gepa | 4 | **4** | 2.436 / 1.405 | 3 | 3 | **2** | 1.687 / 1.110 |
+| olmoe_1b_7b | codex | 4 | **4** | 2.144 / 1.273 | 3 | 3 | **3** | 1.592 / 1.160 |
+| olmoe_1b_7b | kernelagent | 3 | **3** | 2.301 / 1.153 | 2 | 2 | **2** | 0.663 / 0.520 |
+| olmoe_1b_7b | adopt_gepa | 4 | **4** | 2.269 / 1.332 | 3 | 3 | **3** | 1.661 / 1.179 |
+| olmoe_1b_7b | adopt_codex | 4 | **4** | 2.416 / 1.347 | 3 | 3 | **3** | 1.543 / 1.065 |
+| olmoe_1b_7b | adopt_kernelagent | 4 | **4** | 2.392 / 1.324 | 3 | 3 | **3** | 1.603 / 1.091 |
 | qwen3_5_4b | evograd | 8 | **8** | 2.497 / 1.770 | 6 | 6 | **5** | 1.684 / 1.121 |
 | qwen3_5_4b | openevolve | 8 | **8** | 2.143 / 1.560 | 6 | 6 | **5** | 2.162 / 1.474 |
 | qwen3_5_4b | gepa | 8 | **8** | 2.222 / 1.537 | 6 | 5 | **4** | 1.551 / 1.083 |
+| qwen3_5_4b | codex | 8 | **8** | 1.747 / 1.238 | 5 | 5 | **4** | 1.527 / 1.107 |
+| qwen3_5_4b | kernelagent | no record | | | | | | |
+| qwen3_5_4b | adopt_gepa | 8 | **8** | 2.404 / 1.667 | 6 | 6 | **6** | 1.663 / 1.141 |
+| qwen3_5_4b | adopt_codex | not finished | | | | | | |
+| qwen3_5_4b | adopt_kernelagent | not finished | | | | | | |
 | megafold | evograd | 7 | **7** | 0.904 / 1.312 | 7 | 7 | **4** | 2.565 / 1.369 |
 | megafold | openevolve | 8 | **7** | 0.828 / 1.216 | 7 | 7 | **3** | 2.662 / 1.298 |
 | megafold | gepa | 8 | **7** | 0.839 / 1.227 | 7 | 7 | **4** | 2.801 / 1.630 |
+| megafold | codex | no record | | | | | | |
+| megafold | kernelagent | no record | | | | | | |
+| megafold | adopt_gepa | no record | | | | | | |
+| megafold | adopt_codex | not finished | | | | | | |
+| megafold | adopt_kernelagent | not finished | | | | | | |
 
 ## Level 3: combinations
 
@@ -131,27 +265,63 @@ Peak-memory ratio of the accepted combinations against eager (geomean): evograd 
 | convnextv2_tiny | evograd | gh066 | — (none qualified) | — / — | — | — | 28.1 | — | 1.261 [1.249, 1.273] | — |
 | convnextv2_tiny | openevolve | gh113 | `convnextv2_tiny_convnext_mlp/convnextv2.encoder.stages.2.layers` | passed / passed | 1.011 [1.005, 1.015] | 0.89 | 30.6 | 30.3 | 1.306 [1.298, 1.310] | 0.774 |
 | convnextv2_tiny | gepa | gh152 | — (none qualified) | — / — | — | — | 29.3 | — | 1.219 [1.213, 1.235] | — |
+| convnextv2_tiny | codex | gh027 | — (none qualified) | — / — | — | — | 30.1 | — | 1.206 [1.200, 1.212] | — |
+| convnextv2_tiny | kernelagent | gh027 | — (none qualified) | — / — | — | — | 29.7 | — | 1.159 [1.149, 1.172] | — |
+| convnextv2_tiny | adopt_gepa | gh041 | `convnextv2_tiny_convnext_mlp/convnextv2.encoder.stages.2.layers` | passed / passed | 1.033 [1.024, 1.041] | 0.88 | 28.6 | 27.7 | 1.217 [1.207, 1.228] | 0.849 |
+| convnextv2_tiny | adopt_codex | gh152 | — (none qualified) | — / — | — | — | 29.2 | — | 1.219 [1.215, 1.224] | — |
+| convnextv2_tiny | adopt_kernelagent | gh023 | `convnextv2_tiny_convnext_mlp/convnextv2.encoder.stages.2.layers` | passed / passed | 1.151 [1.080, 1.154] | 0.89 | 29.8 | 25.9 | 1.288 [1.283, 1.292] | 0.894 |
 | dit_s_2 | evograd | gh066 | `dit_s_2_dit_adaln_residual/blocks.residual`, `dit_s_2_dit_attention/blocks.attention`, `dit_s_2_dit_mlp/blocks.mlp` | passed / passed | 1.144 [1.142, 1.146] | 0.91 | 287.6 | 251.3 | 1.140 [1.138, 1.142] | 1.003 |
 | dit_s_2 | openevolve | gh113 | `dit_s_2_dit_adaln_residual/blocks.residual`, `dit_s_2_dit_attention/blocks.attention`, `dit_s_2_dit_mlp/blocks.mlp` | passed / passed | 1.149 [1.147, 1.152] | 0.81 | 288.8 | 251.5 | 1.139 [1.137, 1.140] | 1.009 |
 | dit_s_2 | gepa | gh027 | `dit_s_2_dit_adaln_residual/blocks.residual`, `dit_s_2_dit_attention/blocks.attention` | passed / passed | 1.136 [1.135, 1.137] | 0.91 | 289.3 | 254.6 | 1.137 [1.136, 1.137] | 0.999 |
+| dit_s_2 | codex | gh027 | `dit_s_2_dit_adaln_residual/blocks.residual`, `dit_s_2_dit_attention/blocks.attention` | passed / passed | 1.139 [1.137, 1.140] | 0.91 | 292.0 | 256.4 | 1.138 [1.137, 1.139] | 1.001 |
+| dit_s_2 | kernelagent | gh027 | — (none qualified) | — / — | — | — | 292.0 | — | 1.137 [1.135, 1.140] | — |
+| dit_s_2 | adopt_gepa | gh041 | `dit_s_2_dit_adaln_residual/blocks.residual`, `dit_s_2_dit_attention/blocks.attention` | passed / passed | 1.148 [1.146, 1.150] | 0.91 | 292.8 | 255.0 | 1.135 [1.133, 1.138] | 1.012 |
+| dit_s_2 | adopt_codex | gh152 | `dit_s_2_dit_adaln_residual/blocks.residual`, `dit_s_2_dit_mlp/blocks.mlp` | passed / passed | 1.605 [1.603, 1.606] | 0.92 | 288.8 | 180.0 | 1.139 [1.137, 1.139] | 1.409 |
+| dit_s_2 | adopt_kernelagent | gh023 | `dit_s_2_dit_adaln_residual/blocks.residual`, `dit_s_2_dit_attention/blocks.attention`, `dit_s_2_dit_mlp/blocks.mlp` | passed / passed | 1.124 [1.123, 1.126] | 0.91 | 288.9 | 256.9 | 1.136 [1.133, 1.138] | 0.990 |
 | torchrec_dlrm | evograd | gh113 | — (none qualified) | — / — | — | — | 7.5 | — | 1.022 [1.011, 1.045] | — |
 | torchrec_dlrm | openevolve | gh113 | — (none qualified) | — / — | — | — | 7.6 | — | 1.046 [1.035, 1.086] | — |
 | torchrec_dlrm | gepa | gh027 | `torchrec_dlrm_dlrm_interaction/interaction` | passed / passed | 1.071 [1.052, 1.088] | 1.00 | 7.9 | 7.3 | 1.079 [1.061, 1.097] | 0.993 |
+| torchrec_dlrm | codex | gh017 | — (none qualified) | — / — | — | — | 7.5 | — | 1.086 [1.080, 1.091] | — |
+| torchrec_dlrm | adopt_gepa | gh041 | `torchrec_dlrm_dlrm_interaction/interaction` | passed / passed | 1.008 [1.003, 1.018] | 1.00 | 7.6 | 7.5 | 1.069 [1.063, 1.078] | 0.943 |
+| torchrec_dlrm | adopt_codex | gh080 | — (none qualified) | — / — | — | — | 7.8 | — | 1.083 [1.069, 1.094] | — |
+| torchrec_dlrm | adopt_kernelagent | gh080 | `torchrec_dlrm_dlrm_interaction/interaction` | passed / passed | 1.008 [1.000, 1.018] | 1.00 | 7.6 | 7.5 | 1.035 [1.025, 1.046] | 0.974 |
 | qwen3_0_6b | evograd | gh109 | `qwen3_attention_block/attention_block`, `qwen3_swiglu_mlp/swiglu_mlp` | passed / passed | 1.494 [1.491, 1.499] | 0.85 | 132.0 | 88.3 | 2.097 [2.090, 2.104] | 0.712 |
 | qwen3_0_6b | openevolve | gh113 | `fused_add_rms_norm/residual_rmsnorm`, `qwen3_attention_block/attention_block`, `qwen3_swiglu_mlp/swiglu_mlp` | passed / passed | 1.430 [1.419, 1.440] | 0.84 | 138.7 | 97.0 | 2.255 [2.229, 2.266] | 0.634 |
 | qwen3_0_6b | gepa | gh027 | `fused_add_rms_norm/residual_rmsnorm`, `qwen3_attention_block/attention_block`, `qwen3_swiglu_mlp/swiglu_mlp` | passed / passed | 1.776 [1.773, 1.781] | 0.85 | 130.5 | 73.5 | 2.159 [2.153, 2.167] | 0.823 |
+| qwen3_0_6b | codex | gh152 | — (none qualified) | — / — | — | — | 144.5 | — | 2.101 [2.071, 2.137] | — |
+| qwen3_0_6b | kernelagent | gh152 | `qwen3_swiglu_mlp/swiglu_mlp` | passed / passed | 1.070 [1.055, 1.093] | 0.96 | 144.1 | 134.7 | 2.112 [2.038, 2.185] | 0.507 |
+| qwen3_0_6b | adopt_gepa | gh041 | `fused_add_rms_norm/residual_rmsnorm`, `qwen3_attention_block/attention_block` | passed / passed | 1.446 [1.437, 1.456] | 0.88 | 127.4 | 88.1 | 2.073 [2.058, 2.092] | 0.698 |
+| qwen3_0_6b | adopt_codex | gh152 | `fused_add_rms_norm/residual_rmsnorm` | passed / passed | 1.028 [1.022, 1.034] | 0.95 | 129.3 | 125.8 | 2.117 [2.105, 2.129] | 0.486 |
+| qwen3_0_6b | adopt_kernelagent | gh023 | `qwen3_attention_block/attention_block` | passed / passed | 1.260 [1.251, 1.264] | 0.93 | 129.4 | 102.7 | 2.007 [1.988, 2.030] | 0.628 |
 | llama_3_2_1b | evograd | gh109 | `llama3_attention_block/attention_block`, `llama3_residual_rmsnorm/residual_rmsnorm`, `llama3_swiglu_mlp/swiglu_mlp` | passed / passed | 1.212 [1.209, 1.215] | 0.91 | 111.8 | 92.3 | 1.281 [1.278, 1.285] | 0.946 |
 | llama_3_2_1b | openevolve | gh113 | `llama3_attention_block/attention_block`, `llama3_residual_rmsnorm/residual_rmsnorm`, `llama3_swiglu_mlp/swiglu_mlp` | passed / passed | 1.228 [1.224, 1.230] | 0.91 | 112.9 | 92.0 | 1.289 [1.286, 1.292] | 0.952 |
 | llama_3_2_1b | gepa | gh027 | `llama3_attention_block/attention_block`, `llama3_residual_rmsnorm/residual_rmsnorm`, `llama3_swiglu_mlp/swiglu_mlp` | passed / passed | 1.204 [1.199, 1.208] | 0.90 | 113.2 | 94.0 | 1.272 [1.268, 1.276] | 0.946 |
+| llama_3_2_1b | codex | gh027 | `llama3_attention_block/attention_block`, `llama3_residual_rmsnorm/residual_rmsnorm`, `llama3_swiglu_mlp/swiglu_mlp` | passed / passed | 1.198 [1.196, 1.202] | 0.91 | 113.5 | 94.7 | 1.280 [1.278, 1.284] | 0.936 |
+| llama_3_2_1b | kernelagent | gh027 | `llama3_residual_rmsnorm/residual_rmsnorm` | passed / passed | 1.092 [1.089, 1.094] | 0.95 | 113.5 | 103.9 | 1.281 [1.279, 1.283] | 0.852 |
+| llama_3_2_1b | adopt_gepa | gh041 | `llama3_attention_block/attention_block`, `llama3_residual_rmsnorm/residual_rmsnorm`, `llama3_swiglu_mlp/swiglu_mlp` | passed / passed | 1.213 [1.210, 1.216] | 0.91 | 113.8 | 93.8 | 1.277 [1.275, 1.283] | 0.949 |
+| llama_3_2_1b | adopt_codex | gh133 | `llama3_attention_block/attention_block`, `llama3_residual_rmsnorm/residual_rmsnorm` | passed / passed | 1.195 [1.191, 1.200] | 0.96 | 111.7 | 93.5 | 1.295 [1.291, 1.299] | 0.923 |
+| llama_3_2_1b | adopt_kernelagent | gh023 | `llama3_attention_block/attention_block`, `llama3_residual_rmsnorm/residual_rmsnorm`, `llama3_swiglu_mlp/swiglu_mlp` | passed / passed | 1.223 [1.215, 1.227] | 0.90 | 113.8 | 93.1 | 1.292 [1.284, 1.298] | 0.946 |
 | qwen2_vl_2b | evograd | gh109 | `qwen2_vl_2b_vision_attention/model.visual.blocks.attn` | passed / passed | 1.086 [1.075, 1.093] | 1.00 | 225.0 | 207.2 | 1.294 [1.288, 1.300] | 0.839 |
 | qwen2_vl_2b | openevolve | gh152 | `qwen2_vl_2b_text_attention_block/model.language_model.layers.self_attn`, `qwen2_vl_2b_vision_attention/model.visual.blocks.attn` | passed / passed | 1.161 [1.151, 1.170] | 1.00 | 212.7 | 183.2 | 1.209 [1.198, 1.224] | 0.961 |
 | qwen2_vl_2b | gepa | gh009 | `qwen2_vl_2b_text_attention_block/model.language_model.layers.self_attn`, `qwen2_vl_2b_vision_attention/model.visual.blocks.attn` | passed / passed | 1.245 [1.240, 1.250] | 1.00 | 215.2 | 172.9 | 1.300 [1.296, 1.303] | 0.958 |
+| qwen2_vl_2b | codex | gh126 | `qwen2_vl_2b_text_attention_block/model.language_model.layers.self_attn`, `qwen2_vl_2b_text_mlp/model.language_model.layers.mlp`, `qwen2_vl_2b_text_residual_rmsnorm/model.language_model.layers.post_attention_layernorm`, `qwen2_vl_2b_vision_attention/model.visual.blocks.attn`, `qwen2_vl_2b_vision_mlp/model.visual.blocks.mlp` | passed / passed | 1.335 [1.322, 1.369] | 1.00 | 215.9 | 161.8 | — | — |
+| qwen2_vl_2b | kernelagent | gh126 | `qwen2_vl_2b_text_mlp/model.language_model.layers.mlp`, `qwen2_vl_2b_text_residual_rmsnorm/model.language_model.layers.post_attention_layernorm`, `qwen2_vl_2b_vision_mlp/model.visual.blocks.mlp` | passed / passed | 1.111 [1.099, 1.116] | 1.00 | 210.3 | 189.3 | — | — |
+| qwen2_vl_2b | adopt_gepa | gh041 | `qwen2_vl_2b_text_residual_rmsnorm/model.language_model.layers.post_attention_layernorm`, `qwen2_vl_2b_vision_attention/model.visual.blocks.attn` | failed / passed | 1.138 [1.119, 1.147] | 1.00 | 199.7 | 175.4 | — | — |
+| qwen2_vl_2b | adopt_codex | gh080 | `qwen2_vl_2b_text_residual_rmsnorm/model.language_model.layers.post_attention_layernorm`, `qwen2_vl_2b_vision_attention/model.visual.blocks.attn` | passed / passed | 1.153 [1.142, 1.167] | 1.00 | 227.0 | 196.8 | 1.298 [1.286, 1.309] | 0.888 |
+| qwen2_vl_2b | adopt_kernelagent | gh152 | `qwen2_vl_2b_text_mlp/model.language_model.layers.mlp`, `qwen2_vl_2b_text_residual_rmsnorm/model.language_model.layers.post_attention_layernorm`, `qwen2_vl_2b_vision_attention/model.visual.blocks.attn`, `qwen2_vl_2b_vision_mlp/model.visual.blocks.mlp` | passed / passed | 1.288 [1.284, 1.290] | 1.00 | 230.6 | 179.1 | 1.357 [1.348, 1.359] | 0.949 |
 | olmoe_1b_7b | evograd | gh083 | `olmoe_attention_block/attention_block`, `olmoe_residual_rmsnorm/residual_rmsnorm` | passed / passed | 1.137 [1.135, 1.138] | 1.00 | 258.0 | 226.9 | 1.334 [1.332, 1.336] | 0.852 |
 | olmoe_1b_7b | openevolve | gh152 | `olmoe_attention_block/attention_block`, `olmoe_moe_experts/moe_experts`, `olmoe_residual_rmsnorm/residual_rmsnorm` | passed / passed | 1.364 [1.362, 1.400] | 1.00 | 260.2 | 190.8 | 1.330 [1.329, 1.366] | 1.025 |
 | olmoe_1b_7b | gepa | gh079 | `olmoe_attention_block/attention_block`, `olmoe_moe_experts/moe_experts` | passed / failed | 1.298 [1.256, 1.334] | 1.00 | 262.8 | 202.5 | 1.351 [1.335, 1.389] | 0.961 |
+| olmoe_1b_7b | codex | gh017 | `olmoe_attention_block/attention_block`, `olmoe_moe_experts/moe_experts`, `olmoe_residual_rmsnorm/residual_rmsnorm` | passed / passed | 1.358 [1.355, 1.399] | 1.00 | 260.6 | 191.9 | 1.333 [1.329, 1.373] | 1.019 |
+| olmoe_1b_7b | kernelagent | gh017 | `olmoe_residual_rmsnorm/residual_rmsnorm` | passed / passed | 1.042 [1.039, 1.063] | 1.00 | 260.5 | 250.0 | 1.337 [1.331, 1.366] | 0.780 |
+| olmoe_1b_7b | adopt_gepa | gh041 | `olmoe_attention_block/attention_block`, `olmoe_moe_experts/moe_experts`, `olmoe_residual_rmsnorm/residual_rmsnorm` | passed / passed | 1.396 [1.387, 1.425] | 1.00 | 263.0 | 188.4 | 1.344 [1.334, 1.373] | 1.039 |
+| olmoe_1b_7b | adopt_codex | gh023 | `olmoe_attention_block/attention_block`, `olmoe_moe_experts/moe_experts`, `olmoe_residual_rmsnorm/residual_rmsnorm` | passed / passed | 1.300 [1.266, 1.310] | 1.00 | 259.9 | 199.8 | 1.328 [1.326, 1.332] | 0.979 |
+| olmoe_1b_7b | adopt_kernelagent | gh151 | `olmoe_attention_block/attention_block`, `olmoe_moe_experts/moe_experts`, `olmoe_residual_rmsnorm/residual_rmsnorm` | passed / passed | 1.329 [1.328, 1.330] | 1.00 | 254.7 | 191.6 | 1.341 [1.340, 1.342] | 0.991 |
 | qwen3_5_4b | evograd | gh011 | `qwen3_5_gated_delta_rule/gated_delta_rule` | passed / passed | 1.834 [1.820, 1.848] | 1.30 | 2522.5 | 1375.2 | 1.806 [1.799, 1.810] | 1.016 |
 | qwen3_5_4b | openevolve | gh011 | `qwen3_5_attention_block/attention_block`, `qwen3_5_gated_delta_rule/gated_delta_rule`, `qwen3_5_residual_rmsnorm/residual_rmsnorm` | passed / passed | 9.616 [9.371, 9.859] | 0.73 | 2894.6 | 301.0 | 2.013 [1.962, 2.062] | 4.777 |
 | qwen3_5_4b | gepa | gh011 | `qwen3_5_attention_block/attention_block` | passed / passed | 1.029 [1.024, 1.032] | 0.99 | 2672.7 | 2597.7 | 2.071 [1.929, 2.085] | 0.497 |
+| qwen3_5_4b | codex | gh009 | `qwen3_5_gdn_norm_out/gdn_norm_out` | passed / passed | 1.010 [1.001, 1.016] | 0.96 | 2381.7 | 2358.3 | 2.149 [2.105, 2.162] | 0.470 |
+| qwen3_5_4b | adopt_gepa | gh006 | `qwen3_5_gated_delta_rule/gated_delta_rule` | passed / passed | 1.836 [1.766, 1.936] | 1.30 | 2895.5 | 1577.3 | 1.967 [1.917, 2.119] | 0.933 |
 | megafold | evograd | gh118 | `megafold_msa_pair_weighted_averaging/msa_module.layers.0`, `megafold_triangle_attention_ending/msa_module.layers.0.tri_attn_ending`, `megafold_triangle_multiplication_outgoing/msa_module.layers.0.tri_mult_outgoing` | passed / not_applicable | 1.018 [1.012, 1.024] | 1.00 | 13065.6 | 12836.2 | 0.979 [0.965, 0.993] | 1.039 |
 | megafold | openevolve | gh118 | `megafold_triangle_attention_ending/msa_module.layers.0.tri_attn_ending`, `megafold_triangle_attention_starting/msa_module.layers.0.tri_attn_starting`, `megafold_triangle_multiplication_outgoing/msa_module.layers.0.tri_mult_outgoing` | passed / not_applicable | 1.061 [1.056, 1.067] | 1.00 | 13281.8 | 12512.7 | 0.965 [0.956, 0.975] | 1.100 |
 | megafold | gepa | gh118 | `megafold_evoattention/diffusion_module.token_transformer.layers.0.fn.attn.attend`, `megafold_triangle_attention_ending/msa_module.layers.0.tri_attn_ending` | passed / not_applicable | 1.012 [1.008, 1.016] | 1.00 | 13035.2 | 12882.8 | 0.954 [0.947, 0.962] | 1.060 |
@@ -168,21 +338,54 @@ Each submitted program counted once, at the first check it failed.
 | openevolve | L2 | 35 | 29 | 0 | 0 | 0 | 0 | 6 | 0 |
 | gepa | L1 | 36 | 35 | 0 | 0 | 1 | 0 | 0 | 0 |
 | gepa | L2 | 35 | 27 | 0 | 1 | 0 | 1 | 5 | 1 |
+| codex | L1 | 28 | 28 | 0 | 0 | 0 | 0 | 0 | 0 |
+| codex | L2 | 27 | 24 | 0 | 0 | 0 | 0 | 3 | 0 |
+| kernelagent | L1 | 17 | 17 | 0 | 0 | 0 | 0 | 0 | 0 |
+| kernelagent | L2 | 14 | 13 | 0 | 0 | 0 | 0 | 1 | 0 |
+| adopt_gepa | L1 | 27 | 27 | 0 | 0 | 0 | 0 | 0 | 0 |
+| adopt_gepa | L2 | 27 | 25 | 0 | 0 | 1 | 0 | 1 | 0 |
+| adopt_codex | L1 | 19 | 19 | 0 | 0 | 0 | 0 | 0 | 0 |
+| adopt_codex | L2 | 21 | 19 | 0 | 0 | 0 | 0 | 2 | 0 |
+| adopt_kernelagent | L1 | 19 | 19 | 0 | 0 | 0 | 0 | 0 | 0 |
+| adopt_kernelagent | L2 | 21 | 21 | 0 | 0 | 0 | 0 | 0 | 0 |
 
 | model | agent | case | L | verdict | detail |
 |---|---|---|---|---|---|
 | dit_s_2 | gepa | `dit_s_2_dit_mlp/blocks.mlp` | 2 | rejected at gate2_operator |  |
+| dit_s_2 | kernelagent | `dit_s_2_dit_adaln_residual/blocks.residual` | 2 | no submission |  |
+| dit_s_2 | adopt_gepa | `dit_s_2_dit_mlp/blocks.mlp` | 2 | rejected at gate1_payloads |  |
 | torchrec_dlrm | evograd | `embedding_bag/tables` | 1 | no submission | compiler seed failed; the case was not searched |
+| torchrec_dlrm | adopt_gepa | `embedding_bag/tables` | 1 | no submission |  |
+| torchrec_dlrm | adopt_codex | `embedding_bag/tables` | 1 | no submission | compiler seed failed; the case was not searched |
+| torchrec_dlrm | adopt_kernelagent | `embedding_bag/tables` | 1 | no submission | compiler seed failed; the case was not searched |
 | qwen3_0_6b | evograd | `qwen3_lm_head_ce/flce` | 2 | rejected at gate2_model |  |
 | qwen3_0_6b | openevolve | `qwen3_lm_head_ce/flce` | 2 | rejected at gate2_model |  |
 | qwen3_0_6b | gepa | `qwen3_lm_head_ce/flce` | 2 | rejected at gate2_model |  |
+| qwen3_0_6b | codex | `qwen3_attention_block/attention_block` | 2 | rejected at gate2_model |  |
+| qwen3_0_6b | codex | `qwen3_lm_head_ce/flce` | 2 | rejected at gate2_model |  |
+| qwen3_0_6b | kernelagent | `qwen3_attention_block/attention_block` | 2 | no submission |  |
+| qwen3_0_6b | kernelagent | `qwen3_lm_head_ce/flce` | 2 | rejected at gate2_model |  |
+| qwen3_0_6b | kernelagent | `rope/rope` | 1 | no submission |  |
+| qwen3_0_6b | adopt_gepa | `qwen3_lm_head_ce/flce` | 2 | rejected at gate2_model |  |
+| qwen3_0_6b | adopt_codex | `qwen3_attention_block/attention_block` | 2 | rejected at gate2_model |  |
+| qwen3_0_6b | adopt_codex | `qwen3_lm_head_ce/flce` | 2 | rejected at gate2_model |  |
+| llama_3_2_1b | kernelagent | `llama3_attention_block/attention_block` | 2 | no submission |  |
 | qwen2_vl_2b | evograd | `qwen2_vl_2b_text_attention_block/model.language_model.layers.self_attn` | 2 | no submission | compiler seed failed; the case was not searched |
+| qwen2_vl_2b | kernelagent | `qwen2_vl_2b_text_attention_block/model.language_model.layers.self_attn` | 2 | no submission |  |
+| qwen2_vl_2b | kernelagent | `qwen2_vl_2b_vision_attention/model.visual.blocks.attn` | 2 | no submission |  |
+| qwen2_vl_2b | kernelagent | `qwen2_vl_2b_vision_residual_layernorm/model.visual.blocks.norm2` | 2 | no submission |  |
+| qwen2_vl_2b | adopt_gepa | `qwen2_vl_2b_text_attention_block/model.language_model.layers.self_attn` | 2 | no submission |  |
+| qwen2_vl_2b | adopt_codex | `qwen2_vl_2b_text_attention_block/model.language_model.layers.self_attn` | 2 | no submission | compiler seed failed; the case was not searched |
+| qwen2_vl_2b | adopt_kernelagent | `qwen2_vl_2b_text_attention_block/model.language_model.layers.self_attn` | 2 | no submission | compiler seed failed; the case was not searched |
 | olmoe_1b_7b | evograd | `olmoe_moe_experts/moe_experts` | 2 | rejected at gate3 |  |
 | olmoe_1b_7b | gepa | `olmoe_residual_rmsnorm/residual_rmsnorm` | 2 | rejected at gate3 |  |
+| olmoe_1b_7b | kernelagent | `olmoe_attention_block/attention_block` | 2 | no submission |  |
 | qwen3_5_4b | evograd | `qwen3_5_gdn_in_proj/gdn_in_proj` | 2 | rejected at gate2_model |  |
 | qwen3_5_4b | openevolve | `qwen3_5_gdn_in_proj/gdn_in_proj` | 2 | rejected at gate2_model |  |
 | qwen3_5_4b | gepa | `qwen3_5_gated_delta_rule/gated_delta_rule` | 2 | not executable | CompilationError: at 23:16: |
 | qwen3_5_4b | gepa | `qwen3_5_gdn_in_proj/gdn_in_proj` | 2 | rejected at gate2_model |  |
+| qwen3_5_4b | codex | `qwen3_5_gated_delta_rule/gated_delta_rule` | 2 | no submission |  |
+| qwen3_5_4b | codex | `qwen3_5_gdn_in_proj/gdn_in_proj` | 2 | rejected at gate2_model |  |
 | megafold | evograd | `layernorm/pairformer.layers.0.1.fn.to_attn_bias` | 1 | no submission | compiler seed failed; the case was not searched |
 | megafold | evograd | `megafold_transition/msa_module.layers.0` | 2 | rejected at gate2_model |  |
 | megafold | evograd | `megafold_triangle_attention_starting/msa_module.layers.0.tri_attn_starting` | 2 | rejected at gate2_model |  |
@@ -220,6 +423,31 @@ Every submitted program, accepted or not: an executable program is timed whateve
 | gepa | `gelu/convnextv2.encoder.stages.2.layers.act` | 1 | accepted | 0.315 [0.306, 0.323] | 1.527 [1.501, 1.551] | 1.39 / 0.44 / 2.19 | — | — | — |  |
 | gepa | `grn/convnextv2.encoder.stages.0.layers.grn` | 1 | accepted | 4.905 [4.867, 4.972] | 1.280 [1.253, 1.296] | 0.89 / 4.35 / 1.17 | — | — | — |  |
 | gepa | `layernorm/convnextv2.encoder.stages.2.layers.layernorm` | 1 | accepted | 0.374 [0.369, 0.380] | 1.232 [1.219, 1.239] | 2.62 / 0.98 / 3.25 | — | — | — |  |
+| codex | `convnextv2_tiny_convnext_mlp/convnextv2.encoder.stages.2.layers` | 2 | accepted | 1.065 [1.058, 1.070] | 1.001 [0.996, 1.005] | 10.07 / 10.73 / 10.08 | 0.984 [0.980, 0.989] | 30.6 | 0.94 |  |
+| codex | `convnextv2_tiny_dwconv_layernorm/convnextv2.encoder.stages.2.layers` | 2 | accepted | 0.816 [0.811, 0.821] | 1.368 [1.359, 1.371] | 3.65 / 2.98 / 5.00 | 0.937 [0.935, 0.941] | 32.2 | 1.00 |  |
+| codex | `gelu/convnextv2.encoder.stages.2.layers.act` | 1 | accepted | 0.632 [0.622, 0.643] | 1.695 [1.678, 1.726] | 1.43 / 0.91 / 2.47 | — | — | — |  |
+| codex | `grn/convnextv2.encoder.stages.0.layers.grn` | 1 | accepted | 3.539 [3.483, 3.581] | 0.999 [0.991, 1.020] | 1.23 / 4.34 / 1.24 | — | — | — |  |
+| codex | `layernorm/convnextv2.encoder.stages.2.layers.layernorm` | 1 | accepted | 0.501 [0.495, 0.506] | 1.269 [1.253, 1.283] | 2.82 / 1.41 / 3.54 | — | — | — |  |
+| kernelagent | `convnextv2_tiny_convnext_mlp/convnextv2.encoder.stages.2.layers` | 2 | accepted | 1.139 [1.133, 1.143] | 1.075 [1.070, 1.077] | 9.35 / 10.65 / 10.05 | 0.964 [0.960, 0.967] | 30.9 | 0.94 |  |
+| kernelagent | `convnextv2_tiny_dwconv_layernorm/convnextv2.encoder.stages.2.layers` | 2 | accepted | 0.872 [0.867, 0.879] | 1.428 [1.419, 1.436] | 3.52 / 3.07 / 5.10 | 0.932 [0.928, 0.936] | 31.9 | 1.01 |  |
+| kernelagent | `gelu/convnextv2.encoder.stages.2.layers.act` | 1 | accepted | 0.525 [0.519, 0.529] | 1.431 [1.414, 1.445] | 1.79 / 0.94 / 2.57 | — | — | — |  |
+| kernelagent | `grn/convnextv2.encoder.stages.0.layers.grn` | 1 | accepted | 3.583 [3.522, 3.613] | 1.012 [1.001, 1.018] | 1.21 / 4.34 / 1.25 | — | — | — |  |
+| kernelagent | `layernorm/convnextv2.encoder.stages.2.layers.layernorm` | 1 | accepted | 0.428 [0.424, 0.430] | 1.109 [1.098, 1.116] | 3.31 / 1.42 / 3.66 | — | — | — |  |
+| adopt_gepa | `convnextv2_tiny_convnext_mlp/convnextv2.encoder.stages.2.layers` | 2 | accepted | 1.226 [1.198, 1.232] | 1.177 [1.164, 1.191] | 8.09 / 9.92 / 9.61 | 1.033 [1.024, 1.041] | 27.7 | 0.88 | ● |
+| adopt_gepa | `convnextv2_tiny_dwconv_layernorm/convnextv2.encoder.stages.2.layers` | 2 | accepted | 0.756 [0.745, 0.764] | 1.282 [1.271, 1.292] | 3.66 / 2.76 / 4.78 | 0.898 [0.888, 0.904] | 31.9 | 1.00 |  |
+| adopt_gepa | `gelu/convnextv2.encoder.stages.2.layers.act` | 1 | accepted | 0.684 [0.674, 0.696] | 1.984 [1.939, 2.034] | 1.22 / 0.84 / 2.43 | — | — | — |  |
+| adopt_gepa | `grn/convnextv2.encoder.stages.0.layers.grn` | 1 | accepted | 3.998 [3.964, 4.018] | 1.086 [1.052, 1.108] | 1.09 / 4.36 / 1.20 | — | — | — |  |
+| adopt_gepa | `layernorm/convnextv2.encoder.stages.2.layers.layernorm` | 1 | accepted | 0.516 [0.493, 0.523] | 1.409 [1.385, 1.430] | 2.44 / 1.26 / 3.46 | — | — | — |  |
+| adopt_codex | `convnextv2_tiny_convnext_mlp/convnextv2.encoder.stages.2.layers` | 2 | accepted | 1.040 [1.037, 1.044] | 0.994 [0.992, 0.997] | 9.70 / 10.09 / 9.60 | 0.991 [0.989, 0.995] | 29.4 | 0.88 |  |
+| adopt_codex | `convnextv2_tiny_dwconv_layernorm/convnextv2.encoder.stages.2.layers` | 2 | accepted | 0.606 [0.601, 0.610] | 1.133 [1.124, 1.140] | 4.05 / 2.45 / 4.60 | 0.927 [0.926, 0.932] | 31.4 | 1.00 |  |
+| adopt_codex | `gelu/convnextv2.encoder.stages.2.layers.act` | 1 | accepted | 0.368 [0.362, 0.376] | 1.674 [1.659, 1.694] | 1.35 / 0.50 / 2.27 | — | — | — |  |
+| adopt_codex | `grn/convnextv2.encoder.stages.0.layers.grn` | 1 | accepted | 4.405 [4.374, 4.420] | 1.119 [1.112, 1.129] | 0.99 / 4.35 / 1.13 | — | — | — |  |
+| adopt_codex | `layernorm/convnextv2.encoder.stages.2.layers.layernorm` | 1 | accepted | 0.380 [0.374, 0.384] | 1.268 [1.254, 1.277] | 2.56 / 0.97 / 3.24 | — | — | — |  |
+| adopt_kernelagent | `convnextv2_tiny_convnext_mlp/convnextv2.encoder.stages.2.layers` | 2 | accepted | 1.956 [1.934, 2.092] | 1.865 [1.854, 1.876] | 5.12 / 10.02 / 9.39 | 1.151 [1.080, 1.154] | 25.9 | 0.89 | ● |
+| adopt_kernelagent | `convnextv2_tiny_dwconv_layernorm/convnextv2.encoder.stages.2.layers` | 2 | accepted | 0.607 [0.559, 0.613] | 1.117 [1.110, 1.123] | 4.06 / 2.46 / 4.53 | 0.918 [0.868, 0.920] | 32.4 | 1.00 |  |
+| adopt_kernelagent | `gelu/convnextv2.encoder.stages.2.layers.act` | 1 | accepted | 0.325 [0.292, 0.335] | 1.461 [1.321, 1.495] | 1.41 / 0.46 / 2.15 | — | — | — |  |
+| adopt_kernelagent | `grn/convnextv2.encoder.stages.0.layers.grn` | 1 | accepted | 3.905 [3.130, 3.996] | 0.992 [0.694, 1.028] | 1.11 / 4.35 / 1.13 | — | — | — |  |
+| adopt_kernelagent | `layernorm/convnextv2.encoder.stages.2.layers.layernorm` | 1 | accepted | 0.379 [0.350, 0.386] | 1.231 [1.220, 1.243] | 2.57 / 0.98 / 3.15 | — | — | — |  |
 
 ### dit_s_2
 
@@ -234,6 +462,20 @@ Every submitted program, accepted or not: an executable program is timed whateve
 | gepa | `dit_s_2_dit_adaln_residual/blocks.residual` | 2 | accepted | 4.326 [4.322, 4.332] | 1.298 [1.298, 1.299] | 8.30 / 35.92 / 10.77 | 1.105 [1.104, 1.106] | 261.7 | 0.91 | ● |
 | gepa | `dit_s_2_dit_attention/blocks.attention` | 2 | accepted | 1.073 [1.070, 1.075] | 1.010 [1.007, 1.013] | 107.51 / 115.31 / 108.64 | 1.022 [1.021, 1.023] | 283.0 | 1.00 | ● |
 | gepa | `dit_s_2_dit_mlp/blocks.mlp` | 2 | rejected at gate2_operator | 2.752 [2.749, 2.759] | 2.715 [2.709, 2.721] | 47.98 / 132.05 / 130.39 | 1.397 [1.394, 1.398] | 207.1 | 0.95 |  |
+| codex | `dit_s_2_dit_adaln_residual/blocks.residual` | 2 | accepted | 3.946 [3.935, 3.958] | 1.253 [1.248, 1.258] | 9.12 / 35.99 / 11.55 | 1.110 [1.109, 1.111] | 263.1 | 0.91 | ● |
+| codex | `dit_s_2_dit_attention/blocks.attention` | 2 | accepted | 1.062 [1.060, 1.065] | 1.000 [0.997, 1.002] | 109.11 / 115.85 / 109.15 | 1.025 [1.024, 1.026] | 284.9 | 1.00 | ● |
+| codex | `dit_s_2_dit_mlp/blocks.mlp` | 2 | accepted | 0.751 [0.750, 0.753] | 0.739 [0.738, 0.740] | 177.45 / 133.30 / 131.70 | 0.876 [0.875, 0.876] | 333.4 | 1.00 |  |
+| kernelagent | `dit_s_2_dit_attention/blocks.attention` | 2 | accepted | 0.734 [0.733, 0.737] | 0.689 [0.688, 0.693] | 157.72 / 115.79 / 108.75 | 0.871 [0.870, 0.873] | 335.2 | 1.00 |  |
+| kernelagent | `dit_s_2_dit_mlp/blocks.mlp` | 2 | accepted | 0.794 [0.792, 0.797] | 0.784 [0.782, 0.787] | 168.03 / 133.45 / 131.75 | 0.890 [0.889, 0.892] | 328.0 | 1.00 |  |
+| adopt_gepa | `dit_s_2_dit_adaln_residual/blocks.residual` | 2 | accepted | 4.260 [4.254, 4.266] | 1.278 [1.277, 1.279] | 8.43 / 35.93 / 10.76 | 1.105 [1.103, 1.107] | 264.9 | 0.91 | ● |
+| adopt_gepa | `dit_s_2_dit_attention/blocks.attention` | 2 | accepted | 1.091 [1.087, 1.094] | 1.027 [1.022, 1.029] | 106.50 / 116.17 / 109.67 | 1.032 [1.030, 1.034] | 283.6 | 1.00 | ● |
+| adopt_gepa | `dit_s_2_dit_mlp/blocks.mlp` | 2 | rejected at gate1_payloads | 2.900 [2.895, 2.943] | 2.873 [2.868, 2.885] | 46.02 / 133.46 / 132.29 | 1.407 [1.406, 1.411] | 208.0 | 0.91 |  |
+| adopt_codex | `dit_s_2_dit_adaln_residual/blocks.residual` | 2 | accepted | 4.372 [4.369, 4.376] | 1.419 [1.418, 1.420] | 8.17 / 35.70 / 11.59 | 1.110 [1.109, 1.111] | 260.2 | 0.91 | ● |
+| adopt_codex | `dit_s_2_dit_attention/blocks.attention` | 2 | accepted | 0.938 [0.936, 0.940] | 0.883 [0.880, 0.884] | 122.28 / 114.66 / 108.01 | 0.971 [0.971, 0.972] | 297.4 | 1.00 |  |
+| adopt_codex | `dit_s_2_dit_mlp/blocks.mlp` | 2 | accepted | 2.669 [2.667, 2.678] | 2.644 [2.632, 2.652] | 49.43 / 131.95 / 130.51 | 1.396 [1.394, 1.397] | 206.9 | 1.01 | ● |
+| adopt_kernelagent | `dit_s_2_dit_adaln_residual/blocks.residual` | 2 | accepted | 2.877 [2.872, 2.882] | 0.936 [0.935, 0.947] | 12.49 / 35.92 / 11.60 | 1.093 [1.092, 1.095] | 264.3 | 0.91 | ● |
+| adopt_kernelagent | `dit_s_2_dit_attention/blocks.attention` | 2 | accepted | 1.061 [1.056, 1.066] | 0.999 [0.994, 1.004] | 108.18 / 114.80 / 108.06 | 1.027 [1.025, 1.028] | 281.4 | 1.00 | ● |
+| adopt_kernelagent | `dit_s_2_dit_mlp/blocks.mlp` | 2 | accepted | 1.010 [1.005, 1.014] | 0.998 [0.993, 1.003] | 130.39 / 131.70 / 130.06 | 1.002 [1.000, 1.004] | 288.3 | 1.00 | ● |
 
 ### torchrec_dlrm
 
@@ -244,6 +486,11 @@ Every submitted program, accepted or not: an executable program is timed whateve
 | openevolve | `torchrec_dlrm_dlrm_interaction/interaction` | 2 | accepted | 3.526 [2.940, 3.697] | 3.764 [3.710, 3.783] | 0.17 / 0.58 / 0.62 | 0.994 [0.984, 1.030] | 7.7 | 1.00 |  |
 | gepa | `embedding_bag/tables` | 1 | accepted | 0.923 [0.912, 0.930] | 2.408 [2.389, 2.425] | 3.75 / 3.46 / 9.42 | — | — | — |  |
 | gepa | `torchrec_dlrm_dlrm_interaction/interaction` | 2 | accepted | 3.189 [2.930, 3.459] | 3.665 [3.640, 3.756] | 0.18 / 0.58 / 0.59 | 1.071 [1.052, 1.088] | 7.3 | 1.00 | ● |
+| codex | `embedding_bag/tables` | 1 | accepted | 1.065 [1.058, 1.072] | 2.271 [2.259, 2.285] | 4.57 / 4.87 / 10.64 | — | — | — |  |
+| codex | `torchrec_dlrm_dlrm_interaction/interaction` | 2 | accepted | 3.120 [2.733, 3.438] | 3.497 [3.454, 3.584] | 0.20 / 0.63 / 0.65 | 1.000 [0.991, 1.008] | 7.5 | 1.00 |  |
+| adopt_gepa | `torchrec_dlrm_dlrm_interaction/interaction` | 2 | accepted | 3.255 [3.020, 3.514] | 3.726 [3.464, 3.980] | 0.19 / 0.62 / 0.62 | 1.008 [1.003, 1.018] | 7.5 | 1.00 | ● |
+| adopt_codex | `torchrec_dlrm_dlrm_interaction/interaction` | 2 | accepted | 3.284 [3.110, 3.620] | 4.075 [4.056, 4.072] | 0.19 / 0.63 / 0.62 | 1.001 [0.978, 1.015] | 7.8 | 1.00 |  |
+| adopt_kernelagent | `torchrec_dlrm_dlrm_interaction/interaction` | 2 | accepted | 3.052 [3.021, 3.111] | 3.006 [2.893, 3.157] | 0.19 / 0.57 / 0.61 | 1.008 [1.000, 1.018] | 7.5 | 1.00 | ● |
 
 ### qwen3_0_6b
 
@@ -273,6 +520,44 @@ Every submitted program, accepted or not: an executable program is timed whateve
 | gepa | `rmsnorm/rmsnorm` | 1 | accepted | 1.533 [1.528, 1.539] | 1.209 [1.204, 1.213] | 14.39 / 22.06 / 16.96 | — | — | — |  |
 | gepa | `rope/rope` | 1 | accepted | 1.597 [1.590, 1.604] | 1.612 [1.602, 1.618] | 4.95 / 7.91 / 7.89 | — | — | — |  |
 | gepa | `swiglu/mlp_activation` | 1 | accepted | 1.539 [1.533, 1.546] | 1.535 [1.524, 1.543] | 4.94 / 7.60 / 7.58 | — | — | — |  |
+| codex | `cross_entropy/logits` | 1 | accepted | 3.053 [3.052, 3.055] | 1.175 [1.161, 1.221] | 2.03 / 6.21 / 2.39 | — | — | — |  |
+| codex | `fused_add_rms_norm/residual_rmsnorm` | 2 | accepted | 1.680 [1.650, 1.753] | 1.228 [1.161, 1.267] | 17.67 / 29.68 / 21.92 | 1.004 [0.980, 1.030] | 144.0 | 0.95 |  |
+| codex | `qwen3_attention_block/attention_block` | 2 | rejected at gate2_model | 1.738 [1.686, 1.779] | 1.001 [0.975, 1.014] | 49.69 / 86.36 / 49.83 | 1.233 [1.200, 1.262] | 117.2 | 0.93 |  |
+| codex | `qwen3_lm_head_ce/flce` | 2 | rejected at gate2_model | 1.994 [1.969, 2.014] | 1.165 [1.150, 1.164] | 7.65 / 15.25 / 8.74 | 1.018 [1.010, 1.040] | 142.0 | 0.76 |  |
+| codex | `qwen3_swiglu_mlp/swiglu_mlp` | 2 | accepted | 1.202 [1.120, 1.239] | 1.326 [1.280, 1.444] | 23.95 / 28.79 / 31.23 | 0.983 [0.950, 0.993] | 147.1 | 0.98 |  |
+| codex | `rmsnorm/rmsnorm` | 1 | accepted | 1.791 [1.724, 1.833] | 1.235 [1.196, 1.309] | 16.03 / 28.70 / 20.71 | — | — | — |  |
+| codex | `rope/rope` | 1 | accepted | 1.683 [1.663, 1.768] | 1.598 [1.486, 1.654] | 6.17 / 10.38 / 9.54 | — | — | — |  |
+| codex | `swiglu/mlp_activation` | 1 | accepted | 1.222 [1.178, 1.312] | 1.405 [1.316, 1.480] | 6.23 / 7.61 / 8.70 | — | — | — |  |
+| kernelagent | `cross_entropy/logits` | 1 | accepted | 3.048 [3.046, 3.050] | 1.172 [1.161, 1.186] | 2.04 / 6.21 / 2.39 | — | — | — |  |
+| kernelagent | `fused_add_rms_norm/residual_rmsnorm` | 2 | accepted | 1.359 [1.312, 1.417] | 1.052 [0.989, 1.092] | 22.25 / 30.24 / 23.96 | 0.963 [0.947, 0.987] | 149.6 | 0.95 |  |
+| kernelagent | `qwen3_lm_head_ce/flce` | 2 | rejected at gate2_model | 0.309 [0.307, 0.310] | 0.175 [0.174, 0.177] | 49.37 / 15.24 / 8.73 | 0.813 [0.800, 0.835] | 177.3 | 0.76 |  |
+| kernelagent | `qwen3_swiglu_mlp/swiglu_mlp` | 2 | accepted | 1.358 [1.347, 1.443] | 1.566 [1.555, 1.628] | 21.16 / 28.74 / 32.87 | 1.070 [1.055, 1.093] | 134.7 | 0.96 | ● |
+| kernelagent | `rmsnorm/rmsnorm` | 1 | accepted | 1.589 [1.534, 1.637] | 1.164 [1.131, 1.227] | 17.88 / 28.41 / 21.15 | — | — | — |  |
+| kernelagent | `swiglu/mlp_activation` | 1 | accepted | 1.174 [1.147, 1.252] | 1.318 [1.205, 1.430] | 6.48 / 7.61 / 9.07 | — | — | — |  |
+| adopt_gepa | `cross_entropy/logits` | 1 | accepted | 3.053 [3.052, 3.054] | 1.188 [1.181, 1.193] | 2.03 / 6.21 / 2.41 | — | — | — |  |
+| adopt_gepa | `fused_add_rms_norm/residual_rmsnorm` | 2 | accepted | 1.936 [1.916, 1.952] | 1.455 [1.446, 1.464] | 14.20 / 27.49 / 21.06 | 1.080 [1.062, 1.091] | 118.0 | 0.95 | ● |
+| adopt_gepa | `qwen3_attention_block/attention_block` | 2 | accepted | 1.847 [1.841, 1.857] | 1.070 [1.064, 1.074] | 39.75 / 73.42 / 43.47 | 1.288 [1.283, 1.301] | 99.0 | 0.93 | ● |
+| adopt_gepa | `qwen3_lm_head_ce/flce` | 2 | rejected at gate2_model | 1.910 [1.878, 1.930] | 1.115 [1.103, 1.127] | 8.02 / 15.31 / 8.95 | 0.982 [0.971, 0.990] | 129.7 | 0.70 |  |
+| adopt_gepa | `qwen3_swiglu_mlp/swiglu_mlp` | 2 | accepted | 1.334 [1.328, 1.340] | 1.482 [1.474, 1.486] | 18.36 / 24.50 / 27.37 | 0.998 [0.995, 1.006] | 127.7 | 0.96 |  |
+| adopt_gepa | `rmsnorm/rmsnorm` | 1 | accepted | 2.063 [2.054, 2.073] | 1.475 [1.468, 1.480] | 12.58 / 25.95 / 18.91 | — | — | — |  |
+| adopt_gepa | `rope/rope` | 1 | accepted | 1.532 [1.522, 1.540] | 1.439 [1.431, 1.452] | 6.15 / 9.43 / 8.88 | — | — | — |  |
+| adopt_gepa | `swiglu/mlp_activation` | 1 | accepted | 1.721 [1.709, 1.737] | 1.873 [1.851, 1.889] | 4.44 / 7.64 / 8.34 | — | — | — |  |
+| adopt_codex | `cross_entropy/logits` | 1 | accepted | 2.613 [2.589, 2.622] | 1.003 [0.999, 1.005] | 2.38 / 6.21 / 2.39 | — | — | — |  |
+| adopt_codex | `fused_add_rms_norm/residual_rmsnorm` | 2 | accepted | 1.443 [1.437, 1.449] | 1.168 [1.163, 1.171] | 16.26 / 23.47 / 18.30 | 1.028 [1.022, 1.034] | 125.8 | 0.95 | ● |
+| adopt_codex | `qwen3_attention_block/attention_block` | 2 | rejected at gate2_model | 2.121 [2.117, 2.125] | 1.270 [1.267, 1.272] | 33.36 / 70.73 / 42.18 | 1.415 [1.407, 1.422] | 91.4 | 0.94 |  |
+| adopt_codex | `qwen3_lm_head_ce/flce` | 2 | rejected at gate2_model | 1.997 [1.983, 2.009] | 1.156 [1.154, 1.162] | 7.61 / 15.20 / 8.87 | 0.971 [0.966, 0.976] | 133.2 | 0.76 |  |
+| adopt_codex | `qwen3_swiglu_mlp/swiglu_mlp` | 2 | accepted | 1.001 [0.999, 1.004] | 1.133 [1.130, 1.135] | 23.51 / 23.55 / 27.11 | 1.000 [0.994, 1.006] | 129.3 | 0.96 |  |
+| adopt_codex | `rmsnorm/rmsnorm` | 1 | accepted | 1.579 [1.573, 1.584] | 1.223 [1.216, 1.226] | 13.06 / 20.63 / 15.93 | — | — | — |  |
+| adopt_codex | `rope/rope` | 1 | accepted | 2.054 [2.041, 2.068] | 1.910 [1.896, 1.923] | 3.85 / 7.90 / 7.64 | — | — | — |  |
+| adopt_codex | `swiglu/mlp_activation` | 1 | accepted | 2.189 [2.173, 2.199] | 2.025 [2.011, 2.042] | 3.47 / 7.59 / 6.91 | — | — | — |  |
+| adopt_kernelagent | `cross_entropy/logits` | 1 | accepted | 1.668 [1.668, 1.668] | 0.640 [0.635, 0.645] | 3.72 / 6.21 / 2.39 | — | — | — |  |
+| adopt_kernelagent | `fused_add_rms_norm/residual_rmsnorm` | 2 | accepted | 1.521 [1.516, 1.525] | 1.188 [1.184, 1.191] | 15.71 / 23.90 / 18.70 | 0.966 [0.959, 0.969] | 133.9 | 0.95 |  |
+| adopt_kernelagent | `qwen3_attention_block/attention_block` | 2 | accepted | 1.823 [1.819, 1.826] | 1.043 [1.040, 1.045] | 40.47 / 73.76 / 42.03 | 1.260 [1.251, 1.264] | 102.7 | 0.93 | ● |
+| adopt_kernelagent | `qwen3_lm_head_ce/flce` | 2 | accepted | 1.803 [1.798, 1.811] | 0.992 [0.992, 0.997] | 8.54 / 15.40 / 8.48 | 1.005 [0.998, 1.007] | 128.8 | 0.76 |  |
+| adopt_kernelagent | `qwen3_swiglu_mlp/swiglu_mlp` | 2 | accepted | 1.055 [1.052, 1.057] | 1.150 [1.147, 1.152] | 22.61 / 23.85 / 25.81 | 0.898 [0.893, 0.901] | 144.0 | 0.96 |  |
+| adopt_kernelagent | `rmsnorm/rmsnorm` | 1 | accepted | 1.676 [1.667, 1.682] | 1.248 [1.243, 1.252] | 13.19 / 22.10 / 16.57 | — | — | — |  |
+| adopt_kernelagent | `rope/rope` | 1 | accepted | 1.519 [1.511, 1.528] | 1.538 [1.530, 1.545] | 5.10 / 7.75 / 7.76 | — | — | — |  |
+| adopt_kernelagent | `swiglu/mlp_activation` | 1 | accepted | 1.564 [1.552, 1.575] | 1.475 [1.466, 1.486] | 4.82 / 7.55 / 7.20 | — | — | — |  |
 
 ### llama_3_2_1b
 
@@ -299,6 +584,40 @@ Every submitted program, accepted or not: an executable program is timed whateve
 | gepa | `rmsnorm/rmsnorm` | 1 | accepted | 1.954 [1.942, 1.963] | 1.374 [1.364, 1.382] | 7.28 / 14.22 / 9.93 | — | — | — |  |
 | gepa | `rope/rope` | 1 | accepted | 1.832 [1.815, 1.851] | 1.627 [1.605, 1.649] | 2.48 / 4.55 / 4.12 | — | — | — |  |
 | gepa | `swiglu/mlp_activation` | 1 | accepted | 3.945 [3.923, 3.975] | 1.440 [1.428, 1.450] | 2.77 / 10.92 / 4.13 | — | — | — |  |
+| codex | `cross_entropy/logits` | 1 | accepted | 2.962 [2.961, 2.962] | 1.137 [1.128, 1.196] | 1.78 / 5.27 / 2.02 | — | — | — |  |
+| codex | `llama3_attention_block/attention_block` | 2 | accepted | 1.843 [1.839, 1.860] | 1.403 [1.400, 1.411] | 16.96 / 31.25 / 23.91 | 1.050 [1.048, 1.053] | 108.1 | 1.01 | ● |
+| codex | `llama3_residual_rmsnorm/residual_rmsnorm` | 2 | accepted | 1.582 [1.573, 1.589] | 1.347 [1.342, 1.354] | 9.91 / 15.68 / 13.51 | 1.108 [1.104, 1.113] | 102.5 | 0.95 | ● |
+| codex | `llama3_swiglu_mlp/swiglu_mlp` | 2 | accepted | 1.055 [1.052, 1.057] | 1.000 [0.996, 1.003] | 36.71 / 38.73 / 36.80 | 1.019 [1.015, 1.022] | 111.4 | 0.95 | ● |
+| codex | `rmsnorm/rmsnorm` | 1 | accepted | 1.657 [1.650, 1.668] | 1.404 [1.399, 1.415] | 9.15 / 15.16 / 13.10 | — | — | — |  |
+| codex | `rope/rope` | 1 | accepted | 1.447 [1.434, 1.463] | 1.480 [1.468, 1.493] | 3.54 / 5.12 / 5.21 | — | — | — |  |
+| codex | `swiglu/mlp_activation` | 1 | accepted | 3.401 [3.383, 3.423] | 1.574 [1.562, 1.588] | 3.22 / 10.94 / 5.09 | — | — | — |  |
+| kernelagent | `cross_entropy/logits` | 1 | accepted | 3.034 [3.032, 3.036] | 1.166 [1.156, 1.185] | 1.74 / 5.27 / 2.02 | — | — | — |  |
+| kernelagent | `llama3_residual_rmsnorm/residual_rmsnorm` | 2 | accepted | 1.491 [1.485, 1.497] | 1.285 [1.282, 1.292] | 10.91 / 16.26 / 14.15 | 1.092 [1.089, 1.094] | 103.9 | 0.95 | ● |
+| kernelagent | `llama3_swiglu_mlp/swiglu_mlp` | 2 | accepted | 0.278 [0.277, 0.278] | 0.265 [0.264, 0.266] | 138.67 / 38.55 / 36.71 | 0.530 [0.529, 0.531] | 214.2 | 0.95 |  |
+| kernelagent | `rmsnorm/rmsnorm` | 1 | accepted | 1.348 [1.343, 1.353] | 1.140 [1.136, 1.144] | 11.60 / 15.63 / 13.32 | — | — | — |  |
+| kernelagent | `rope/rope` | 1 | accepted | 1.080 [1.073, 1.090] | 1.106 [1.097, 1.117] | 4.88 / 5.27 / 5.41 | — | — | — |  |
+| kernelagent | `swiglu/mlp_activation` | 1 | accepted | 2.456 [2.445, 2.468] | 1.142 [1.134, 1.149] | 4.45 / 10.93 / 5.15 | — | — | — |  |
+| adopt_gepa | `cross_entropy/logits` | 1 | accepted | 3.069 [3.068, 3.069] | 1.182 [1.179, 1.183] | 1.72 / 5.27 / 2.03 | — | — | — |  |
+| adopt_gepa | `llama3_attention_block/attention_block` | 2 | accepted | 1.894 [1.886, 1.909] | 1.400 [1.391, 1.412] | 15.74 / 29.80 / 22.04 | 1.064 [1.061, 1.068] | 107.0 | 1.01 | ● |
+| adopt_gepa | `llama3_residual_rmsnorm/residual_rmsnorm` | 2 | accepted | 1.614 [1.607, 1.621] | 1.352 [1.341, 1.356] | 9.70 / 15.65 / 13.16 | 1.110 [1.106, 1.114] | 102.6 | 0.95 | ● |
+| adopt_gepa | `llama3_swiglu_mlp/swiglu_mlp` | 2 | accepted | 1.053 [1.046, 1.058] | 1.002 [0.996, 1.008] | 36.97 / 38.95 / 37.23 | 1.015 [1.012, 1.018] | 112.1 | 0.95 | ● |
+| adopt_gepa | `rmsnorm/rmsnorm` | 1 | accepted | 1.738 [1.727, 1.745] | 1.387 [1.377, 1.395] | 8.78 / 15.26 / 12.47 | — | — | — |  |
+| adopt_gepa | `rope/rope` | 1 | accepted | 1.681 [1.663, 1.699] | 1.591 [1.563, 1.622] | 3.14 / 5.28 / 5.01 | — | — | — |  |
+| adopt_gepa | `swiglu/mlp_activation` | 1 | accepted | 4.118 [4.079, 4.167] | 1.817 [1.786, 1.838] | 2.66 / 10.93 / 4.85 | — | — | — |  |
+| adopt_codex | `cross_entropy/logits` | 1 | accepted | 3.065 [3.064, 3.066] | 1.159 [1.155, 1.177] | 1.72 / 5.27 / 1.99 | — | — | — |  |
+| adopt_codex | `llama3_attention_block/attention_block` | 2 | accepted | 1.804 [1.734, 1.808] | 1.390 [1.337, 1.393] | 16.31 / 29.41 / 22.70 | 1.067 [1.063, 1.073] | 104.7 | 1.01 | ● |
+| adopt_codex | `llama3_residual_rmsnorm/residual_rmsnorm` | 2 | accepted | 1.621 [1.614, 1.625] | 1.289 [1.256, 1.346] | 8.98 / 14.55 / 11.56 | 1.104 [1.094, 1.111] | 101.2 | 0.95 | ● |
+| adopt_codex | `llama3_swiglu_mlp/swiglu_mlp` | 2 | accepted | 0.888 [0.887, 0.895] | 0.840 [0.838, 0.844] | 41.92 / 37.24 / 35.29 | 0.963 [0.961, 0.966] | 116.0 | 0.95 |  |
+| adopt_codex | `rmsnorm/rmsnorm` | 1 | accepted | 1.818 [1.812, 1.851] | 1.339 [1.277, 1.374] | 7.79 / 14.16 / 10.71 | — | — | — |  |
+| adopt_codex | `rope/rope` | 1 | accepted | 1.531 [1.391, 1.611] | 1.551 [1.532, 1.685] | 2.93 / 4.48 / 4.52 | — | — | — |  |
+| adopt_codex | `swiglu/mlp_activation` | 1 | accepted | 3.856 [3.534, 3.891] | 1.526 [1.518, 1.655] | 2.83 / 10.92 / 4.37 | — | — | — |  |
+| adopt_kernelagent | `cross_entropy/logits` | 1 | accepted | 3.070 [3.069, 3.072] | 1.180 [1.174, 1.239] | 1.72 / 5.27 / 2.02 | — | — | — |  |
+| adopt_kernelagent | `llama3_attention_block/attention_block` | 2 | accepted | 1.379 [1.377, 1.381] | 1.057 [1.055, 1.059] | 21.24 / 29.28 / 22.34 | 1.058 [1.052, 1.062] | 107.6 | 1.00 | ● |
+| adopt_kernelagent | `llama3_residual_rmsnorm/residual_rmsnorm` | 2 | accepted | 1.589 [1.585, 1.595] | 1.262 [1.257, 1.265] | 9.11 / 14.48 / 11.52 | 1.100 [1.094, 1.104] | 103.4 | 0.95 | ● |
+| adopt_kernelagent | `llama3_swiglu_mlp/swiglu_mlp` | 2 | accepted | 1.057 [1.053, 1.061] | 0.998 [0.994, 1.002] | 36.29 / 38.34 / 36.30 | 1.015 [1.007, 1.018] | 112.1 | 0.95 | ● |
+| adopt_kernelagent | `rmsnorm/rmsnorm` | 1 | accepted | 1.850 [1.844, 1.856] | 1.346 [1.339, 1.350] | 7.66 / 14.17 / 10.50 | — | — | — |  |
+| adopt_kernelagent | `rope/rope` | 1 | accepted | 1.513 [1.500, 1.523] | 1.480 [1.471, 1.490] | 2.97 / 4.49 / 4.41 | — | — | — |  |
+| adopt_kernelagent | `swiglu/mlp_activation` | 1 | accepted | 3.514 [3.492, 3.534] | 1.389 [1.379, 1.398] | 3.11 / 10.92 / 4.34 | — | — | — |  |
 
 ### qwen2_vl_2b
 
@@ -333,6 +652,50 @@ Every submitted program, accepted or not: an executable program is timed whateve
 | gepa | `qwen2_vl_2b_vision_mlp/model.visual.blocks.mlp` | 2 | accepted | 0.988 [0.986, 0.991] | 1.170 [1.167, 1.172] | 24.99 / 24.69 / 29.11 | 0.960 [0.950, 0.965] | 224.1 | 1.00 |  |
 | gepa | `qwen2_vl_2b_vision_residual_layernorm/model.visual.blocks.norm2` | 2 | accepted | 0.530 [0.528, 0.531] | 1.396 [1.393, 1.400] | 16.11 / 8.53 / 22.30 | 0.893 [0.889, 0.897] | 241.0 | 1.00 |  |
 | gepa | `rmsnorm/model.language_model.layers.input_layernorm` | 1 | accepted | 1.615 [1.606, 1.622] | 1.302 [1.296, 1.307] | 12.64 / 20.41 / 16.51 | — | — | — |  |
+| codex | `gelu/model.visual.merger.mlp` | 1 | accepted | 0.612 [0.570, 0.673] | 1.716 [1.651, 1.763] | 0.18 / 0.11 / 0.27 | — | — | — |  |
+| codex | `layernorm/model.visual.blocks.norm1` | 1 | accepted | 0.513 [0.511, 0.515] | 1.359 [1.356, 1.365] | 16.56 / 8.50 / 22.77 | — | — | — |  |
+| codex | `quick_gelu/model.visual.blocks.mlp.act` | 1 | accepted | 1.277 [1.267, 1.287] | 1.791 [1.775, 1.803] | 4.76 / 6.08 / 8.45 | — | — | — |  |
+| codex | `qwen2_vl_2b_text_attention_block/model.language_model.layers.self_attn` | 2 | accepted | 1.395 [1.393, 1.398] | 1.076 [1.073, 1.077] | 44.54 / 62.13 / 47.98 | 1.078 [1.075, 1.105] | 200.3 | 1.00 | ● |
+| codex | `qwen2_vl_2b_text_mlp/model.language_model.layers.mlp` | 2 | accepted | 1.002 [1.000, 1.005] | 1.099 [1.097, 1.102] | 25.43 / 25.49 / 28.09 | 1.010 [1.003, 1.035] | 213.7 | 1.00 | ● |
+| codex | `qwen2_vl_2b_text_residual_rmsnorm/model.language_model.layers.post_attention_layernorm` | 2 | accepted | 1.526 [1.520, 1.533] | 1.247 [1.242, 1.252] | 16.02 / 24.43 / 20.49 | 1.080 [1.077, 1.110] | 199.9 | 1.00 | ● |
+| codex | `qwen2_vl_2b_vision_attention/model.visual.blocks.attn` | 2 | accepted | 1.472 [1.469, 1.474] | 1.091 [1.090, 1.093] | 34.81 / 51.23 / 37.85 | 1.103 [1.098, 1.131] | 195.7 | 1.00 | ● |
+| codex | `qwen2_vl_2b_vision_mlp/model.visual.blocks.mlp` | 2 | accepted | 0.996 [0.994, 0.998] | 1.170 [1.168, 1.172] | 25.56 / 25.46 / 30.04 | 1.050 [1.045, 1.080] | 205.7 | 1.00 | ● |
+| codex | `qwen2_vl_2b_vision_residual_layernorm/model.visual.blocks.norm2` | 2 | accepted | 0.623 [0.621, 0.625] | 1.371 [1.366, 1.374] | 17.75 / 11.06 / 24.39 | 0.978 [0.976, 1.003] | 220.7 | 1.00 |  |
+| codex | `rmsnorm/model.language_model.layers.input_layernorm` | 1 | accepted | 1.647 [1.640, 1.657] | 1.268 [1.263, 1.274] | 14.23 / 23.45 / 18.24 | — | — | — |  |
+| kernelagent | `gelu/model.visual.merger.mlp` | 1 | accepted | 0.539 [0.532, 0.546] | 1.506 [1.334, 1.558] | 0.20 / 0.11 / 0.28 | — | — | — |  |
+| kernelagent | `layernorm/model.visual.blocks.norm1` | 1 | accepted | 0.438 [0.437, 0.440] | 1.143 [1.139, 1.146] | 19.51 / 8.56 / 22.26 | — | — | — |  |
+| kernelagent | `quick_gelu/model.visual.blocks.mlp.act` | 1 | accepted | 0.893 [0.887, 0.898] | 1.229 [1.220, 1.235] | 6.91 / 6.17 / 8.48 | — | — | — |  |
+| kernelagent | `qwen2_vl_2b_text_mlp/model.language_model.layers.mlp` | 2 | accepted | 1.878 [1.872, 1.884] | 2.083 [2.079, 2.087] | 13.50 / 25.35 / 28.16 | 1.082 [1.076, 1.086] | 194.4 | 1.00 | ● |
+| kernelagent | `qwen2_vl_2b_text_residual_rmsnorm/model.language_model.layers.post_attention_layernorm` | 2 | accepted | 1.412 [1.407, 1.417] | 1.129 [1.126, 1.133] | 17.79 / 25.13 / 20.38 | 1.024 [1.016, 1.032] | 205.3 | 1.00 | ● |
+| kernelagent | `qwen2_vl_2b_vision_mlp/model.visual.blocks.mlp` | 2 | accepted | 1.757 [1.753, 1.762] | 2.075 [2.069, 2.083] | 14.70 / 25.83 / 30.27 | 1.042 [1.030, 1.049] | 201.8 | 1.00 | ● |
+| kernelagent | `rmsnorm/model.language_model.layers.input_layernorm` | 1 | accepted | 1.525 [1.520, 1.530] | 1.126 [1.123, 1.130] | 15.91 / 24.26 / 18.05 | — | — | — |  |
+| adopt_gepa | `gelu/model.visual.merger.mlp` | 1 | accepted | 0.693 [0.615, 0.726] | 1.760 [1.716, 1.915] | 0.16 / 0.11 / 0.26 | — | — | — |  |
+| adopt_gepa | `layernorm/model.visual.blocks.norm1` | 1 | accepted | 0.538 [0.535, 0.541] | 1.423 [1.416, 1.430] | 15.58 / 8.38 / 22.45 | — | — | — |  |
+| adopt_gepa | `quick_gelu/model.visual.blocks.mlp.act` | 1 | accepted | 1.295 [1.281, 1.308] | 1.736 [1.715, 1.754] | 4.70 / 6.09 / 8.30 | — | — | — |  |
+| adopt_gepa | `qwen2_vl_2b_text_mlp/model.language_model.layers.mlp` | 2 | accepted | 1.564 [1.555, 1.575] | 1.700 [1.690, 1.707] | 16.50 / 25.80 / 28.72 | 1.000 [0.993, 1.008] | 199.6 | 1.00 |  |
+| adopt_gepa | `qwen2_vl_2b_text_residual_rmsnorm/model.language_model.layers.post_attention_layernorm` | 2 | accepted | 1.787 [1.777, 1.794] | 1.425 [1.419, 1.430] | 14.28 / 25.51 / 20.60 | 1.014 [1.002, 1.021] | 197.0 | 1.00 | ● |
+| adopt_gepa | `qwen2_vl_2b_vision_attention/model.visual.blocks.attn` | 2 | accepted | 1.835 [1.825, 1.843] | 1.324 [1.319, 1.328] | 28.69 / 52.65 / 37.57 | 1.106 [1.101, 1.115] | 180.6 | 1.00 | ● |
+| adopt_gepa | `qwen2_vl_2b_vision_mlp/model.visual.blocks.mlp` | 2 | accepted | 1.017 [1.014, 1.021] | 1.166 [1.162, 1.171] | 25.78 / 26.23 / 30.10 | 0.943 [0.939, 0.950] | 211.8 | 1.00 |  |
+| adopt_gepa | `qwen2_vl_2b_vision_residual_layernorm/model.visual.blocks.norm2` | 2 | accepted | 0.665 [0.662, 0.668] | 1.413 [1.377, 1.443] | 17.09 / 11.36 / 24.27 | 0.921 [0.915, 0.930] | 216.7 | 1.00 |  |
+| adopt_gepa | `rmsnorm/model.language_model.layers.input_layernorm` | 1 | accepted | 1.929 [1.918, 1.940] | 1.461 [1.455, 1.495] | 12.59 / 24.29 / 18.91 | — | — | — |  |
+| adopt_codex | `gelu/model.visual.merger.mlp` | 1 | accepted | 0.522 [0.504, 0.518] | 1.872 [1.818, 1.996] | 0.16 / 0.08 / 0.26 | — | — | — |  |
+| adopt_codex | `layernorm/model.visual.blocks.norm1` | 1 | accepted | 0.451 [0.448, 0.453] | 1.436 [1.431, 1.442] | 14.88 / 6.71 / 21.88 | — | — | — |  |
+| adopt_codex | `quick_gelu/model.visual.blocks.mlp.act` | 1 | accepted | 1.126 [1.118, 1.133] | 1.747 [1.737, 1.761] | 4.45 / 5.01 / 7.85 | — | — | — |  |
+| adopt_codex | `qwen2_vl_2b_text_mlp/model.language_model.layers.mlp` | 2 | accepted | 1.089 [1.084, 1.097] | 1.164 [1.159, 1.167] | 23.89 / 26.01 / 27.51 | 0.996 [0.987, 1.004] | 227.9 | 1.00 |  |
+| adopt_codex | `qwen2_vl_2b_text_residual_rmsnorm/model.language_model.layers.post_attention_layernorm` | 2 | accepted | 1.557 [1.551, 1.563] | 1.205 [1.201, 1.216] | 16.09 / 25.06 / 19.19 | 1.031 [1.022, 1.038] | 220.2 | 1.00 | ● |
+| adopt_codex | `qwen2_vl_2b_vision_attention/model.visual.blocks.attn` | 2 | accepted | 1.579 [1.570, 1.585] | 1.129 [1.126, 1.132] | 33.38 / 52.70 / 38.15 | 1.048 [1.038, 1.059] | 216.6 | 1.00 | ● |
+| adopt_codex | `qwen2_vl_2b_vision_mlp/model.visual.blocks.mlp` | 2 | accepted | 1.949 [1.941, 1.957] | 2.328 [2.322, 2.336] | 12.94 / 25.21 / 29.60 | 0.991 [0.981, 0.999] | 229.2 | 1.00 |  |
+| adopt_codex | `qwen2_vl_2b_vision_residual_layernorm/model.visual.blocks.norm2` | 2 | accepted | 0.548 [0.545, 0.550] | 1.354 [1.350, 1.359] | 17.25 / 9.46 / 23.08 | 0.922 [0.914, 0.963] | 246.2 | 1.00 |  |
+| adopt_codex | `rmsnorm/model.language_model.layers.input_layernorm` | 1 | accepted | 1.641 [1.634, 1.646] | 1.233 [1.230, 1.239] | 14.25 / 23.38 / 17.43 | — | — | — |  |
+| adopt_kernelagent | `gelu/model.visual.merger.mlp` | 1 | accepted | 0.383 [0.345, 0.403] | 1.576 [1.549, 1.631] | 0.15 / 0.06 / 0.27 | — | — | — |  |
+| adopt_kernelagent | `layernorm/model.visual.blocks.norm1` | 1 | accepted | 0.392 [0.390, 0.394] | 1.319 [1.315, 1.323] | 15.76 / 6.18 / 20.46 | — | — | — |  |
+| adopt_kernelagent | `quick_gelu/model.visual.blocks.mlp.act` | 1 | accepted | 1.198 [1.191, 1.210] | 2.014 [1.997, 2.033] | 3.83 / 4.58 / 7.60 | — | — | — |  |
+| adopt_kernelagent | `qwen2_vl_2b_text_mlp/model.language_model.layers.mlp` | 2 | accepted | 1.273 [1.269, 1.275] | 1.415 [1.412, 1.419] | 19.29 / 24.54 / 27.46 | 1.092 [1.067, 1.094] | 211.2 | 1.00 | ● |
+| adopt_kernelagent | `qwen2_vl_2b_text_residual_rmsnorm/model.language_model.layers.post_attention_layernorm` | 2 | accepted | 1.519 [1.514, 1.523] | 1.229 [1.226, 1.232] | 15.14 / 23.00 / 18.33 | 1.036 [1.022, 1.041] | 222.6 | 1.00 | ● |
+| adopt_kernelagent | `qwen2_vl_2b_vision_attention/model.visual.blocks.attn` | 2 | accepted | 1.510 [1.508, 1.512] | 1.109 [1.108, 1.111] | 33.63 / 50.79 / 37.00 | 1.200 [1.196, 1.208] | 192.1 | 1.00 | ● |
+| adopt_kernelagent | `qwen2_vl_2b_vision_mlp/model.visual.blocks.mlp` | 2 | accepted | 0.944 [0.942, 0.946] | 1.146 [1.144, 1.147] | 26.01 / 24.56 / 29.02 | 1.012 [1.006, 1.015] | 227.8 | 1.00 | ● |
+| adopt_kernelagent | `qwen2_vl_2b_vision_residual_layernorm/model.visual.blocks.norm2` | 2 | accepted | 0.565 [0.563, 0.567] | 1.391 [1.388, 1.395] | 16.22 / 9.17 / 22.56 | 0.954 [0.949, 0.957] | 241.6 | 1.00 |  |
+| adopt_kernelagent | `rmsnorm/model.language_model.layers.input_layernorm` | 1 | accepted | 1.880 [1.874, 1.886] | 1.467 [1.462, 1.473] | 11.73 / 22.07 / 17.41 | — | — | — |  |
 
 ### olmoe_1b_7b
 
@@ -359,6 +722,39 @@ Every submitted program, accepted or not: an executable program is timed whateve
 | gepa | `rmsnorm/residual_norm` | 1 | accepted | 1.745 [1.714, 1.818] | 1.359 [1.299, 1.399] | 16.01 / 27.94 / 21.62 | — | — | — |  |
 | gepa | `rope/rope` | 1 | accepted | 1.586 [1.505, 1.721] | 1.621 [1.529, 1.777] | 2.83 / 4.49 / 4.50 | — | — | — |  |
 | gepa | `swiglu/moe_activation` | 1 | accepted | 4.134 [3.669, 4.207] | 1.531 [1.463, 1.664] | 2.98 / 12.34 / 4.52 | — | — | — |  |
+| codex | `cross_entropy/logits` | 1 | accepted | 3.079 [3.078, 3.080] | 1.171 [1.169, 1.173] | 0.68 / 2.11 / 0.80 | — | — | — |  |
+| codex | `olmoe_attention_block/attention_block` | 2 | accepted | 1.606 [1.599, 1.610] | 0.989 [0.985, 0.993] | 25.21 / 40.47 / 25.10 | 1.086 [1.083, 1.117] | 240.0 | 1.00 | ● |
+| codex | `olmoe_moe_experts/moe_experts` | 2 | accepted | 1.569 [1.562, 1.572] | 1.097 [1.094, 1.099] | 60.78 / 95.37 / 66.80 | 1.096 [1.092, 1.130] | 237.8 | 1.00 | ● |
+| codex | `olmoe_residual_rmsnorm/residual_rmsnorm` | 2 | accepted | 1.601 [1.596, 1.612] | 1.439 [1.430, 1.446] | 9.06 / 14.50 / 12.92 | 1.041 [1.014, 1.072] | 250.3 | 1.00 | ● |
+| codex | `rmsnorm/residual_norm` | 1 | accepted | 1.761 [1.758, 1.769] | 1.469 [1.461, 1.473] | 15.71 / 27.66 / 23.38 | — | — | — |  |
+| codex | `rope/rope` | 1 | accepted | 1.605 [1.588, 1.621] | 1.671 [1.654, 1.691] | 2.97 / 4.77 / 4.88 | — | — | — |  |
+| codex | `swiglu/moe_activation` | 1 | accepted | 2.430 [2.429, 2.431] | 0.913 [0.908, 0.917] | 5.07 / 12.32 / 4.63 | — | — | — |  |
+| kernelagent | `cross_entropy/logits` | 1 | accepted | 3.021 [3.015, 3.027] | 1.150 [1.148, 1.151] | 0.70 / 2.11 / 0.80 | — | — | — |  |
+| kernelagent | `olmoe_moe_experts/moe_experts` | 2 | accepted | 0.308 [0.307, 0.309] | 0.216 [0.215, 0.217] | 309.38 / 95.28 / 67.04 | 0.537 [0.534, 0.553] | 485.0 | 1.00 |  |
+| kernelagent | `olmoe_residual_rmsnorm/residual_rmsnorm` | 2 | accepted | 1.429 [1.424, 1.435] | 1.251 [1.246, 1.256] | 10.62 / 15.18 / 13.32 | 1.042 [1.039, 1.063] | 250.0 | 1.00 | ● |
+| kernelagent | `rmsnorm/residual_norm` | 1 | accepted | 1.360 [1.357, 1.366] | 1.145 [1.142, 1.148] | 20.93 / 28.46 / 24.15 | — | — | — |  |
+| kernelagent | `swiglu/moe_activation` | 1 | accepted | 2.967 [2.955, 2.983] | 1.164 [1.156, 1.169] | 4.16 / 12.35 / 4.85 | — | — | — |  |
+| adopt_gepa | `cross_entropy/logits` | 1 | accepted | 3.079 [3.078, 3.080] | 1.170 [1.166, 1.175] | 0.69 / 2.11 / 0.80 | — | — | — |  |
+| adopt_gepa | `olmoe_attention_block/attention_block` | 2 | accepted | 1.717 [1.705, 1.728] | 1.032 [1.025, 1.037] | 24.95 / 42.84 / 25.59 | 1.096 [1.090, 1.120] | 239.9 | 1.00 | ● |
+| adopt_gepa | `olmoe_moe_experts/moe_experts` | 2 | accepted | 1.708 [1.703, 1.716] | 1.199 [1.197, 1.205] | 55.77 / 95.24 / 66.88 | 1.185 [1.157, 1.209] | 221.8 | 1.00 | ● |
+| adopt_gepa | `olmoe_residual_rmsnorm/residual_rmsnorm` | 2 | accepted | 1.563 [1.548, 1.573] | 1.325 [1.318, 1.334] | 10.27 / 16.06 / 13.65 | 1.052 [1.045, 1.074] | 250.0 | 1.00 | ● |
+| adopt_gepa | `rmsnorm/residual_norm` | 1 | accepted | 1.724 [1.716, 1.739] | 1.422 [1.417, 1.428] | 17.62 / 30.37 / 24.84 | — | — | — |  |
+| adopt_gepa | `rope/rope` | 1 | accepted | 1.509 [1.497, 1.520] | 1.438 [1.425, 1.449] | 3.56 / 5.38 / 5.14 | — | — | — |  |
+| adopt_gepa | `swiglu/moe_activation` | 1 | accepted | 3.308 [3.288, 3.322] | 1.315 [1.308, 1.326] | 3.74 / 12.37 / 4.93 | — | — | — |  |
+| adopt_codex | `cross_entropy/logits` | 1 | accepted | 3.072 [3.071, 3.073] | 1.163 [1.158, 1.169] | 0.69 / 2.11 / 0.80 | — | — | — |  |
+| adopt_codex | `olmoe_attention_block/attention_block` | 2 | accepted | 1.581 [1.575, 1.590] | 0.948 [0.943, 0.954] | 25.63 / 40.53 / 24.13 | 1.088 [1.086, 1.091] | 238.9 | 1.00 | ● |
+| adopt_codex | `olmoe_moe_experts/moe_experts` | 2 | accepted | 1.418 [1.411, 1.426] | 0.994 [0.988, 1.002] | 66.64 / 94.47 / 66.39 | 1.122 [1.116, 1.127] | 231.7 | 1.00 | ● |
+| adopt_codex | `olmoe_residual_rmsnorm/residual_rmsnorm` | 2 | accepted | 1.639 [1.633, 1.645] | 1.280 [1.274, 1.311] | 8.94 / 14.64 / 11.42 | 1.042 [1.038, 1.046] | 249.3 | 1.00 | ● |
+| adopt_codex | `rmsnorm/residual_norm` | 1 | accepted | 1.867 [1.844, 1.888] | 1.362 [1.355, 1.367] | 14.98 / 27.97 / 20.27 | — | — | — |  |
+| adopt_codex | `rope/rope` | 1 | accepted | 1.812 [1.791, 1.839] | 1.827 [1.799, 1.926] | 2.48 / 4.48 / 4.39 | — | — | — |  |
+| adopt_codex | `swiglu/moe_activation` | 1 | accepted | 3.281 [3.278, 3.284] | 1.137 [1.129, 1.190] | 3.76 / 12.33 / 4.27 | — | — | — |  |
+| adopt_kernelagent | `cross_entropy/logits` | 1 | accepted | 3.088 [3.086, 3.090] | 1.152 [1.150, 1.154] | 0.68 / 2.11 / 0.79 | — | — | — |  |
+| adopt_kernelagent | `olmoe_attention_block/attention_block` | 2 | accepted | 1.774 [1.767, 1.778] | 1.039 [1.037, 1.042] | 22.66 / 40.20 / 23.36 | 1.086 [1.086, 1.087] | 234.5 | 1.00 | ● |
+| adopt_kernelagent | `olmoe_moe_experts/moe_experts` | 2 | accepted | 1.433 [1.430, 1.436] | 1.001 [0.999, 1.004] | 61.64 / 88.34 / 61.81 | 1.133 [1.132, 1.134] | 224.8 | 1.00 | ● |
+| adopt_kernelagent | `olmoe_residual_rmsnorm/residual_rmsnorm` | 2 | accepted | 1.619 [1.615, 1.625] | 1.249 [1.244, 1.254] | 9.07 / 14.68 / 11.22 | 1.044 [1.043, 1.045] | 244.0 | 1.00 | ● |
+| adopt_kernelagent | `rmsnorm/residual_norm` | 1 | accepted | 1.908 [1.903, 1.913] | 1.389 [1.385, 1.394] | 14.69 / 28.03 / 20.30 | — | — | — |  |
+| adopt_kernelagent | `rope/rope` | 1 | accepted | 1.495 [1.488, 1.505] | 1.493 [1.485, 1.505] | 3.01 / 4.50 / 4.43 | — | — | — |  |
+| adopt_kernelagent | `swiglu/moe_activation` | 1 | accepted | 3.717 [3.693, 3.741] | 1.285 [1.278, 1.294] | 3.32 / 12.34 / 4.24 | — | — | — |  |
 
 ### qwen3_5_4b
 
@@ -406,6 +802,33 @@ Every submitted program, accepted or not: an executable program is timed whateve
 | gepa | `qwen3_5_residual_rmsnorm/residual_rmsnorm` | 2 | accepted | 1.646 [1.641, 1.652] | 1.133 [1.129, 1.136] | 19.35 / 31.86 / 21.60 | 0.943 [0.914, 0.962] | 2833.6 | 0.97 |  |
 | gepa | `qwen3_5_swiglu_mlp/swiglu_mlp` | 2 | accepted | 1.048 [1.046, 1.052] | 1.002 [1.000, 1.004] | 51.63 / 54.13 / 51.80 | 0.988 [0.962, 0.992] | 2705.7 | 0.98 |  |
 | gepa | `swiglu/mlp_activation` | 1 | accepted | 2.164 [2.153, 2.175] | 1.431 [1.425, 1.439] | 5.93 / 12.83 / 8.37 | — | — | — |  |
+| codex | `causal_conv1d/gdn_conv1d` | 1 | accepted | 1.043 [1.043, 1.044] | 0.818 [0.817, 0.835] | 21.39 / 22.32 / 17.50 | — | — | — |  |
+| codex | `cross_entropy/logits` | 1 | accepted | 2.899 [2.898, 2.900] | 1.111 [1.098, 1.116] | 1.75 / 5.08 / 1.95 | — | — | — |  |
+| codex | `gated_rmsnorm/gdn_gated_norm` | 1 | accepted | 2.559 [2.499, 2.640] | 1.456 [1.376, 1.503] | 6.95 / 17.79 / 9.28 | — | — | — |  |
+| codex | `gdn_gating/gdn_gating` | 1 | accepted | 1.076 [1.040, 1.170] | 1.296 [1.193, 1.369] | 7.88 / 8.48 / 10.36 | — | — | — |  |
+| codex | `gemma_rmsnorm/residual_norm` | 1 | accepted | 1.662 [1.601, 1.724] | 1.160 [1.130, 1.203] | 18.37 / 30.52 / 20.36 | — | — | — |  |
+| codex | `l2norm/gdn_qk_l2norm` | 1 | accepted | 1.355 [1.312, 1.385] | 1.339 [1.258, 1.366] | 10.15 / 13.75 / 13.45 | — | — | — |  |
+| codex | `partial_rope/partial_rope` | 1 | accepted | 2.070 [1.889, 2.111] | 1.416 [1.395, 1.432] | 1.52 / 3.16 / 2.29 | — | — | — |  |
+| codex | `qwen3_5_attention_block/attention_block` | 2 | accepted | 1.830 [1.817, 1.846] | 1.030 [1.016, 1.038] | 14.16 / 25.91 / 14.18 | 1.003 [0.989, 1.009] | 2373.7 | 0.99 |  |
+| codex | `qwen3_5_gdn_in_proj/gdn_in_proj` | 2 | rejected at gate2_model | 1.361 [1.354, 1.366] | 1.194 [1.187, 1.203] | 35.25 / 47.98 / 40.62 | 1.012 [0.992, 1.020] | 2352.3 | 0.99 |  |
+| codex | `qwen3_5_gdn_norm_out/gdn_norm_out` | 2 | accepted | 1.717 [1.589, 1.760] | 1.244 [1.210, 1.347] | 12.94 / 22.21 / 16.16 | 1.010 [1.001, 1.016] | 2358.3 | 0.96 | ● |
+| codex | `qwen3_5_residual_rmsnorm/residual_rmsnorm` | 2 | accepted | 1.648 [1.604, 1.673] | 1.167 [1.131, 1.234] | 19.34 / 31.87 / 22.78 | 1.006 [0.967, 1.015] | 2367.9 | 0.97 |  |
+| codex | `qwen3_5_swiglu_mlp/swiglu_mlp` | 2 | accepted | 1.051 [1.049, 1.054] | 1.003 [1.000, 1.008] | 51.02 / 53.62 / 51.28 | 0.908 [0.889, 0.913] | 2622.1 | 0.98 |  |
+| codex | `swiglu/mlp_activation` | 1 | accepted | 2.356 [2.245, 2.377] | 1.648 [1.562, 1.757] | 5.44 / 12.82 / 9.08 | — | — | — |  |
+| adopt_gepa | `causal_conv1d/gdn_conv1d` | 1 | accepted | 3.230 [3.069, 3.271] | 2.510 [2.482, 2.576] | 6.91 / 22.33 / 17.61 | — | — | — |  |
+| adopt_gepa | `cross_entropy/logits` | 1 | accepted | 2.781 [2.778, 2.784] | 1.078 [1.070, 1.081] | 1.83 / 5.09 / 1.97 | — | — | — |  |
+| adopt_gepa | `gated_rmsnorm/gdn_gated_norm` | 1 | accepted | 2.459 [2.443, 2.482] | 1.378 [1.305, 1.452] | 7.21 / 17.73 / 9.85 | — | — | — |  |
+| adopt_gepa | `gdn_gating/gdn_gating` | 1 | accepted | 1.321 [1.284, 1.351] | 1.486 [1.405, 1.505] | 7.05 / 9.32 / 10.79 | — | — | — |  |
+| adopt_gepa | `gemma_rmsnorm/residual_norm` | 1 | accepted | 2.344 [2.271, 2.432] | 1.504 [1.456, 1.566] | 13.61 / 31.92 / 20.10 | — | — | — |  |
+| adopt_gepa | `l2norm/gdn_qk_l2norm` | 1 | accepted | 1.743 [1.683, 1.788] | 1.642 [1.611, 1.761] | 7.95 / 13.86 / 13.24 | — | — | — |  |
+| adopt_gepa | `partial_rope/partial_rope` | 1 | accepted | 2.972 [2.905, 3.035] | 1.949 [1.629, 2.258] | 1.15 / 3.43 / 2.27 | — | — | — |  |
+| adopt_gepa | `qwen3_5_attention_block/attention_block` | 2 | accepted | 1.850 [1.720, 1.897] | 1.005 [0.955, 1.087] | 14.27 / 26.39 / 14.38 | 0.957 [0.927, 0.968] | 3025.1 | 0.99 |  |
+| adopt_gepa | `qwen3_5_gated_delta_rule/gated_delta_rule` | 2 | accepted | 2.103 [2.085, 2.132] | 1.005 [0.990, 1.021] | 1217.68 / 2561.13 / 1250.13 | 1.836 [1.766, 1.936] | 1577.3 | 1.30 | ● |
+| adopt_gepa | `qwen3_5_gdn_in_proj/gdn_in_proj` | 2 | accepted | 1.651 [1.605, 1.730] | 1.362 [1.284, 1.436] | 32.08 / 52.98 / 44.39 | 1.009 [0.973, 1.044] | 2870.2 | 0.99 |  |
+| adopt_gepa | `qwen3_5_gdn_norm_out/gdn_norm_out` | 2 | accepted | 1.664 [1.596, 1.768] | 1.168 [1.115, 1.216] | 14.62 / 24.33 / 17.00 | 0.935 [0.904, 0.951] | 3097.1 | 0.96 |  |
+| adopt_gepa | `qwen3_5_residual_rmsnorm/residual_rmsnorm` | 2 | accepted | 2.203 [2.159, 2.287] | 1.444 [1.394, 1.501] | 17.00 / 37.44 / 24.15 | 0.967 [0.934, 0.988] | 2994.2 | 0.97 |  |
+| adopt_gepa | `qwen3_5_swiglu_mlp/swiglu_mlp` | 2 | accepted | 1.045 [1.042, 1.053] | 0.999 [0.996, 1.003] | 52.57 / 54.96 / 52.91 | 1.002 [0.977, 1.030] | 2889.2 | 0.98 |  |
+| adopt_gepa | `swiglu/mlp_activation` | 1 | accepted | 2.538 [2.448, 2.579] | 1.818 [1.761, 1.918] | 5.05 / 12.81 / 9.15 | — | — | — |  |
 
 ### megafold
 
@@ -458,6 +881,19 @@ Every submitted program, accepted or not: an executable program is timed whateve
 
 ## Limits of these numbers
 
+**Coverage**
+
+- **`adopt_codex` and `adopt_kernelagent` cover seven models so far.** qwen3_5_4b and MegaFold are
+  still being evaluated; qwen3_5_4b is the model where one case moved a pooled number most
+  (`gated_delta_rule`). Their pooled rows will change.
+- **Three methods were evaluated by hding4** (`codex`, `kernelagent`, `adopt_gepa`), in separate
+  runs on other nodes, and are tabulated from his records without re-running anything. `codex` has
+  no record for MegaFold, `kernelagent` none for torchrec_dlrm, qwen3_5_4b and MegaFold, `adopt_gepa`
+  none for MegaFold. Three of his combinations on qwen2_vl_2b have no measurement against
+  whole-model `torch.compile`.
+- **The pooled rows of different methods cover different models.** Only the paired table in
+  "Seeded against unseeded search" and the per-model tables compare like with like.
+
 **Timing**
 
 - **MegaFold was timed with 2 blocks × 10 steps, not 10 × 10.** One step takes about 13 s and the
@@ -471,8 +907,9 @@ Every submitted program, accepted or not: an executable program is timed whateve
   speedups (about 2.6× eager) do not reach the step was not investigated.
 - **Methods were timed on different nodes** (the node is in the combinations table). The eager
   step differs by about 5% between nodes and whole-model `torch.compile` by up to 6%, so Level 3
-  differences of a few percent between methods are not evidence. qwen3_5_4b was timed on one node
-  (gh011) for all three methods, MegaFold on gh118.
+  differences of a few percent between methods are not evidence. This holds for the seeded/unseeded
+  pairs too: the two runs of a pair are on different nodes and up to two days apart. qwen3_5_4b was
+  timed on one node (gh011) for `evograd`, `openevolve` and `gepa`, MegaFold on gh118.
 - **The eager baseline is measured once per method and model, not interleaved** with the
   candidates. A change of load in between shifts every ratio of that method without widening the
   interval.
@@ -485,30 +922,48 @@ Every submitted program, accepted or not: an executable program is timed whateve
   combination; it was set aside. In the second, the two members save about 27 ms each and the
   combination 42 ms; unexplained.
 - **Ratios near 1 decide whether a model has a combination:** convnextv2_tiny `convnext_mlp`
-  (1.010, 1.011, 0.998 for the three methods) and torchrec_dlrm `interaction` (0.955, 0.994, 1.071).
-  "Has a combination" on these two models is not a method difference.
+  (1.010, 1.011, 0.998 for `evograd`, `openevolve`, `gepa`; 1.033 for `adopt_gepa`) and
+  torchrec_dlrm `interaction` (0.955, 0.994, 1.071; 1.008 for `adopt_gepa` and `adopt_kernelagent`,
+  1.000 for `codex` and `adopt_codex`). "Has a combination" on these two models is not a method
+  difference, with one exception: `adopt_kernelagent`'s `convnext_mlp` at 1.151 [1.080, 1.154].
 
 **Fairness of the comparison**
 
-- **evograd has fewer programs.** Three cases have no program because the compiler seed failed and
-  the case was not searched: torchrec_dlrm `embedding_bag`, qwen2_vl_2b `text_attention_block` and
-  MegaFold `layernorm`. Two of its programs come from searches that stopped early: torchrec_dlrm
-  `interaction` (2 of 10 requests) and qwen3_5_4b `swiglu` (7 of 10).
+- **The seeded methods have fewer programs.** Three cases have no program because the compiler seed
+  failed and the case was not searched: torchrec_dlrm `embedding_bag` (the seed could not be
+  assembled: no granted primitive runs `aten._embedding_bag`), qwen2_vl_2b `text_attention_block`
+  (the seed passed its self-check on 5 of 6 payloads) and MegaFold `layernorm` (0 of 6). This holds
+  for `evograd`, `adopt_gepa`, `adopt_codex` and `adopt_kernelagent` alike. Two of evograd's
+  programs come from searches that stopped early: torchrec_dlrm `interaction` (2 of 10 requests)
+  and qwen3_5_4b `swiglu` (7 of 10).
+- **Unseeded KernelAgent leaves cases without a program** (9 of 40 on its six models, most of them
+  attention sites); a case without a program counts against coverage, not against the speedups.
 
 **Verdicts worth a second look** (all recorded as the rules give them)
 
-- **qwen3_0_6b `qwen3_lm_head_ce/flce` is rejected at model-scope Gate 2 for all three methods.** In
-  each seed 1 or 2 of about 300 gradient tensors exceed their threshold, and the tensors largely
-  coincide across the methods (norm-layer weight gradients): this points at the threshold, not at
-  three wrong kernels. Its Tier 2 speedup is about 2.0× eager for all three.
+- **qwen3_0_6b `qwen3_lm_head_ce/flce` is rejected at model-scope Gate 2 for seven of the eight
+  methods;** only `adopt_kernelagent`'s program is accepted (1.80× eager at Tier 2, against about
+  2.0× for the rejected ones). For `evograd`, `openevolve` and `gepa`, in each seed 1 or 2 of about
+  300 gradient tensors exceed their threshold, and the tensors largely coincide across the methods
+  (norm-layer weight gradients): this points at the threshold, not at wrong kernels. The other
+  rejections were not examined, nor what `adopt_kernelagent`'s program does differently.
+- **`adopt_codex`'s `dit_s_2_dit_mlp` is accepted and carries its 1.60× on dit_s_2** (2.67× eager at
+  Tier 2, 1.396× single-site Tier 3). It uses the ingredients of the two rejected programs of the
+  same speed, `gepa`'s (operator Gate 2) and `adopt_gepa`'s (Gate 1): an approximate tanh
+  (`tanh.approx.f32`) and operands and saved state packed as float16. It adds a second float16
+  term that holds the rounding remainder (for inputs, activations and gradients), and passes
+  Gate 1, both Gate 2 scopes and Gate 3. The other five methods' `dit_mlp` programs are at 0.75× to
+  1.01× eager at Tier 2.
+- **qwen3_0_6b `attention_block` is rejected at model-scope Gate 2 for `codex` and `adopt_codex`;**
+  not examined.
 - **olmoe_1b_7b's Gate 3 verdicts sit at the threshold.** evograd's `moe_experts` is 5% over, gepa's
   `residual_rmsnorm` 3% over (0.04929 against 0.04764), and gepa's combination 61% over (0.05714
-  against 0.03546) although both members pass alone. The single-site Tier 3 ratios of the three
-  methods are nearly equal; the combination numbers differ by which side of the threshold a program
+  against 0.03546) although both members pass alone. The single-site Tier 3 ratios of `evograd`,
+  `openevolve` and `gepa` are nearly equal; the combination numbers differ by which side of the threshold a program
   fell on.
 - **Most MegaFold model-scope rejections are on one scalar.** In 7 of the 10 the only failing result
-  is the gradient of the one-element parameter `learnable_constraint_masks` (seed 404). The three
-  methods' `megafold_transition` programs are three different programs and give the same error
+  is the gradient of the one-element parameter `learnable_constraint_masks` (seed 404). The
+  `megafold_transition` programs of `evograd`, `openevolve` and `gepa` are three different programs and give the same error
   (0.0583, 0.0583, 0.0582 against the limit 0.0231), so the value is not a property of a program's
   numerics: probably false rejections, not verified. Two more (`megafold_msa_pair_weighted_averaging`,
   openevolve and gepa) fail on one bias gradient by 4%. openevolve's `megafold_evoattention` is
@@ -516,7 +971,8 @@ Every submitted program, accepted or not: an executable program is timed whateve
 - **gepa's MegaFold `layernorm` fails Gate 1 only on `dbias`,** whose reference values are near zero
   (largest magnitude 1e-12 to 1e-23): the float32 budget, 1e-5 of that magnitude, rejects any
   reordering of a sum. openevolve's `layernorm` is not executable (`NotImplementedError`).
-- **qwen3_5_4b `gdn_in_proj` is rejected at model-scope Gate 2 for all three methods;** not examined.
+- **qwen3_5_4b `gdn_in_proj` is rejected at model-scope Gate 2 for `evograd`, `openevolve`, `gepa`
+  and `codex`;** not examined.
 - **gepa's `dit_s_2_dit_mlp` is a correct rejection.** It saves backward state as float16 and uses an
   approximate tanh; the input gradient exceeds the float32 limit on 21 of 48 calls (worst 2.57×). It
   is one of the fastest programs (2.75× eager at Tier 2, 1.40× single-site Tier 3).
@@ -526,6 +982,9 @@ Every submitted program, accepted or not: an executable program is timed whateve
 - For qwen3_5_4b and MegaFold, verification and Level 3 timing ran in separate processes: after
   model-scope verification the protocol process keeps GPU memory that the timing providers need.
   The cached stages are the same; no result depends on it.
+- For `adopt_codex` and `adopt_kernelagent`, a case whose seed failed has no final record in the
+  search root; the evaluation reads the root through a view that adds a `seed_failed` record with
+  no submission for it. The search root itself is unchanged.
 - evograd's MegaFold programs were read from the earlier root
   `/work/hdd/bcjw/hding4/adbench-evograd-sol-azure`; their sha256 equal those in `adbench-sol-azure`.
 - The CUDA-graph replay fails at capture for every MegaFold provider and runs out of memory on
@@ -541,4 +1000,7 @@ Every submitted program, accepted or not: an executable program is timed whateve
 - `<model>/evaluation/<method>/evaluation.json`: the protocol's record (settings, corpus identity,
   every case, Tier 3 baselines, single sites and combination).
 - The per-stage records (gate reports, per-block timings) stay on DeltaAI under
-  `/work/hdd/bcjw/wzhan/ADopt_eval_20261204/<model>/evaluation/<method>/`.
+  `/work/hdd/bcjw/wzhan/ADopt_eval_20261204/<model>/evaluation/<method>/` for `evograd`,
+  `openevolve` and `gepa`, and under
+  `/work/hdd/bcjw/wzhan/ADopt_eval_plugins_20261206/<model>/evaluation/{codex,kernelagent}/` for
+  `adopt_codex` and `adopt_kernelagent`.

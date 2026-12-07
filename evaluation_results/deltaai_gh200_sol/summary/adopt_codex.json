@@ -1,0 +1,1967 @@
+{
+ "level1": {
+  "coverage": 0.95,
+  "funnel": {
+   "accepted": 19,
+   "configurations": 20,
+   "executable": 19,
+   "gate1": 19,
+   "submitted": 19,
+   "violation": 0
+  },
+  "speedup": {
+   "eager": {
+    "configurations_covered": 19,
+    "geomean": 1.8570307001815582
+   },
+   "torch_compile": {
+    "configurations_covered": 19,
+    "geomean": 1.368216218964377
+   }
+  }
+ },
+ "level2": {
+  "coverage": 0.8636363636363636,
+  "funnel": {
+   "accepted": 19,
+   "configurations": 22,
+   "executable": 21,
+   "gate1": 21,
+   "submitted": 21,
+   "violation": 0
+  },
+  "speedup": {
+   "eager": {
+    "configurations_covered": 19,
+    "geomean": 1.6218786702820898
+   },
+   "torch_compile": {
+    "configurations_covered": 19,
+    "geomean": 1.427198154199983
+   }
+  },
+  "tier3_single_site": {
+   "convnextv2_tiny": {
+    "convnextv2_tiny_convnext_mlp/convnextv2.encoder.stages.2.layers": {
+     "accepted": true,
+     "benchmark_row": true,
+     "executable": true,
+     "gate1_payloads": "passed",
+     "gate2_model": "passed",
+     "gate2_operator": "passed",
+     "gate3": "passed",
+     "positive": false,
+     "selected_for_combination": false,
+     "submitted": true,
+     "task": "convnextv2_tiny_convnext_mlp",
+     "tier3": {
+      "ci95": {
+       "high": 0.9951822404443638,
+       "iterations": 2000,
+       "low": 0.9891782827843943
+      },
+      "cpu_bound_fraction": 0.9907343520388192,
+      "cuda_graph": {
+       "capture_s": 0.16368313203565776,
+       "check": {
+        "agrees": true,
+        "eager_repeats": [
+         {
+          "grad": 0.0,
+          "loss": 0.0
+         },
+         {
+          "grad": 0.0,
+          "loss": 0.0
+         }
+        ],
+        "margin": 2.0,
+        "replay": {
+         "grad": 0.0,
+         "loss": 0.0
+        }
+       },
+       "ci95": {
+        "high": 1.1296122480947242,
+        "iterations": 2000,
+        "low": 1.1285887560665264
+       },
+       "cpu_bound_fraction": 0.5063949902694971,
+       "ok": true,
+       "speedup": 1.1291746763533848,
+       "step_ms": 19.363282597623765
+      },
+      "dynamo": null,
+      "ok": true,
+      "peak_memory_bytes": 2673058816,
+      "peak_memory_ratio": 0.8848961054061393,
+      "speedup": 0.9911895818396804,
+      "step_ms": 29.412140150088817
+     }
+    },
+    "convnextv2_tiny_dwconv_layernorm/convnextv2.encoder.stages.2.layers": {
+     "accepted": true,
+     "benchmark_row": true,
+     "executable": true,
+     "gate1_payloads": "passed",
+     "gate2_model": "passed",
+     "gate2_operator": "passed",
+     "gate3": "passed",
+     "positive": false,
+     "selected_for_combination": false,
+     "submitted": true,
+     "task": "convnextv2_tiny_dwconv_layernorm",
+     "tier3": {
+      "ci95": {
+       "high": 0.9322165851812768,
+       "iterations": 2000,
+       "low": 0.9260273875171906
+      },
+      "cpu_bound_fraction": 0.9912651565181857,
+      "cuda_graph": {
+       "capture_s": 0.1812549780588597,
+       "check": {
+        "agrees": true,
+        "eager_repeats": [
+         {
+          "grad": 0.0,
+          "loss": 0.0
+         },
+         {
+          "grad": 0.0,
+          "loss": 0.0
+         }
+        ],
+        "margin": 2.0,
+        "replay": {
+         "grad": 0.0,
+         "loss": 0.0
+        }
+       },
+       "ci95": {
+        "high": 1.016890263984187,
+        "iterations": 2000,
+        "low": 1.0160677884712592
+       },
+       "cpu_bound_fraction": 0.6141644136871391,
+       "ok": true,
+       "speedup": 1.0165128984005598,
+       "step_ms": 21.509346703533083
+      },
+      "dynamo": null,
+      "ok": true,
+      "peak_memory_bytes": 3020760064,
+      "peak_memory_ratio": 1.0,
+      "speedup": 0.9273088773255119,
+      "step_ms": 31.43829160835594
+     }
+    }
+   },
+   "dit_s_2": {
+    "dit_s_2_dit_adaln_residual/blocks.residual": {
+     "accepted": true,
+     "benchmark_row": true,
+     "executable": true,
+     "gate1_payloads": "passed",
+     "gate2_model": "passed",
+     "gate2_operator": "passed",
+     "gate3": "passed",
+     "positive": true,
+     "selected_for_combination": true,
+     "submitted": true,
+     "task": "dit_s_2_dit_adaln_residual",
+     "tier3": {
+      "ci95": {
+       "high": 1.1108409185323902,
+       "iterations": 2000,
+       "low": 1.1094992777266084
+      },
+      "cpu_bound_fraction": 0.8916998977761278,
+      "cuda_graph": {
+       "capture_s": 1.0306730382144451,
+       "check": {
+        "agrees": true,
+        "eager_repeats": [
+         {
+          "grad": 5.860800971684023e-07,
+          "loss": 0.0
+         },
+         {
+          "grad": 5.960768788878717e-07,
+          "loss": 0.0
+         }
+        ],
+        "margin": 2.0,
+        "replay": {
+         "grad": 5.932464236014897e-07,
+         "loss": 0.0
+        }
+       },
+       "ci95": {
+        "high": 1.1092650187610593,
+        "iterations": 2000,
+        "low": 1.1076064236453602
+       },
+       "cpu_bound_fraction": 0.30005279914745614,
+       "ok": true,
+       "speedup": 1.1080604922931314,
+       "step_ms": 259.8442538990639
+      },
+      "dynamo": null,
+      "ok": true,
+      "peak_memory_bytes": 23031494656,
+      "peak_memory_ratio": 0.9083325989949405,
+      "speedup": 1.1102111456263226,
+      "step_ms": 260.15827514929697
+     }
+    },
+    "dit_s_2_dit_attention/blocks.attention": {
+     "accepted": true,
+     "benchmark_row": true,
+     "executable": true,
+     "gate1_payloads": "passed",
+     "gate2_model": "passed",
+     "gate2_operator": "passed",
+     "gate3": "passed",
+     "positive": false,
+     "selected_for_combination": false,
+     "submitted": true,
+     "task": "dit_s_2_dit_attention",
+     "tier3": {
+      "ci95": {
+       "high": 0.9718611677298942,
+       "iterations": 2000,
+       "low": 0.9706002708049616
+      },
+      "cpu_bound_fraction": 0.9123958334778777,
+      "cuda_graph": {
+       "capture_s": 1.1732563201803714,
+       "check": {
+        "agrees": true,
+        "eager_repeats": [
+         {
+          "grad": 6.003500251628597e-07,
+          "loss": 0.0
+         },
+         {
+          "grad": 5.850155943768374e-07,
+          "loss": 0.0
+         }
+        ],
+        "margin": 2.0,
+        "replay": {
+         "grad": 5.874084524987949e-07,
+         "loss": 0.0
+        }
+       },
+       "ci95": {
+        "high": 0.9713134420724583,
+        "iterations": 2000,
+        "low": 0.9698628381674309
+       },
+       "cpu_bound_fraction": 0.004613066092882217,
+       "ok": true,
+       "speedup": 0.9705959148737677,
+       "step_ms": 296.64574874332175
+      },
+      "dynamo": null,
+      "ok": true,
+      "peak_memory_bytes": 25355794432,
+      "peak_memory_ratio": 1.0,
+      "speedup": 0.9712839472182315,
+      "step_ms": 297.3699066322297
+     }
+    },
+    "dit_s_2_dit_mlp/blocks.mlp": {
+     "accepted": true,
+     "benchmark_row": true,
+     "executable": true,
+     "gate1_payloads": "passed",
+     "gate2_model": "passed",
+     "gate2_operator": "passed",
+     "gate3": "passed",
+     "positive": true,
+     "selected_for_combination": true,
+     "submitted": true,
+     "task": "dit_s_2_dit_mlp",
+     "tier3": {
+      "ci95": {
+       "high": 1.397489349946106,
+       "iterations": 2000,
+       "low": 1.3942920449796856
+      },
+      "cpu_bound_fraction": 0.9218816369415606,
+      "cuda_graph": {
+       "capture_s": 0.9249123989138752,
+       "check": {
+        "agrees": true,
+        "eager_repeats": [
+         {
+          "grad": 5.837845996944371e-07,
+          "loss": 0.0
+         },
+         {
+          "grad": 5.729038620510853e-07,
+          "loss": 0.0
+         }
+        ],
+        "margin": 2.0,
+        "replay": {
+         "grad": 5.872170129375117e-07,
+         "loss": 0.0
+        }
+       },
+       "ci95": {
+        "high": 1.3986585275575647,
+        "iterations": 2000,
+        "low": 1.3952081354225736
+       },
+       "cpu_bound_fraction": 0.006595558725179917,
+       "ok": true,
+       "speedup": 1.396582926276484,
+       "step_ms": 206.16258904337883
+      },
+      "dynamo": null,
+      "ok": true,
+      "peak_memory_bytes": 25635762176,
+      "peak_memory_ratio": 1.0110415686146543,
+      "speedup": 1.3960875242618778,
+      "step_ms": 206.88575155800208
+     }
+    }
+   },
+   "llama_3_2_1b": {
+    "llama3_attention_block/attention_block": {
+     "accepted": true,
+     "benchmark_row": true,
+     "executable": true,
+     "gate1_payloads": "passed",
+     "gate2_model": "passed",
+     "gate2_operator": "passed",
+     "gate3": "passed",
+     "positive": true,
+     "selected_for_combination": true,
+     "submitted": true,
+     "task": "llama3_attention_block",
+     "tier3": {
+      "ci95": {
+       "high": 1.0725058550549813,
+       "iterations": 2000,
+       "low": 1.063023506109161
+      },
+      "cpu_bound_fraction": 0.9595527921483054,
+      "cuda_graph": {
+       "capture_s": 0.5187027880456299,
+       "check": {
+        "agrees": true,
+        "eager_repeats": [
+         {
+          "grad": 0.013369677335008582,
+          "loss": 0.0
+         },
+         {
+          "grad": 0.013190098391892113,
+          "loss": 0.0
+         }
+        ],
+        "margin": 2.0,
+        "replay": {
+         "grad": 0.016968888877520696,
+         "loss": 0.0
+        }
+       },
+       "ci95": {
+        "high": 1.0716916772666372,
+        "iterations": 2000,
+        "low": 1.062787142968775
+       },
+       "cpu_bound_fraction": 0.8938129698551489,
+       "ok": true,
+       "speedup": 1.067222364462243,
+       "step_ms": 101.2108655530028
+      },
+      "dynamo": null,
+      "ok": true,
+      "peak_memory_bytes": 21177530368,
+      "peak_memory_ratio": 1.009597067844658,
+      "speedup": 1.0673217102382822,
+      "step_ms": 104.6535063534975
+     }
+    },
+    "llama3_residual_rmsnorm/residual_rmsnorm": {
+     "accepted": true,
+     "benchmark_row": true,
+     "executable": true,
+     "gate1_payloads": "passed",
+     "gate2_model": "passed",
+     "gate2_operator": "passed",
+     "gate3": "passed",
+     "positive": true,
+     "selected_for_combination": true,
+     "submitted": true,
+     "task": "llama3_residual_rmsnorm",
+     "tier3": {
+      "ci95": {
+       "high": 1.1106641777066921,
+       "iterations": 2000,
+       "low": 1.0938686198299212
+      },
+      "cpu_bound_fraction": 0.9580857528703701,
+      "cuda_graph": {
+       "capture_s": 0.4921408409718424,
+       "check": {
+        "agrees": true,
+        "eager_repeats": [
+         {
+          "grad": 0.01902026755331618,
+          "loss": 0.0
+         },
+         {
+          "grad": 0.029597946200565287,
+          "loss": 0.0
+         }
+        ],
+        "margin": 2.0,
+        "replay": {
+         "grad": 0.03387240025442825,
+         "loss": 0.0
+        }
+       },
+       "ci95": {
+        "high": 1.1120965051099467,
+        "iterations": 2000,
+        "low": 1.0987805674522004
+       },
+       "cpu_bound_fraction": 0.889643586333827,
+       "ok": true,
+       "speedup": 1.1070351247128634,
+       "step_ms": 97.57097749970853
+      },
+      "dynamo": null,
+      "ok": true,
+      "peak_memory_bytes": 19902478336,
+      "peak_memory_ratio": 0.9488114724287867,
+      "speedup": 1.104160767766485,
+      "step_ms": 101.16186215309426
+     }
+    },
+    "llama3_swiglu_mlp/swiglu_mlp": {
+     "accepted": true,
+     "benchmark_row": true,
+     "executable": true,
+     "gate1_payloads": "passed",
+     "gate2_model": "passed",
+     "gate2_operator": "passed",
+     "gate3": "passed",
+     "positive": false,
+     "selected_for_combination": false,
+     "submitted": true,
+     "task": "llama3_swiglu_mlp",
+     "tier3": {
+      "ci95": {
+       "high": 0.96572818454042,
+       "iterations": 2000,
+       "low": 0.9611367861842461
+      },
+      "cpu_bound_fraction": 0.9674189422318271,
+      "cuda_graph": {
+       "capture_s": 0.5365520950872451,
+       "check": {
+        "agrees": true,
+        "eager_repeats": [
+         {
+          "grad": 0.03328365248744139,
+          "loss": 0.0
+         },
+         {
+          "grad": 0.014269181610035831,
+          "loss": 0.0
+         }
+        ],
+        "margin": 2.0,
+        "replay": {
+         "grad": 0.03345693276020222,
+         "loss": 0.0
+        }
+       },
+       "ci95": {
+        "high": 0.9688808023539699,
+        "iterations": 2000,
+        "low": 0.9615026822517017
+       },
+       "cpu_bound_fraction": 0.8896218088722703,
+       "ok": true,
+       "speedup": 0.9644660017668484,
+       "step_ms": 111.99409730033949
+      },
+      "dynamo": null,
+      "ok": true,
+      "peak_memory_bytes": 19902478336,
+      "peak_memory_ratio": 0.9488114724287867,
+      "speedup": 0.9632619065291953,
+      "step_ms": 115.95907470909879
+     }
+    }
+   },
+   "olmoe_1b_7b": {
+    "olmoe_attention_block/attention_block": {
+     "accepted": true,
+     "benchmark_row": true,
+     "executable": true,
+     "gate1_payloads": "passed",
+     "gate2_model": "passed",
+     "gate2_operator": "passed",
+     "gate3": "passed",
+     "positive": true,
+     "selected_for_combination": true,
+     "submitted": true,
+     "task": "olmoe_attention_block",
+     "tier3": {
+      "ci95": {
+       "high": 1.0907747526641653,
+       "iterations": 2000,
+       "low": 1.0861254941661311
+      },
+      "cpu_bound_fraction": 0.9854409429876769,
+      "cuda_graph": {
+       "error": "RuntimeError: Cannot copy between CPU and CUDA tensors during CUDA graph capture unless the CPU tensor is pinned. Please use tensor.pin_memory() or allocate the tensor with pin_memory=True.",
+       "failed_at": "capture",
+       "ok": false
+      },
+      "dynamo": null,
+      "ok": true,
+      "peak_memory_bytes": 69258794496,
+      "peak_memory_ratio": 1.0,
+      "speedup": 1.0879348025280968,
+      "step_ms": 238.86078438954428
+     }
+    },
+    "olmoe_moe_experts/moe_experts": {
+     "accepted": true,
+     "benchmark_row": true,
+     "executable": true,
+     "gate1_payloads": "passed",
+     "gate2_model": "passed",
+     "gate2_operator": "passed",
+     "gate3": "passed",
+     "positive": true,
+     "selected_for_combination": true,
+     "submitted": true,
+     "task": "olmoe_moe_experts",
+     "tier3": {
+      "ci95": {
+       "high": 1.127337345076036,
+       "iterations": 2000,
+       "low": 1.1156456716116132
+      },
+      "cpu_bound_fraction": 0.9850961205253577,
+      "cuda_graph": {
+       "error": "RuntimeError: Cannot copy between CPU and CUDA tensors during CUDA graph capture unless the CPU tensor is pinned. Please use tensor.pin_memory() or allocate the tensor with pin_memory=True.",
+       "failed_at": "capture",
+       "ok": false
+      },
+      "dynamo": null,
+      "ok": true,
+      "peak_memory_bytes": 69258794496,
+      "peak_memory_ratio": 1.0,
+      "speedup": 1.1215142249434618,
+      "step_ms": 231.70901850098744
+     }
+    },
+    "olmoe_residual_rmsnorm/residual_rmsnorm": {
+     "accepted": true,
+     "benchmark_row": true,
+     "executable": true,
+     "gate1_payloads": "passed",
+     "gate2_model": "passed",
+     "gate2_operator": "passed",
+     "gate3": "passed",
+     "positive": true,
+     "selected_for_combination": true,
+     "submitted": true,
+     "task": "olmoe_residual_rmsnorm",
+     "tier3": {
+      "ci95": {
+       "high": 1.046140507231932,
+       "iterations": 2000,
+       "low": 1.0383061323551113
+      },
+      "cpu_bound_fraction": 0.9860992593149251,
+      "cuda_graph": {
+       "error": "RuntimeError: Cannot copy between CPU and CUDA tensors during CUDA graph capture unless the CPU tensor is pinned. Please use tensor.pin_memory() or allocate the tensor with pin_memory=True.",
+       "failed_at": "capture",
+       "ok": false
+      },
+      "dynamo": null,
+      "ok": true,
+      "peak_memory_bytes": 69258794496,
+      "peak_memory_ratio": 1.0,
+      "speedup": 1.0422531573616927,
+      "step_ms": 249.3299813591875
+     }
+    }
+   },
+   "qwen2_vl_2b": {
+    "qwen2_vl_2b_text_attention_block/model.language_model.layers.self_attn": {
+     "accepted": false,
+     "benchmark_row": true,
+     "executable": false,
+     "gate1_payloads": null,
+     "gate2_model": null,
+     "gate2_operator": null,
+     "gate3": null,
+     "positive": false,
+     "selected_for_combination": false,
+     "submitted": false,
+     "task": "qwen2_vl_2b_text_attention_block",
+     "tier3": {}
+    },
+    "qwen2_vl_2b_text_mlp/model.language_model.layers.mlp": {
+     "accepted": true,
+     "benchmark_row": true,
+     "executable": true,
+     "gate1_payloads": "passed",
+     "gate2_model": "passed",
+     "gate2_operator": "passed",
+     "gate3": "passed",
+     "positive": false,
+     "selected_for_combination": false,
+     "submitted": true,
+     "task": "qwen2_vl_2b_text_mlp",
+     "tier3": {
+      "ci95": {
+       "high": 1.0041164761279622,
+       "iterations": 2000,
+       "low": 0.9873248987636916
+      },
+      "cpu_bound_fraction": 0.9897645032516499,
+      "cuda_graph": {
+       "capture_s": 1.017631652066484,
+       "check": {
+        "agrees": true,
+        "eager_repeats": [
+         {
+          "grad": 0.0,
+          "loss": 0.0
+         },
+         {
+          "grad": 0.0,
+          "loss": 0.0
+         }
+        ],
+        "margin": 2.0,
+        "replay": {
+         "grad": 0.0,
+         "loss": 0.0
+        }
+       },
+       "ci95": {
+        "high": 1.010538237900325,
+        "iterations": 2000,
+        "low": 1.009548393659809
+       },
+       "cpu_bound_fraction": 0.931000785885026,
+       "ok": true,
+       "speedup": 1.0100781105164802,
+       "step_ms": 66.22250215150416
+      },
+      "dynamo": null,
+      "ok": true,
+      "peak_memory_bytes": 22158913536,
+      "peak_memory_ratio": 1.0,
+      "speedup": 0.9960214428272609,
+      "step_ms": 227.91671935119666
+     }
+    },
+    "qwen2_vl_2b_text_residual_rmsnorm/model.language_model.layers.post_attention_layernorm": {
+     "accepted": true,
+     "benchmark_row": true,
+     "executable": true,
+     "gate1_payloads": "passed",
+     "gate2_model": "passed",
+     "gate2_operator": "passed",
+     "gate3": "passed",
+     "positive": true,
+     "selected_for_combination": true,
+     "submitted": true,
+     "task": "qwen2_vl_2b_text_residual_rmsnorm",
+     "tier3": {
+      "ci95": {
+       "high": 1.037747241316994,
+       "iterations": 2000,
+       "low": 1.0223307033326143
+      },
+      "cpu_bound_fraction": 0.9894206305384085,
+      "cuda_graph": {
+       "capture_s": 0.9803379559889436,
+       "check": {
+        "agrees": true,
+        "eager_repeats": [
+         {
+          "grad": 0.0,
+          "loss": 0.0
+         },
+         {
+          "grad": 0.0,
+          "loss": 0.0
+         }
+        ],
+        "margin": 2.0,
+        "replay": {
+         "grad": 0.0,
+         "loss": 0.0
+        }
+       },
+       "ci95": {
+        "high": 1.0636124176699016,
+        "iterations": 2000,
+        "low": 1.0626861383128712
+       },
+       "cpu_bound_fraction": 0.9288313580195593,
+       "ok": true,
+       "speedup": 1.0631903852601758,
+       "step_ms": 62.91431974386796
+      },
+      "dynamo": null,
+      "ok": true,
+      "peak_memory_bytes": 22158913536,
+      "peak_memory_ratio": 1.0,
+      "speedup": 1.0309184905938904,
+      "step_ms": 220.2016373979859
+     }
+    },
+    "qwen2_vl_2b_vision_attention/model.visual.blocks.attn": {
+     "accepted": true,
+     "benchmark_row": true,
+     "executable": true,
+     "gate1_payloads": "passed",
+     "gate2_model": "passed",
+     "gate2_operator": "passed",
+     "gate3": "passed",
+     "positive": true,
+     "selected_for_combination": true,
+     "submitted": true,
+     "task": "qwen2_vl_2b_vision_attention",
+     "tier3": {
+      "ci95": {
+       "high": 1.0589592250102644,
+       "iterations": 2000,
+       "low": 1.0377144305461978
+      },
+      "cpu_bound_fraction": 0.9892666129000034,
+      "cuda_graph": {
+       "capture_s": 0.9426509520271793,
+       "check": {
+        "agrees": true,
+        "eager_repeats": [
+         {
+          "grad": 0.0,
+          "loss": 0.0
+         },
+         {
+          "grad": 0.0,
+          "loss": 0.0
+         }
+        ],
+        "margin": 2.0,
+        "replay": {
+         "grad": 0.0,
+         "loss": 0.0
+        }
+       },
+       "ci95": {
+        "high": 1.052666862560271,
+        "iterations": 2000,
+        "low": 1.0516826292953192
+       },
+       "cpu_bound_fraction": 0.9312386696528188,
+       "ok": true,
+       "speedup": 1.0521750618070316,
+       "step_ms": 63.572975900024176
+      },
+      "dynamo": null,
+      "ok": true,
+      "peak_memory_bytes": 22158913536,
+      "peak_memory_ratio": 1.0,
+      "speedup": 1.0478812421210832,
+      "step_ms": 216.63708684500307
+     }
+    },
+    "qwen2_vl_2b_vision_mlp/model.visual.blocks.mlp": {
+     "accepted": true,
+     "benchmark_row": true,
+     "executable": true,
+     "gate1_payloads": "passed",
+     "gate2_model": "passed",
+     "gate2_operator": "passed",
+     "gate3": "passed",
+     "positive": false,
+     "selected_for_combination": false,
+     "submitted": true,
+     "task": "qwen2_vl_2b_vision_mlp",
+     "tier3": {
+      "ci95": {
+       "high": 0.9987858244074559,
+       "iterations": 2000,
+       "low": 0.9814806676657936
+      },
+      "cpu_bound_fraction": 0.989841466854394,
+      "cuda_graph": {
+       "capture_s": 1.016755841090344,
+       "check": {
+        "agrees": true,
+        "eager_repeats": [
+         {
+          "grad": 0.0,
+          "loss": 0.0
+         },
+         {
+          "grad": 0.0,
+          "loss": 0.0
+         }
+        ],
+        "margin": 2.0,
+        "replay": {
+         "grad": 0.0,
+         "loss": 0.0
+        }
+       },
+       "ci95": {
+        "high": 1.002099468306545,
+        "iterations": 2000,
+        "low": 1.001140527170045
+       },
+       "cpu_bound_fraction": 0.9315741689178997,
+       "ok": true,
+       "speedup": 1.0015817520764798,
+       "step_ms": 66.78426369908266
+      },
+      "dynamo": null,
+      "ok": true,
+      "peak_memory_bytes": 22158913536,
+      "peak_memory_ratio": 1.0,
+      "speedup": 0.9905119003025228,
+      "step_ms": 229.18446470284835
+     }
+    },
+    "qwen2_vl_2b_vision_residual_layernorm/model.visual.blocks.norm2": {
+     "accepted": true,
+     "benchmark_row": true,
+     "executable": true,
+     "gate1_payloads": "passed",
+     "gate2_model": "passed",
+     "gate2_operator": "passed",
+     "gate3": "passed",
+     "positive": false,
+     "selected_for_combination": false,
+     "submitted": true,
+     "task": "qwen2_vl_2b_vision_residual_layernorm",
+     "tier3": {
+      "ci95": {
+       "high": 0.9632398051867679,
+       "iterations": 2000,
+       "low": 0.9136364689762982
+      },
+      "cpu_bound_fraction": 0.9905934473288743,
+      "cuda_graph": {
+       "capture_s": 1.0336188609944656,
+       "check": {
+        "agrees": true,
+        "eager_repeats": [
+         {
+          "grad": 0.0,
+          "loss": 0.0
+         },
+         {
+          "grad": 0.0,
+          "loss": 0.0
+         }
+        ],
+        "margin": 2.0,
+        "replay": {
+         "grad": 0.0,
+         "loss": 0.0
+        }
+       },
+       "ci95": {
+        "high": 1.010473629058787,
+        "iterations": 2000,
+        "low": 1.0095485974361673
+       },
+       "cpu_bound_fraction": 0.9312342217549625,
+       "ok": true,
+       "speedup": 1.0100176116742854,
+       "step_ms": 66.2264687998686
+      },
+      "dynamo": null,
+      "ok": true,
+      "peak_memory_bytes": 22158913536,
+      "peak_memory_ratio": 1.0,
+      "speedup": 0.9222047872615848,
+      "step_ms": 246.16000999812968
+     }
+    }
+   },
+   "qwen3_0_6b": {
+    "fused_add_rms_norm/residual_rmsnorm": {
+     "accepted": true,
+     "benchmark_row": true,
+     "executable": true,
+     "gate1_payloads": "passed",
+     "gate2_model": "passed",
+     "gate2_operator": "passed",
+     "gate3": "passed",
+     "positive": true,
+     "selected_for_combination": true,
+     "submitted": true,
+     "task": "fused_add_rms_norm",
+     "tier3": {
+      "ci95": {
+       "high": 1.033616961462337,
+       "iterations": 2000,
+       "low": 1.0215946434352778
+      },
+      "cpu_bound_fraction": 0.9956991954029485,
+      "cuda_graph": {
+       "capture_s": 0.7062715371139348,
+       "check": {
+        "agrees": true,
+        "eager_repeats": [
+         {
+          "grad": 0.0,
+          "loss": 0.0
+         },
+         {
+          "grad": 0.0,
+          "loss": 0.0
+         }
+        ],
+        "margin": 2.0,
+        "replay": {
+         "grad": 0.0,
+         "loss": 0.0
+        }
+       },
+       "ci95": {
+        "high": 1.101113249819545,
+        "iterations": 2000,
+        "low": 1.0962550239643924
+       },
+       "cpu_bound_fraction": 0.8613206401523712,
+       "ok": true,
+       "speedup": 1.0977782270907719,
+       "step_ms": 92.79250861145556
+      },
+      "dynamo": null,
+      "ok": true,
+      "peak_memory_bytes": 18446704640,
+      "peak_memory_ratio": 0.9515365206511097,
+      "speedup": 1.028209806678177,
+      "step_ms": 125.76265360694379
+     }
+    },
+    "qwen3_attention_block/attention_block": {
+     "accepted": false,
+     "benchmark_row": true,
+     "executable": true,
+     "gate1_payloads": "passed",
+     "gate2_model": "failed",
+     "gate2_operator": "passed",
+     "gate3": "skipped",
+     "positive": false,
+     "selected_for_combination": false,
+     "submitted": true,
+     "task": "qwen3_attention_block",
+     "tier3": {
+      "ci95": {
+       "high": 1.422300488879437,
+       "iterations": 2000,
+       "low": 1.4065159861038699
+      },
+      "cpu_bound_fraction": 0.9937000315406243,
+      "cuda_graph": {
+       "capture_s": 0.5646349489688873,
+       "check": {
+        "agrees": true,
+        "eager_repeats": [
+         {
+          "grad": 0.0,
+          "loss": 0.0
+         },
+         {
+          "grad": 0.0,
+          "loss": 0.0
+         }
+        ],
+        "margin": 2.0,
+        "replay": {
+         "grad": 0.0,
+         "loss": 0.0
+        }
+       },
+       "ci95": {
+        "high": 1.394772425155378,
+        "iterations": 2000,
+        "low": 1.3858068956154868
+       },
+       "cpu_bound_fraction": 0.8723597879343291,
+       "ok": true,
+       "speedup": 1.3896673774475683,
+       "step_ms": 73.30214211251587
+      },
+      "dynamo": null,
+      "ok": true,
+      "peak_memory_bytes": 18200784896,
+      "peak_memory_ratio": 0.9388512404272501,
+      "speedup": 1.4150082647914721,
+      "step_ms": 91.38490351615474
+     }
+    },
+    "qwen3_lm_head_ce/flce": {
+     "accepted": false,
+     "benchmark_row": true,
+     "executable": true,
+     "gate1_payloads": "passed",
+     "gate2_model": "failed",
+     "gate2_operator": "passed",
+     "gate3": "skipped",
+     "positive": false,
+     "selected_for_combination": false,
+     "submitted": true,
+     "task": "qwen3_lm_head_ce",
+     "tier3": {
+      "ci95": {
+       "high": 0.9758410052959569,
+       "iterations": 2000,
+       "low": 0.9659748593578149
+      },
+      "cpu_bound_fraction": 0.9961129464321127,
+      "cuda_graph": {
+       "capture_s": 0.704376796958968,
+       "check": {
+        "agrees": true,
+        "eager_repeats": [
+         {
+          "grad": 0.05926851085647426,
+          "loss": 0.0
+         },
+         {
+          "grad": 0.0,
+          "loss": 0.0
+         }
+        ],
+        "margin": 2.0,
+        "replay": {
+         "grad": 0.0,
+         "loss": 0.0
+        }
+       },
+       "ci95": {
+        "high": 1.0736704160289945,
+        "iterations": 2000,
+        "low": 1.0670052343583
+       },
+       "cpu_bound_fraction": 0.8884378407147635,
+       "ok": true,
+       "speedup": 1.0700090242108242,
+       "step_ms": 95.20068829879165
+      },
+      "dynamo": null,
+      "ok": true,
+      "peak_memory_bytes": 14727209472,
+      "peak_memory_ratio": 0.7596737701052575,
+      "speedup": 0.9710981482278424,
+      "step_ms": 133.15893351100385
+     }
+    },
+    "qwen3_swiglu_mlp/swiglu_mlp": {
+     "accepted": true,
+     "benchmark_row": true,
+     "executable": true,
+     "gate1_payloads": "passed",
+     "gate2_model": "passed",
+     "gate2_operator": "passed",
+     "gate3": "passed",
+     "positive": false,
+     "selected_for_combination": false,
+     "submitted": true,
+     "task": "qwen3_swiglu_mlp",
+     "tier3": {
+      "ci95": {
+       "high": 1.0059831982528025,
+       "iterations": 2000,
+       "low": 0.9935893807544637
+      },
+      "cpu_bound_fraction": 0.9957180179252456,
+      "cuda_graph": {
+       "capture_s": 0.7294776029884815,
+       "check": {
+        "agrees": true,
+        "eager_repeats": [
+         {
+          "grad": 0.0,
+          "loss": 0.0
+         },
+         {
+          "grad": 0.01338207040254547,
+          "loss": 0.0
+         }
+        ],
+        "margin": 2.0,
+        "replay": {
+         "grad": 0.0,
+         "loss": 0.0
+        }
+       },
+       "ci95": {
+        "high": 1.0124394676957755,
+        "iterations": 2000,
+        "low": 1.0064517861834577
+       },
+       "cpu_bound_fraction": 0.8779873313593891,
+       "ok": true,
+       "speedup": 1.009286824430402,
+       "step_ms": 100.92829226050526
+      },
+      "dynamo": null,
+      "ok": true,
+      "peak_memory_bytes": 18681585664,
+      "peak_memory_ratio": 0.9636523904883323,
+      "speedup": 1.0002904755502389,
+      "step_ms": 129.27284315228462
+     }
+    }
+   },
+   "torchrec_dlrm": {
+    "torchrec_dlrm_dlrm_interaction/interaction": {
+     "accepted": true,
+     "benchmark_row": true,
+     "executable": true,
+     "gate1_payloads": "passed",
+     "gate2_model": "passed",
+     "gate2_operator": "passed",
+     "gate3": "passed",
+     "positive": false,
+     "selected_for_combination": false,
+     "submitted": true,
+     "task": "torchrec_dlrm_dlrm_interaction",
+     "tier3": {
+      "ci95": {
+       "high": 1.0152196092881025,
+       "iterations": 2000,
+       "low": 0.977517239408094
+      },
+      "cpu_bound_fraction": 0.9519422244709772,
+      "cuda_graph": {
+       "capture_s": 0.053342647035606205,
+       "check": {
+        "agrees": true,
+        "eager_repeats": [
+         {
+          "grad": 0.0,
+          "loss": 0.0
+         },
+         {
+          "grad": 0.0,
+          "loss": 0.0
+         }
+        ],
+        "margin": 2.0,
+        "replay": {
+         "grad": 0.0,
+         "loss": 0.0
+        }
+       },
+       "ci95": {
+        "high": 1.0086604171866485,
+        "iterations": 2000,
+        "low": 1.0067020012709362
+       },
+       "cpu_bound_fraction": 0.1282778768266634,
+       "ok": true,
+       "speedup": 1.0078871262234057,
+       "step_ms": 5.803907598601654
+      },
+      "dynamo": null,
+      "ok": true,
+      "peak_memory_bytes": 3411414528,
+      "peak_memory_ratio": 1.0,
+      "speedup": 1.0009257320004348,
+      "step_ms": 7.8189483436290175
+     }
+    }
+   }
+  }
+ },
+ "level3": {
+  "coverage": 0.7142857142857143,
+  "cuda_graph_speedup": {
+   "geomean": 1.237484661176939,
+   "models_covered": 4
+  },
+  "models": {
+   "convnextv2_tiny": {
+    "accepted": false,
+    "baselines": {
+     "eager": {
+      "cpu_bound_fraction": 0.9905569026557075,
+      "cuda_graph": {
+       "capture_s": 0.17138629406690598,
+       "check": {
+        "agrees": true,
+        "eager_repeats": [
+         {
+          "grad": 0.0,
+          "loss": 0.0
+         },
+         {
+          "grad": 0.0,
+          "loss": 0.0
+         }
+        ],
+        "margin": 2.0,
+        "replay": {
+         "grad": 0.0,
+         "loss": 0.0
+        }
+       },
+       "cpu_bound_fraction": 0.6436597371201846,
+       "ok": true,
+       "step_ms": 21.864528360310942
+      },
+      "dynamo": null,
+      "ok": true,
+      "peak_memory_bytes": 3020760064,
+      "peak_memory_ratio": 1.0,
+      "step_ms": 29.15300689637661
+     },
+     "torch_compile": {
+      "ci95": {
+       "high": 1.2239916176842052,
+       "iterations": 2000,
+       "low": 1.214861167542854
+      },
+      "compile_settings": {
+       "backend": "inductor",
+       "dynamic": false,
+       "fullgraph": false,
+       "mode": null
+      },
+      "cpu_bound_fraction": 0.9998595282704303,
+      "cuda_graph": {
+       "capture_s": 0.12973280693404377,
+       "check": {
+        "agrees": true,
+        "eager_repeats": [
+         {
+          "grad": 0.0,
+          "loss": 0.0
+         },
+         {
+          "grad": 0.0,
+          "loss": 0.0
+         }
+        ],
+        "margin": 2.0,
+        "replay": {
+         "grad": 0.0,
+         "loss": 0.0
+        }
+       },
+       "ci95": {
+        "high": 1.9053838459307317,
+        "iterations": 2000,
+        "low": 1.8987595731480196
+       },
+       "cpu_bound_fraction": 0.16772060970076774,
+       "ok": true,
+       "speedup": 1.9011652196798279,
+       "step_ms": 11.500593496020883
+      },
+      "dynamo": {
+       "calls_captured": 622,
+       "graph_break_reasons": {},
+       "graph_breaks": 0,
+       "unique_graphs": 2
+      },
+      "ok": true,
+      "peak_memory_bytes": 1909007360,
+      "peak_memory_ratio": 0.6319625920478271,
+      "speedup": 1.2190361735583866,
+      "step_ms": 23.91480050282553
+     }
+    },
+    "cases": [],
+    "ci95": null,
+    "cpu_bound_fraction": null,
+    "cuda_graph": {
+     "ci95": null,
+     "speedup": null,
+     "speedup_vs_torch_compile": null
+    },
+    "gate2_model": null,
+    "gate3": null,
+    "peak_memory_ratio": null,
+    "speedup": null,
+    "speedup_vs_torch_compile": null
+   },
+   "dit_s_2": {
+    "accepted": true,
+    "baselines": {
+     "eager": {
+      "cpu_bound_fraction": 0.9224554752971867,
+      "cuda_graph": {
+       "capture_s": 1.1293665647972375,
+       "check": {
+        "agrees": true,
+        "eager_repeats": [
+         {
+          "grad": 5.84702211839165e-07,
+          "loss": 0.0
+         },
+         {
+          "grad": 5.863313718627353e-07,
+          "loss": 0.0
+         }
+        ],
+        "margin": 2.0,
+        "replay": {
+         "grad": 5.840591629373267e-07,
+         "loss": 0.0
+        }
+       },
+       "cpu_bound_fraction": 0.30005267676314384,
+       "ok": true,
+       "step_ms": 287.9231518949382
+      },
+      "dynamo": null,
+      "ok": true,
+      "peak_memory_bytes": 25355794432,
+      "peak_memory_ratio": 1.0,
+      "step_ms": 288.83061669766903
+     },
+     "torch_compile": {
+      "ci95": {
+       "high": 1.1394032320343794,
+       "iterations": 2000,
+       "low": 1.1374311394422743
+      },
+      "compile_settings": {
+       "backend": "inductor",
+       "dynamic": false,
+       "fullgraph": false,
+       "mode": null
+      },
+      "cpu_bound_fraction": 0.8808725662017929,
+      "cuda_graph": {
+       "capture_s": 1.000440648989752,
+       "check": {
+        "agrees": true,
+        "eager_repeats": [
+         {
+          "grad": 6.010678324930843e-07,
+          "loss": 0.0
+         },
+         {
+          "grad": 5.877531036393208e-07,
+          "loss": 0.0
+         }
+        ],
+        "margin": 2.0,
+        "replay": {
+         "grad": 5.925796594370794e-07,
+         "loss": 0.0
+        }
+       },
+       "ci95": {
+        "high": 1.138163230024763,
+        "iterations": 2000,
+        "low": 1.1360964474199664
+       },
+       "cpu_bound_fraction": 0.005403715584369621,
+       "ok": true,
+       "speedup": 1.1365978762570188,
+       "step_ms": 253.32015650346875
+      },
+      "dynamo": {
+       "calls_captured": 554,
+       "graph_break_reasons": {},
+       "graph_breaks": 0,
+       "unique_graphs": 1
+      },
+      "ok": true,
+      "peak_memory_bytes": 22610639360,
+      "peak_memory_ratio": 0.8917346060932129,
+      "speedup": 1.138886618805786,
+      "step_ms": 253.60787626123056
+     }
+    },
+    "cases": [
+     "dit_s_2_dit_adaln_residual/blocks.residual",
+     "dit_s_2_dit_mlp/blocks.mlp"
+    ],
+    "ci95": {
+     "high": 1.6058127706096033,
+     "iterations": 2000,
+     "low": 1.6033346608517247
+    },
+    "cpu_bound_fraction": 0.8935067331275427,
+    "cuda_graph": {
+     "ci95": {
+      "high": 1.6065660627356997,
+      "iterations": 2000,
+      "low": 1.6027297892385735
+     },
+     "speedup": 1.6054262876094978,
+     "speedup_vs_torch_compile": 1.412483976211885
+    },
+    "gate2_model": "passed",
+    "gate3": "passed",
+    "peak_memory_ratio": 0.9193741676095949,
+    "speedup": 1.604503433850234,
+    "speedup_vs_torch_compile": 1.408835091532364
+   },
+   "llama_3_2_1b": {
+    "accepted": true,
+    "baselines": {
+     "eager": {
+      "cpu_bound_fraction": 0.9673692672026593,
+      "cuda_graph": {
+       "capture_s": 0.5355724021792412,
+       "check": {
+        "agrees": true,
+        "eager_repeats": [
+         {
+          "grad": 0.021654033802727825,
+          "loss": 0.0
+         },
+         {
+          "grad": 0.034044708511709695,
+          "loss": 0.0
+         }
+        ],
+        "margin": 2.0,
+        "replay": {
+         "grad": 0.050508693721044544,
+         "loss": 0.0
+        }
+       },
+       "cpu_bound_fraction": 0.892736034119478,
+       "ok": true,
+       "step_ms": 108.01449924474582
+      },
+      "dynamo": null,
+      "ok": true,
+      "peak_memory_bytes": 20976220160,
+      "peak_memory_ratio": 1.0,
+      "step_ms": 111.69895938364789
+     },
+     "torch_compile": {
+      "ci95": {
+       "high": 1.298713301399636,
+       "iterations": 2000,
+       "low": 1.2911544472922396
+      },
+      "compile_settings": {
+       "backend": "inductor",
+       "dynamic": false,
+       "fullgraph": false,
+       "mode": null
+      },
+      "cpu_bound_fraction": 0.9319290789797772,
+      "cuda_graph": {
+       "capture_s": 0.3514023660682142,
+       "check": {
+        "agrees": true,
+        "eager_repeats": [
+         {
+          "grad": 0.07786622184054086,
+          "loss": 0.0
+         },
+         {
+          "grad": 0.07008675150887864,
+          "loss": 0.0
+         }
+        ],
+        "margin": 2.0,
+        "replay": {
+         "grad": 0.02134826603796056,
+         "loss": 0.0
+        }
+       },
+       "ci95": {
+        "high": 1.2713505279216069,
+        "iterations": 2000,
+        "low": 1.2594958748403513
+       },
+       "cpu_bound_fraction": 0.887352491272656,
+       "ok": true,
+       "speedup": 1.2634557350506703,
+       "step_ms": 85.49132054904476
+      },
+      "dynamo": {
+       "calls_captured": 936,
+       "graph_break_reasons": {},
+       "graph_breaks": 0,
+       "unique_graphs": 1
+      },
+      "ok": true,
+      "peak_memory_bytes": 15642967040,
+      "peak_memory_ratio": 0.745747657141295,
+      "speedup": 1.2948634923674303,
+      "step_ms": 86.26311579719186
+     }
+    },
+    "cases": [
+     "llama3_attention_block/attention_block",
+     "llama3_residual_rmsnorm/residual_rmsnorm"
+    ],
+    "ci95": {
+     "high": 1.1997384963188156,
+     "iterations": 2000,
+     "low": 1.1914466435719469
+    },
+    "cpu_bound_fraction": 0.9479877804800594,
+    "cuda_graph": {
+     "ci95": {
+      "high": 1.1919545400726357,
+      "iterations": 2000,
+      "low": 1.1821359845618142
+     },
+     "speedup": 1.1852249074738441,
+     "speedup_vs_torch_compile": 0.9380818611950114
+    },
+    "gate2_model": "passed",
+    "gate3": "passed",
+    "peak_memory_ratio": 0.9584085402734446,
+    "speedup": 1.1952086614742314,
+    "speedup_vs_torch_compile": 0.9230383500032135
+   },
+   "olmoe_1b_7b": {
+    "accepted": true,
+    "baselines": {
+     "eager": {
+      "cpu_bound_fraction": 0.9867010552931779,
+      "cuda_graph": {
+       "error": "RuntimeError: Cannot copy between CPU and CUDA tensors during CUDA graph capture unless the CPU tensor is pinned. Please use tensor.pin_memory() or allocate the tensor with pin_memory=True.",
+       "failed_at": "capture",
+       "ok": false
+      },
+      "dynamo": null,
+      "ok": true,
+      "peak_memory_bytes": 69258794496,
+      "peak_memory_ratio": 1.0,
+      "step_ms": 259.8649602965452
+     },
+     "torch_compile": {
+      "ci95": {
+       "high": 1.3317563657017144,
+       "iterations": 2000,
+       "low": 1.325840852212919
+      },
+      "compile_settings": {
+       "backend": "inductor",
+       "dynamic": false,
+       "fullgraph": false,
+       "mode": null
+      },
+      "cpu_bound_fraction": 0.9821022595931435,
+      "cuda_graph": {
+       "error": "RuntimeError: Cannot copy between CPU and CUDA tensors during CUDA graph capture unless the CPU tensor is pinned. Please use tensor.pin_memory() or allocate the tensor with pin_memory=True.",
+       "failed_at": "capture",
+       "ok": false
+      },
+      "dynamo": {
+       "calls_captured": 1867,
+       "graph_break_reasons": {
+        "Dynamic shape operator\n  Explanation: Operator `aten.bincount.default`'s output shape depends on input Tensor data.\n  Hint: Enable tracing of dynamic shape oper": 1,
+        "Failed to trace builtin operator\n  Explanation: Dynamo does not know how to trace builtin operator `setattr` with argument types ['type', 'str', 'int'] (has_kwa": 4,
+        "Unsupported context manager\n  Explanation: Dynamo does not know how to enter a `lock` context manager.\n  Hint: Avoid using the unsupported context manager.\n  Hi": 3
+       },
+       "graph_breaks": 8,
+       "unique_graphs": 3
+      },
+      "ok": true,
+      "peak_memory_bytes": 69258794496,
+      "peak_memory_ratio": 1.0,
+      "speedup": 1.3282183308144517,
+      "step_ms": 195.64928014297038
+     }
+    },
+    "cases": [
+     "olmoe_attention_block/attention_block",
+     "olmoe_moe_experts/moe_experts",
+     "olmoe_residual_rmsnorm/residual_rmsnorm"
+    ],
+    "ci95": {
+     "high": 1.3101080229396793,
+     "iterations": 2000,
+     "low": 1.2662738661343782
+    },
+    "cpu_bound_fraction": 0.9825309785678962,
+    "cuda_graph": {
+     "ci95": null,
+     "speedup": null,
+     "speedup_vs_torch_compile": null
+    },
+    "gate2_model": "passed",
+    "gate3": "passed",
+    "peak_memory_ratio": 1.0,
+    "speedup": 1.3003167520371455,
+    "speedup_vs_torch_compile": 0.9789932286507466
+   },
+   "qwen2_vl_2b": {
+    "accepted": true,
+    "baselines": {
+     "eager": {
+      "cpu_bound_fraction": 0.9897253117859334,
+      "cuda_graph": {
+       "capture_s": 1.0147618210176006,
+       "check": {
+        "agrees": true,
+        "eager_repeats": [
+         {
+          "grad": 0.0,
+          "loss": 0.0
+         },
+         {
+          "grad": 0.0,
+          "loss": 0.0
+         }
+        ],
+        "margin": 2.0,
+        "replay": {
+         "grad": 0.0,
+         "loss": 0.0
+        }
+       },
+       "cpu_bound_fraction": 0.9312628123600155,
+       "ok": true,
+       "step_ms": 66.88989984686486
+      },
+      "dynamo": null,
+      "ok": true,
+      "peak_memory_bytes": 22158913536,
+      "peak_memory_ratio": 1.0,
+      "step_ms": 227.00993965263478
+     },
+     "torch_compile": {
+      "ci95": {
+       "high": 1.3087533712508739,
+       "iterations": 2000,
+       "low": 1.286141604112627
+      },
+      "compile_settings": {
+       "backend": "inductor",
+       "dynamic": false,
+       "fullgraph": false,
+       "mode": null
+      },
+      "cpu_bound_fraction": 0.9862520296450935,
+      "cuda_graph": {
+       "capture_s": 0.8065536450594664,
+       "check": {
+        "agrees": true,
+        "eager_repeats": [
+         {
+          "grad": 0.0,
+          "loss": 0.0
+         },
+         {
+          "grad": 0.0,
+          "loss": 0.0
+         }
+        ],
+        "margin": 2.0,
+        "replay": {
+         "grad": 0.0,
+         "loss": 0.0
+        }
+       },
+       "ci95": {
+        "high": 1.2170992248903831,
+        "iterations": 2000,
+        "low": 1.2160595187655943
+       },
+       "cpu_bound_fraction": 0.9284031117189447,
+       "ok": true,
+       "speedup": 1.2165707143452873,
+       "step_ms": 54.982336051762104
+      },
+      "dynamo": {
+       "calls_captured": 2633,
+       "graph_break_reasons": {
+        "Data dependent operator\n  Explanation: Operator `aten._local_scalar_dense.default` has a non-Tensor output whose value is dependent on the data of Tensor inputs": 9
+       },
+       "graph_breaks": 9,
+       "unique_graphs": 13
+      },
+      "ok": true,
+      "peak_memory_bytes": 22158913536,
+      "peak_memory_ratio": 1.0,
+      "speedup": 1.298238683408752,
+      "step_ms": 174.85994105227292
+     }
+    },
+    "cases": [
+     "qwen2_vl_2b_text_residual_rmsnorm/model.language_model.layers.post_attention_layernorm",
+     "qwen2_vl_2b_vision_attention/model.visual.blocks.attn"
+    ],
+    "ci95": {
+     "high": 1.1665742589571533,
+     "iterations": 2000,
+     "low": 1.1421658692980479
+    },
+    "cpu_bound_fraction": 0.9879090869058853,
+    "cuda_graph": {
+     "ci95": {
+      "high": 1.1231136839343159,
+      "iterations": 2000,
+      "low": 1.122101357068841
+     },
+     "speedup": 1.1226736913090047,
+     "speedup_vs_torch_compile": 0.9228182776972284
+    },
+    "gate2_model": "passed",
+    "gate3": "passed",
+    "peak_memory_ratio": 1.0,
+    "speedup": 1.1532404240234828,
+    "speedup_vs_torch_compile": 0.888311555310807
+   },
+   "qwen3_0_6b": {
+    "accepted": true,
+    "baselines": {
+     "eager": {
+      "cpu_bound_fraction": 0.9959692605741244,
+      "cuda_graph": {
+       "capture_s": 0.8579941829666495,
+       "check": {
+        "agrees": true,
+        "eager_repeats": [
+         {
+          "grad": 0.006035349779222103,
+          "loss": 0.0
+         },
+         {
+          "grad": 0.017030498941985956,
+          "loss": 0.0
+         }
+        ],
+        "margin": 2.0,
+        "replay": {
+         "grad": 0.017030498941985956,
+         "loss": 0.0
+        }
+       },
+       "cpu_bound_fraction": 0.8892683943059712,
+       "ok": true,
+       "step_ms": 101.86559559078887
+      },
+      "dynamo": null,
+      "ok": true,
+      "peak_memory_bytes": 19386228736,
+      "peak_memory_ratio": 1.0,
+      "step_ms": 129.31039375253022
+     },
+     "torch_compile": {
+      "ci95": {
+       "high": 2.1291802012414447,
+       "iterations": 2000,
+       "low": 2.1048153911950767
+      },
+      "compile_settings": {
+       "backend": "inductor",
+       "dynamic": false,
+       "fullgraph": false,
+       "mode": null
+      },
+      "cpu_bound_fraction": 0.9903591754452099,
+      "cuda_graph": {
+       "capture_s": 0.3697199209127575,
+       "check": {
+        "agrees": true,
+        "eager_repeats": [
+         {
+          "grad": 9.04112432247311e-06,
+          "loss": 0.0
+         },
+         {
+          "grad": 8.878207637848046e-06,
+          "loss": 0.0
+         }
+        ],
+        "margin": 2.0,
+        "replay": {
+         "grad": 8.823233816916119e-06,
+         "loss": 0.0
+        }
+       },
+       "ci95": {
+        "high": 1.7518859882812692,
+        "iterations": 2000,
+        "low": 1.7441035305876313
+       },
+       "cpu_bound_fraction": 0.8020261518021086,
+       "ok": true,
+       "speedup": 1.7468236704474298,
+       "step_ms": 58.31475569866598
+      },
+      "dynamo": {
+       "calls_captured": 2059,
+       "graph_break_reasons": {},
+       "graph_breaks": 0,
+       "unique_graphs": 1
+      },
+      "ok": true,
+      "peak_memory_bytes": 12581561344,
+      "peak_memory_ratio": 0.6489947846656832,
+      "speedup": 2.1173551074227417,
+      "step_ms": 61.07166119618341
+     }
+    },
+    "cases": [
+     "fused_add_rms_norm/residual_rmsnorm"
+    ],
+    "ci95": {
+     "high": 1.033616961462337,
+     "iterations": 2000,
+     "low": 1.0215946434352778
+    },
+    "cpu_bound_fraction": 0.9956991954029485,
+    "cuda_graph": {
+     "ci95": {
+      "high": 1.101113249819545,
+      "iterations": 2000,
+      "low": 1.0962550239643924
+     },
+     "speedup": 1.0977782270907719,
+     "speedup_vs_torch_compile": 0.6284424957497788
+    },
+    "gate2_model": "passed",
+    "gate3": "passed",
+    "peak_memory_ratio": 0.9515365206511097,
+    "speedup": 1.028209806678177,
+    "speedup_vs_torch_compile": 0.4856104689636689
+   },
+   "torchrec_dlrm": {
+    "accepted": false,
+    "baselines": {
+     "eager": {
+      "cpu_bound_fraction": 0.9519325119996751,
+      "cuda_graph": {
+       "capture_s": 0.053281081025488675,
+       "check": {
+        "agrees": true,
+        "eager_repeats": [
+         {
+          "grad": 0.0,
+          "loss": 0.0
+         },
+         {
+          "grad": 0.0,
+          "loss": 0.0
+         }
+        ],
+        "margin": 2.0,
+        "replay": {
+         "grad": 0.0,
+         "loss": 0.0
+        }
+       },
+       "cpu_bound_fraction": 0.12559239272341247,
+       "ok": true,
+       "step_ms": 5.849683750420809
+      },
+      "dynamo": null,
+      "ok": true,
+      "peak_memory_bytes": 3411414528,
+      "peak_memory_ratio": 1.0,
+      "step_ms": 7.826186594320461
+     },
+     "torch_compile": {
+      "ci95": {
+       "high": 1.0944688633359223,
+       "iterations": 2000,
+       "low": 1.0691546009068185
+      },
+      "compile_settings": {
+       "backend": "inductor",
+       "dynamic": false,
+       "fullgraph": false,
+       "mode": null
+      },
+      "cpu_bound_fraction": 0.9476228448763513,
+      "cuda_graph": {
+       "capture_s": 0.051241401000879705,
+       "check": {
+        "agrees": true,
+        "eager_repeats": [
+         {
+          "grad": 0.0,
+          "loss": 0.0
+         },
+         {
+          "grad": 0.0,
+          "loss": 0.0
+         }
+        ],
+        "margin": 2.0,
+        "replay": {
+         "grad": 0.0,
+         "loss": 0.0
+        }
+       },
+       "ci95": {
+        "high": 1.01087017918654,
+        "iterations": 2000,
+        "low": 1.008514072192459
+       },
+       "cpu_bound_fraction": 0.1268463846411103,
+       "ok": true,
+       "speedup": 1.0096614900354421,
+       "step_ms": 5.793707899283618
+      },
+      "dynamo": {
+       "calls_captured": 129,
+       "graph_break_reasons": {},
+       "graph_breaks": 0,
+       "unique_graphs": 1
+      },
+      "ok": true,
+      "peak_memory_bytes": 3411414528,
+      "peak_memory_ratio": 1.0,
+      "speedup": 1.0826088305434798,
+      "step_ms": 7.229006796842441
+     }
+    },
+    "cases": [],
+    "ci95": null,
+    "cpu_bound_fraction": null,
+    "cuda_graph": {
+     "ci95": null,
+     "speedup": null,
+     "speedup_vs_torch_compile": null
+    },
+    "gate2_model": null,
+    "gate3": null,
+    "peak_memory_ratio": null,
+    "speedup": null,
+    "speedup_vs_torch_compile": null
+   }
+  },
+  "peak_memory_ratio_geomean": 0.965369751456374,
+  "speedup": {
+   "geomean": 1.2421299336235117,
+   "models_covered": 5
+  }
+ },
+ "models": [
+  "convnextv2_tiny",
+  "dit_s_2",
+  "llama_3_2_1b",
+  "olmoe_1b_7b",
+  "qwen2_vl_2b",
+  "qwen3_0_6b",
+  "torchrec_dlrm"
+ ]
+}
