@@ -341,7 +341,15 @@ def register_model(model: str, api_base: str) -> None:
 
     os.environ["OPENAI_BASE_URL"] = api_base
     table = models._get_model_name_to_config()
-    if model not in table:
+    if model == "gpt-6.2-sol":
+        class GPT62Provider(OpenAIProvider):
+            def supports_multiple_completions(self) -> bool:
+                # KernelAgent already generates one seed per request on this path.
+                return False
+
+        table[model] = ModelConfig(name=model, provider_classes=[GPT62Provider],
+                                   description="registered by adbench-tools")
+    elif model not in table:
         table[model] = ModelConfig(name=model, provider_classes=[OpenAIProvider],
                                    description="registered by adbench-tools")
 
@@ -354,8 +362,14 @@ def main(argv: list[str] | None = None) -> int:
                    help="a config name under KernelAgent's examples/configs (default beam_search)")
     p.add_argument("--gpu-name", default=DEFAULT_GPU)
     p.add_argument("--test-timeout", type=int, default=1200)
+    p.add_argument("--api-default-reasoning", action="store_true",
+                   help="use the API's default reasoning effort")
+    p.add_argument("--min-output-tokens", type=int,
+                   help="raise explicit API output caps below this number")
     p.add_argument("--skip-optimization", action="store_true")
     args = p.parse_args(argv)
+    if args.min_output_tokens is not None and args.min_output_tokens < 1:
+        p.error("--min-output-tokens must be positive")
     seeded = args.initial_program is not None
     gen_rounds = 0 if seeded else max(1, math.ceil(args.budget / 2 / args.gen_workers))
     opt_rounds = max(1, (args.budget if seeded else args.budget // 2) // 4)
