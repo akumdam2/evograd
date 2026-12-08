@@ -93,12 +93,21 @@ def start(args, agent: str, config: dict):
     anthropic = config.get("api", "anthropic" if agent in ANTHROPIC_AGENTS else "openai") == "anthropic"
     if anthropic and not os.environ.get("ANTHROPIC_API_KEY"):
         raise SystemExit("ANTHROPIC_API_KEY is not set; the request proxy forwards with it")
+    request_options = {}
+    if getattr(args, "api_default_reasoning", False):
+        request_options["default_reasoning"] = True
+    if getattr(args, "min_output_tokens", None) is not None:
+        request_options["min_output_tokens"] = args.min_output_tokens
+    if (not anthropic and args.model == "gpt-6.2-sol"
+            and args.api_base.rstrip("/") == "https://api.openai.com/v1"):
+        request_options["gpt62_compat"] = True
     # A driver with its own budget unit (GEAK) overrides budget and budget_unit.
     initial = getattr(args, "initial_program", None)
     config = {"budget": args.budget,
               "budget_unit": "api_requests" if agent in METERED_AGENTS else "none",
               "model": args.model, "api_base": args.api_base,
-              "seed": args.seed, "initial_program": str(initial) if initial else None, **config}
+              "seed": args.seed, "initial_program": str(initial) if initial else None,
+              **request_options, **config}
     ledger = RunLedger(args.run_dir, agent=agent, task=task, config=config)
     if agent in METERED_AGENTS or anthropic or agent == "geak":
         from evograd.adbench_tools.llm_budget import LLMBudgetProxy
@@ -108,7 +117,7 @@ def start(args, agent: str, config: dict):
         args._budget_proxy = LLMBudgetProxy(
             args.api_base, args.budget if agent in METERED_AGENTS else None,
             ledger.root / "api_calls.jsonl", api_key=key,
-            api="anthropic" if anthropic else "openai")
+            api="anthropic" if anthropic else "openai", **request_options)
         args._budget_proxy.start()
         args._upstream_api_base = args.api_base
         args.api_base = args._budget_proxy.base_url

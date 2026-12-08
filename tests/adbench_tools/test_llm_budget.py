@@ -117,6 +117,40 @@ def test_generation_routes_are_metered_and_cap_is_not_retryable(upstream, tmp_pa
                    ("test-upstream-secret", "client-secret", "query-secret", "private prompt"))
 
 
+def test_kernelagent_request_overrides_apply_only_to_completions(upstream, tmp_path):
+    body = b'{"model":"fake","reasoning_effort":"high","max_completion_tokens":20000}'
+    with LLMBudgetProxy(upstream.base_url, 2, tmp_path / "calls.jsonl",
+                        min_output_tokens=32000, default_reasoning=True) as proxy:
+        assert request(proxy.base_url, "/chat/completions", body=body)[0] == 200
+        assert request(proxy.base_url, "/responses", body=body)[0] == 200
+        assert proxy.calls_used == 2
+    assert json.loads(upstream.received[0]["body"]) == {
+        "model": "fake", "max_completion_tokens": 32000,
+    }
+    assert upstream.received[1]["body"] == body
+
+
+def test_gpt62_proxy_adapts_legacy_parameters_and_keeps_requested_model(upstream, tmp_path):
+    chat = {"model": "gpt-6.2-sol", "temperature": 0.5, "top_p": 0.9, "logprobs": False,
+            "max_tokens": 16000, "reasoning_effort": "none"}
+    responses = {"model": "gpt-6.2-sol", "temperature": 0.5, "prompt_cache_retention": "24h",
+                 "reasoning": {"effort": "high"}, "include": ["message.output_text.logprobs",
+                                                               "reasoning.encrypted_content"]}
+    other = {**chat, "model": "gpt-5.5"}
+    with LLMBudgetProxy(upstream.base_url, 3, tmp_path / "calls.jsonl", gpt62_compat=True) as proxy:
+        for route, payload in (("/chat/completions", chat), ("/responses", responses),
+                               ("/chat/completions", other)):
+            assert request(proxy.base_url, route, body=json.dumps(payload).encode())[0] == 200
+        assert proxy.calls_used == 3
+    seen = [json.loads(row["body"]) for row in upstream.received]
+    assert seen == [
+        {"model": "gpt-6.2-sol", "max_completion_tokens": 16000, "reasoning_effort": "low"},
+        {"model": "gpt-6.2-sol", "prompt_cache_options": {"ttl": "30m"},
+         "reasoning": {"effort": "high"}, "include": ["reasoning.encrypted_content"]},
+        other,
+    ]
+
+
 def test_concurrent_proxies_share_the_durable_limit(upstream, tmp_path):
     ledger = tmp_path / "api_calls.jsonl"
     with LLMBudgetProxy(upstream.base_url, 10, ledger) as first, \

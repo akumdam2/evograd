@@ -183,8 +183,14 @@ class _Handler(BaseHTTPRequestHandler):
         if not generation and not metadata:
             self._error(404, "unsupported_endpoint", "Unsupported API endpoint.")
             return
+        completion = route in ("/chat/completions", "/completions")
         try:
             body = self._body()
+            if generation and (
+                (completion and (proxy.min_output_tokens is not None or proxy.default_reasoning))
+                or (proxy.gpt62_compat and route in ("/chat/completions", "/responses"))
+            ):
+                body = _request_settings(body, route, proxy)
         except (ValueError, OSError):
             self._error(400, "invalid_request", "Invalid API request body.")
             return
@@ -254,6 +260,47 @@ class _Handler(BaseHTTPRequestHandler):
             self.close_connection = True
 
 
+def _request_settings(body: bytes, route: str, proxy: LLMBudgetProxy) -> bytes:
+    """Adapt legacy agent clients on the enabled API routes."""
+    try:
+        request = json.loads(body)
+    except (ValueError, UnicodeError):
+        return body
+    if not isinstance(request, dict):
+        return body
+    if route in ("/chat/completions", "/completions"):
+        if proxy.default_reasoning:
+            request.pop("reasoning_effort", None)
+        if proxy.min_output_tokens is not None:
+            for field in ("max_completion_tokens", "max_tokens"):
+                cap = request.get(field)
+                if type(cap) is int and cap < proxy.min_output_tokens:
+                    request[field] = proxy.min_output_tokens
+    model = request.get("model")
+    if proxy.gpt62_compat and model == "gpt-6.2-sol" and route in ("/chat/completions", "/responses"):
+        _adapt_gpt62(request, route)
+    return json.dumps(request).encode()
+
+
+def _adapt_gpt62(request: dict, route: str) -> None:
+    for field in ("temperature", "top_p", "top_logprobs"):
+        request.pop(field, None)
+    if request.pop("prompt_cache_retention", None) is not None:
+        request.setdefault("prompt_cache_options", {"ttl": "30m"})
+    if route == "/chat/completions":
+        request.pop("logprobs", None)
+        if (cap := request.pop("max_tokens", None)) is not None:
+            request.setdefault("max_completion_tokens", cap)
+        if request.get("reasoning_effort") in ("none", "minimal"):
+            request["reasoning_effort"] = "low"
+    elif route == "/responses":
+        reasoning = request.get("reasoning")
+        if isinstance(reasoning, dict) and reasoning.get("effort") in ("none", "minimal"):
+            reasoning["effort"] = "low"
+        if isinstance(include := request.get("include"), list):
+            request["include"] = [field for field in include if field != "message.output_text.logprobs"]
+
+
 class LLMBudgetProxy:
     """Meter model requests from one agent/case without changing its LLM loop.
 
@@ -271,12 +318,17 @@ class LLMBudgetProxy:
     ``x-api-key``) in place of the caller's; otherwise the caller's is preserved.
     Other headers, such as ``anthropic-version`` and ``anthropic-beta``, pass
     through. HTTP streaming is supported, WebSockets are explicitly rejected.
+    Optional ``min_output_tokens`` and ``default_reasoning`` apply only to OpenAI
+    completion requests. Optional ``gpt62_compat`` normalizes legacy parameters
+    for GPT-6.2 Sol Chat Completions and Responses requests.
     ``start``/``close`` and ``with`` are both supported; closing the proxy never
     initiates another upstream request.
     """
 
     def __init__(self, upstream_base_url: str, budget: int | None, ledger_path: str | Path,
-                 *, api_key: str | None = None, api: str = "openai", timeout: float = 600):
+                 *, api_key: str | None = None, api: str = "openai", timeout: float = 600,
+                 min_output_tokens: int | None = None, default_reasoning: bool = False,
+                 gpt62_compat: bool = False):
         if budget is not None and (not isinstance(budget, int) or isinstance(budget, bool)
                                    or budget < 1):
             raise ValueError("API call budget must be a positive integer or None")
@@ -288,7 +340,12 @@ class LLMBudgetProxy:
             raise ValueError("upstream API base must be an HTTP(S) URL without credentials or query")
         if timeout <= 0:
             raise ValueError("API timeout must be positive")
+        if min_output_tokens is not None and (type(min_output_tokens) is not int
+                                              or min_output_tokens < 1):
+            raise ValueError("min_output_tokens must be a positive integer")
         self.budget, self.timeout = budget, timeout
+        self.min_output_tokens, self.default_reasoning = min_output_tokens, default_reasoning
+        self.gpt62_compat = gpt62_compat
         self._upstream, self._api_key = upstream, api_key
         self._prefix, self._generations, self._key_header, self._key_format = _APIS[api]
         self._budget = _Budget(Path(ledger_path), budget)
