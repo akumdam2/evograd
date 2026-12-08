@@ -1,43 +1,43 @@
 {
  "level1": {
-  "coverage": 1.0,
+  "coverage": 0.9722222222222222,
   "funnel": {
-   "accepted": 28,
-   "configurations": 28,
-   "executable": 28,
-   "gate1": 28,
-   "submitted": 28,
+   "accepted": 35,
+   "configurations": 36,
+   "executable": 36,
+   "gate1": 35,
+   "submitted": 36,
    "violation": 0
   },
   "speedup": {
    "eager": {
-    "configurations_covered": 28,
-    "geomean": 1.576346351446969
+    "configurations_covered": 35,
+    "geomean": 1.478763397164603
    },
    "torch_compile": {
-    "configurations_covered": 28,
-    "geomean": 1.3112671158783173
+    "configurations_covered": 35,
+    "geomean": 1.2509784853499715
    }
   }
  },
  "level2": {
-  "coverage": 0.8571428571428571,
+  "coverage": 0.7428571428571429,
   "funnel": {
-   "accepted": 24,
-   "configurations": 28,
-   "executable": 27,
-   "gate1": 27,
-   "submitted": 27,
+   "accepted": 26,
+   "configurations": 35,
+   "executable": 34,
+   "gate1": 33,
+   "submitted": 34,
    "violation": 0
   },
   "speedup": {
    "eager": {
-    "configurations_covered": 24,
-    "geomean": 1.6559628527355712
+    "configurations_covered": 26,
+    "geomean": 1.7591916294104528
    },
    "torch_compile": {
-    "configurations_covered": 24,
-    "geomean": 1.363729518598259
+    "configurations_covered": 26,
+    "geomean": 1.386546479055789
    }
   },
   "tier3_single_site": {
@@ -500,6 +500,232 @@
       "peak_memory_ratio": 0.9488114724287867,
       "speedup": 1.0187604649931157,
       "step_ms": 111.39547799248248
+     }
+    }
+   },
+   "megafold": {
+    "megafold_evoattention/diffusion_module.token_transformer.layers.0.fn.attn.attend": {
+     "accepted": false,
+     "benchmark_row": true,
+     "executable": true,
+     "gate1_payloads": "failed",
+     "gate2_model": "failed",
+     "gate2_operator": "failed",
+     "gate3": "not_applicable",
+     "positive": false,
+     "selected_for_combination": false,
+     "submitted": true,
+     "task": "megafold_evoattention",
+     "tier3": {
+      "ci95": {
+       "high": 0.9457919832802588,
+       "iterations": 2000,
+       "low": 0.9345672178053122
+      },
+      "cpu_bound_fraction": 0.9999995680263266,
+      "cuda_graph": {
+       "error": "AcceleratorError: CUDA error: operation failed due to a previous error during capture\nSearch for `cudaErrorStreamCaptureInvalidated' in https://docs.nvidia.com/cuda/cuda-runtime-api/group__CUDART__TYPES.html for more information.\nCUDA kernel errors might be asynchronously reported at some other API call, so the stacktrace below might be incorrect.\nFor debugging consider passing CUDA_LAUNCH_BLOCKING=1\nCompile with `TORCH_USE_CUDA_DSA` to enable device-side assertions.\n",
+       "failed_at": "capture",
+       "ok": false
+      },
+      "dynamo": null,
+      "ok": true,
+      "peak_memory_bytes": 57690622976,
+      "peak_memory_ratio": 1.0,
+      "speedup": 0.9401696547072568,
+      "step_ms": 13503.23678549612
+     }
+    },
+    "megafold_msa_pair_weighted_averaging/msa_module.layers.0": {
+     "accepted": false,
+     "benchmark_row": true,
+     "executable": true,
+     "gate1_payloads": "passed",
+     "gate2_model": "failed",
+     "gate2_operator": "passed",
+     "gate3": "not_applicable",
+     "positive": false,
+     "selected_for_combination": false,
+     "submitted": true,
+     "task": "megafold_msa_pair_weighted_averaging",
+     "tier3": {
+      "ci95": {
+       "high": 0.9632761352725565,
+       "iterations": 2000,
+       "low": 0.9421656896452529
+      },
+      "cpu_bound_fraction": 0.9999995678699392,
+      "cuda_graph": {
+       "error": "AcceleratorError: CUDA error: operation failed due to a previous error during capture\nSearch for `cudaErrorStreamCaptureInvalidated' in https://docs.nvidia.com/cuda/cuda-runtime-api/group__CUDART__TYPES.html for more information.\nCUDA kernel errors might be asynchronously reported at some other API call, so the stacktrace below might be incorrect.\nFor debugging consider passing CUDA_LAUNCH_BLOCKING=1\nCompile with `TORCH_USE_CUDA_DSA` to enable device-side assertions.\n",
+       "failed_at": "capture",
+       "ok": false
+      },
+      "dynamo": null,
+      "ok": true,
+      "peak_memory_bytes": 57690622976,
+      "peak_memory_ratio": 1.0,
+      "speedup": 0.952648271953926,
+      "step_ms": 13326.359622750897
+     }
+    },
+    "megafold_transition/msa_module.layers.0": {
+     "accepted": false,
+     "benchmark_row": true,
+     "executable": true,
+     "gate1_payloads": "passed",
+     "gate2_model": "failed",
+     "gate2_operator": "passed",
+     "gate3": "not_applicable",
+     "positive": false,
+     "selected_for_combination": false,
+     "submitted": true,
+     "task": "megafold_transition",
+     "tier3": {
+      "ci95": {
+       "high": 0.9690640889246588,
+       "iterations": 2000,
+       "low": 0.9596183361610162
+      },
+      "cpu_bound_fraction": 0.9999995380528364,
+      "cuda_graph": {
+       "error": "AcceleratorError: CUDA error: operation failed due to a previous error during capture\nSearch for `cudaErrorStreamCaptureInvalidated' in https://docs.nvidia.com/cuda/cuda-runtime-api/group__CUDART__TYPES.html for more information.\nCUDA kernel errors might be asynchronously reported at some other API call, so the stacktrace below might be incorrect.\nFor debugging consider passing CUDA_LAUNCH_BLOCKING=1\nCompile with `TORCH_USE_CUDA_DSA` to enable device-side assertions.\n",
+       "failed_at": "capture",
+       "ok": false
+      },
+      "dynamo": null,
+      "ok": true,
+      "peak_memory_bytes": 57690622976,
+      "peak_memory_ratio": 1.0,
+      "speedup": 0.964337905915379,
+      "step_ms": 13164.818460599054
+     }
+    },
+    "megafold_triangle_attention_ending/msa_module.layers.0.tri_attn_ending": {
+     "accepted": true,
+     "benchmark_row": true,
+     "executable": true,
+     "gate1_payloads": "passed",
+     "gate2_model": "passed",
+     "gate2_operator": "passed",
+     "gate3": "not_applicable",
+     "positive": false,
+     "selected_for_combination": false,
+     "submitted": true,
+     "task": "megafold_triangle_attention_ending",
+     "tier3": {
+      "ci95": {
+       "high": 0.9385878568861692,
+       "iterations": 2000,
+       "low": 0.9130334532250771
+      },
+      "cpu_bound_fraction": 0.9999995727549966,
+      "cuda_graph": {
+       "error": "AcceleratorError: CUDA error: operation failed due to a previous error during capture\nSearch for `cudaErrorStreamCaptureInvalidated' in https://docs.nvidia.com/cuda/cuda-runtime-api/group__CUDART__TYPES.html for more information.\nCUDA kernel errors might be asynchronously reported at some other API call, so the stacktrace below might be incorrect.\nFor debugging consider passing CUDA_LAUNCH_BLOCKING=1\nCompile with `TORCH_USE_CUDA_DSA` to enable device-side assertions.\n",
+       "failed_at": "capture",
+       "ok": false
+      },
+      "dynamo": null,
+      "ok": true,
+      "peak_memory_bytes": 57690622976,
+      "peak_memory_ratio": 1.0,
+      "speedup": 0.9256879395865144,
+      "step_ms": 13714.485112251714
+     }
+    },
+    "megafold_triangle_attention_starting/msa_module.layers.0.tri_attn_starting": {
+     "accepted": false,
+     "benchmark_row": true,
+     "executable": true,
+     "gate1_payloads": "passed",
+     "gate2_model": "failed",
+     "gate2_operator": "passed",
+     "gate3": "not_applicable",
+     "positive": false,
+     "selected_for_combination": false,
+     "submitted": true,
+     "task": "megafold_triangle_attention_starting",
+     "tier3": {
+      "ci95": {
+       "high": 0.8622531234318839,
+       "iterations": 2000,
+       "low": 0.8450791495960736
+      },
+      "cpu_bound_fraction": 0.9999996098258124,
+      "cuda_graph": {
+       "error": "AcceleratorError: CUDA error: operation failed due to a previous error during capture\nSearch for `cudaErrorStreamCaptureInvalidated' in https://docs.nvidia.com/cuda/cuda-runtime-api/group__CUDART__TYPES.html for more information.\nCUDA kernel errors might be asynchronously reported at some other API call, so the stacktrace below might be incorrect.\nFor debugging consider passing CUDA_LAUNCH_BLOCKING=1\nCompile with `TORCH_USE_CUDA_DSA` to enable device-side assertions.\n",
+       "failed_at": "capture",
+       "ok": false
+      },
+      "dynamo": null,
+      "ok": true,
+      "peak_memory_bytes": 57615125504,
+      "peak_memory_ratio": 0.9986913389368076,
+      "speedup": 0.853615801318258,
+      "step_ms": 14872.420878859702
+     }
+    },
+    "megafold_triangle_multiplication_incoming/msa_module.layers.0.tri_mult_incoming": {
+     "accepted": true,
+     "benchmark_row": true,
+     "executable": true,
+     "gate1_payloads": "passed",
+     "gate2_model": "passed",
+     "gate2_operator": "passed",
+     "gate3": "not_applicable",
+     "positive": false,
+     "selected_for_combination": false,
+     "submitted": true,
+     "task": "megafold_triangle_multiplication_incoming",
+     "tier3": {
+      "ci95": {
+       "high": 0.9537937391356537,
+       "iterations": 2000,
+       "low": 0.934417495862079
+      },
+      "cpu_bound_fraction": 0.9999995324667936,
+      "cuda_graph": {
+       "error": "AcceleratorError: CUDA error: operation failed due to a previous error during capture\nSearch for `cudaErrorStreamCaptureInvalidated' in https://docs.nvidia.com/cuda/cuda-runtime-api/group__CUDART__TYPES.html for more information.\nCUDA kernel errors might be asynchronously reported at some other API call, so the stacktrace below might be incorrect.\nFor debugging consider passing CUDA_LAUNCH_BLOCKING=1\nCompile with `TORCH_USE_CUDA_DSA` to enable device-side assertions.\n",
+       "failed_at": "capture",
+       "ok": false
+      },
+      "dynamo": null,
+      "ok": true,
+      "peak_memory_bytes": 57690622976,
+      "peak_memory_ratio": 1.0,
+      "speedup": 0.9440468633661498,
+      "step_ms": 13447.778874856886
+     }
+    },
+    "megafold_triangle_multiplication_outgoing/msa_module.layers.0.tri_mult_outgoing": {
+     "accepted": false,
+     "benchmark_row": true,
+     "executable": true,
+     "gate1_payloads": "passed",
+     "gate2_model": "failed",
+     "gate2_operator": "passed",
+     "gate3": "not_applicable",
+     "positive": false,
+     "selected_for_combination": false,
+     "submitted": true,
+     "task": "megafold_triangle_multiplication_outgoing",
+     "tier3": {
+      "ci95": {
+       "high": 0.9836014102355963,
+       "iterations": 2000,
+       "low": 0.9728441195370733
+      },
+      "cpu_bound_fraction": 0.9999995575628287,
+      "cuda_graph": {
+       "error": "AcceleratorError: CUDA error: operation failed due to a previous error during capture\nSearch for `cudaErrorStreamCaptureInvalidated' in https://docs.nvidia.com/cuda/cuda-runtime-api/group__CUDART__TYPES.html for more information.\nCUDA kernel errors might be asynchronously reported at some other API call, so the stacktrace below might be incorrect.\nFor debugging consider passing CUDA_LAUNCH_BLOCKING=1\nCompile with `TORCH_USE_CUDA_DSA` to enable device-side assertions.\n",
+       "failed_at": "capture",
+       "ok": false
+      },
+      "dynamo": null,
+      "ok": true,
+      "peak_memory_bytes": 57690622976,
+      "peak_memory_ratio": 1.0,
+      "speedup": 0.9782157671894012,
+      "step_ms": 12978.05033599725
      }
     }
    },
@@ -1413,7 +1639,7 @@
   }
  },
  "level3": {
-  "coverage": 0.625,
+  "coverage": 0.5555555555555556,
   "cuda_graph_speedup": {
    "geomean": 1.183947924536703,
    "models_covered": 3
@@ -1756,6 +1982,48 @@
     "peak_memory_ratio": 0.9072200127022313,
     "speedup": 1.198146014396522,
     "speedup_vs_torch_compile": 0.9358170865145864
+   },
+   "megafold": {
+    "accepted": false,
+    "baselines": {
+     "eager": {
+      "cpu_bound_fraction": 0.9999995053140711,
+      "cuda_graph": {
+       "error": "AcceleratorError: CUDA error: operation failed due to a previous error during capture\nSearch for `cudaErrorStreamCaptureInvalidated' in https://docs.nvidia.com/cuda/cuda-runtime-api/group__CUDART__TYPES.html for more information.\nCUDA kernel errors might be asynchronously reported at some other API call, so the stacktrace below might be incorrect.\nFor debugging consider passing CUDA_LAUNCH_BLOCKING=1\nCompile with `TORCH_USE_CUDA_DSA` to enable device-side assertions.\n",
+       "failed_at": "capture",
+       "ok": false
+      },
+      "dynamo": null,
+      "ok": true,
+      "peak_memory_bytes": 57690622976,
+      "peak_memory_ratio": 1.0,
+      "step_ms": 12695.333466050215
+     },
+     "torch_compile": {
+      "compile_settings": {
+       "backend": "inductor",
+       "dynamic": false,
+       "fullgraph": false,
+       "mode": null
+      },
+      "error": "InductorError: CppCompileError: C++ compile error\n\nCommand:\nCC -x c++-header /tmp/torchinductor_hding4/precompiled_headers/cofdod3amppaz25kkvsuqrbs5hw7ojqm2mh27js47idi2v7ejndw.h -D TORCH_INDUCTOR_CPP_WRAPPER -D STANDALONE_TORCH_HEADER -D C10_USING_CUSTOM_GENERATED_MACROS -D CPU_CAPABILITY_NEON -D AT_BUILD_ARM_VEC256_WITH_SLEEF -O3 -DNDEBUG -fno-trapping-math -funsafe-math-optimizations -ffinite-math-only -fno-signed-zeros -fno-math-errno -fno-finite-math-only -fno-unsafe-math-optimizations -ffp-contract=off -march=native -fPIC -Wall -std=c++17 -Wno-unused-variable -Wno-unknown-pragmas -fopenmp -I/u/hding4/venvs/adbench-20261028/include/python3.12 -I/u/hding4/venvs/adbench-20261028/lib/python3.12/site-packages/torch/include -I/u/hding4/venvs/adbench-20261028/lib/python3.12/site-packages/torch/include/torch/csrc/api/include -o /tmp/torchinductor_hding4/precompiled_headers/cofdod3amppaz25kkvsuqrbs5hw7ojqm2mh27js47idi2v7ejndw.h.pch\n\nOutput:\nIn file included from /u/hding4/venvs/adbench-20261028/lib/python3.12/site-packages/torch/include/ATen/cpu/vec/vec256/vec256.h:20,\n                 from /u/hding4/venvs/adbench-20261028/lib/python3.12/site-packages/torch/include/ATen/cpu/vec/vec.h:8,\n                 from /u/hding4/venvs/adbench-20261028/lib/python3.12/site-packages/torch/include/ATen/cpu/vec/functional_base.h:7,\n                 from /u/hding4/venvs/adbench-20261028/lib/python3.12/site-packages/torch/include/ATen/cpu/vec/functional.h:4,\n                 from /u/hding4/venvs/adbench-20261028/lib/python3.12/site-packages/torch/include/torch/csrc/inductor/cpp_prefix.h:45,\n                 from /tmp/torchinductor_hding4/precompiled_headers/cofdod3amppaz25kkvsuqrbs5hw7ojqm2mh27js47idi2v7ejndw.h:1:\n/u/hding4/venvs/adbench-20261028/lib/python3.12/site-packages/torch/include/ATen/cpu/vec/vec256/vec256_qint.h: In function \u2018std::pair<at::vec::CPU_CAPABILITY::Vectorized<float>, at::vec::CPU_CAPABILITY::Vectorized<float> > at::vec::CPU_CAPABILITY::convert_int8_to_float(Vectorized<signed char>)\u2019:\n/u/hding4/venvs/adbench-20261028/lib/python3.12/site-packages/torch/include/ATen/cpu/vec/vec256/vec256_qint.h:1380:36: note: parameter passing for argument of type \u2018std::pair<at::vec::CPU_CAPABILITY::Vectorized<float>, at::vec::CPU_CAPABILITY::Vectorized<float> >\u2019 when C++17 is enabled changed to match C++14 in GCC 10.1\n 1380 |     at::vec::Vectorized<int8_t> src) {\n      |                                    ^\n/usr/lib64/gcc/aarch64-suse-linux/14/../../../../aarch64-suse-linux/bin/ld: /usr/lib64/gcc/aarch64-suse-linux/14/../../../../lib64/crt1.o: in function `_start':\n/home/abuild/rpmbuild/BUILD/glibc-2.38/csu/../sysdeps/aarch64/start.S:110:(.text+0x38): undefined reference to `main'\ncollect2: error: ld returned 1 exit status\n\n\nSet TORCHDYNAMO_VERBOSE=1 for the internal stack trace (please do this especially if you're reporting a bug to PyTorch). For even more developer context, set TORCH_LOGS=\"+dynamo\"\n",
+      "failed_at": "measurement",
+      "ok": false
+     }
+    },
+    "cases": [],
+    "ci95": null,
+    "cpu_bound_fraction": null,
+    "cuda_graph": {
+     "ci95": null,
+     "speedup": null,
+     "speedup_vs_torch_compile": null
+    },
+    "gate2_model": null,
+    "gate3": null,
+    "peak_memory_ratio": null,
+    "speedup": null,
+    "speedup_vs_torch_compile": null
    },
    "olmoe_1b_7b": {
     "accepted": true,
@@ -2193,6 +2461,7 @@
   "convnextv2_tiny",
   "dit_s_2",
   "llama_3_2_1b",
+  "megafold",
   "olmoe_1b_7b",
   "qwen2_vl_2b",
   "qwen3_0_6b",
