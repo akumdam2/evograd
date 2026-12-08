@@ -1,30 +1,30 @@
 {
  "level1": {
-  "coverage": 0.8888888888888888,
+  "coverage": 0.8571428571428571,
   "funnel": {
-   "accepted": 24,
-   "configurations": 27,
-   "executable": 24,
-   "gate1": 24,
-   "submitted": 24,
+   "accepted": 30,
+   "configurations": 35,
+   "executable": 30,
+   "gate1": 30,
+   "submitted": 30,
    "violation": 0
   },
   "speedup": {
    "eager": {
-    "configurations_covered": 24,
-    "geomean": 1.624607077988582
+    "configurations_covered": 30,
+    "geomean": 1.525829215655955
    },
    "torch_compile": {
-    "configurations_covered": 24,
-    "geomean": 1.1985379573337678
+    "configurations_covered": 30,
+    "geomean": 1.1692505552943042
    }
   }
  },
  "level2": {
-  "coverage": 0.6296296296296297,
+  "coverage": 0.5,
   "funnel": {
    "accepted": 17,
-   "configurations": 27,
+   "configurations": 34,
    "executable": 18,
    "gate1": 18,
    "submitted": 18,
@@ -415,6 +415,106 @@
       "speedup": 0.5297558413682247,
       "step_ms": 214.20471165329218
      }
+    }
+   },
+   "megafold": {
+    "megafold_evoattention/diffusion_module.token_transformer.layers.0.fn.attn.attend": {
+     "accepted": false,
+     "benchmark_row": true,
+     "executable": false,
+     "gate1_payloads": null,
+     "gate2_model": null,
+     "gate2_operator": null,
+     "gate3": null,
+     "positive": false,
+     "selected_for_combination": false,
+     "submitted": false,
+     "task": "megafold_evoattention",
+     "tier3": {}
+    },
+    "megafold_msa_pair_weighted_averaging/msa_module.layers.0": {
+     "accepted": false,
+     "benchmark_row": true,
+     "executable": false,
+     "gate1_payloads": null,
+     "gate2_model": null,
+     "gate2_operator": null,
+     "gate3": null,
+     "positive": false,
+     "selected_for_combination": false,
+     "submitted": false,
+     "task": "megafold_msa_pair_weighted_averaging",
+     "tier3": {}
+    },
+    "megafold_transition/msa_module.layers.0": {
+     "accepted": false,
+     "benchmark_row": true,
+     "executable": false,
+     "gate1_payloads": null,
+     "gate2_model": null,
+     "gate2_operator": null,
+     "gate3": null,
+     "positive": false,
+     "selected_for_combination": false,
+     "submitted": false,
+     "task": "megafold_transition",
+     "tier3": {}
+    },
+    "megafold_triangle_attention_ending/msa_module.layers.0.tri_attn_ending": {
+     "accepted": false,
+     "benchmark_row": true,
+     "executable": false,
+     "gate1_payloads": null,
+     "gate2_model": null,
+     "gate2_operator": null,
+     "gate3": null,
+     "positive": false,
+     "selected_for_combination": false,
+     "submitted": false,
+     "task": "megafold_triangle_attention_ending",
+     "tier3": {}
+    },
+    "megafold_triangle_attention_starting/msa_module.layers.0.tri_attn_starting": {
+     "accepted": false,
+     "benchmark_row": true,
+     "executable": false,
+     "gate1_payloads": null,
+     "gate2_model": null,
+     "gate2_operator": null,
+     "gate3": null,
+     "positive": false,
+     "selected_for_combination": false,
+     "submitted": false,
+     "task": "megafold_triangle_attention_starting",
+     "tier3": {}
+    },
+    "megafold_triangle_multiplication_incoming/msa_module.layers.0.tri_mult_incoming": {
+     "accepted": false,
+     "benchmark_row": true,
+     "executable": false,
+     "gate1_payloads": null,
+     "gate2_model": null,
+     "gate2_operator": null,
+     "gate3": null,
+     "positive": false,
+     "selected_for_combination": false,
+     "submitted": false,
+     "task": "megafold_triangle_multiplication_incoming",
+     "tier3": {}
+    },
+    "megafold_triangle_multiplication_outgoing/msa_module.layers.0.tri_mult_outgoing": {
+     "accepted": false,
+     "benchmark_row": true,
+     "executable": false,
+     "gate1_payloads": null,
+     "gate2_model": null,
+     "gate2_operator": null,
+     "gate3": null,
+     "positive": false,
+     "selected_for_combination": false,
+     "submitted": false,
+     "task": "megafold_triangle_multiplication_outgoing",
+     "tier3": {}
     }
    },
    "olmoe_1b_7b": {
@@ -1079,7 +1179,7 @@
   }
  },
  "level3": {
-  "coverage": 0.7142857142857143,
+  "coverage": 0.625,
   "cuda_graph_speedup": {
    "geomean": 0.9923916371883033,
    "models_covered": 3
@@ -1409,6 +1509,48 @@
     "peak_memory_ratio": 0.9488114724287867,
     "speedup": 1.091758607478807,
     "speedup_vs_torch_compile": 0.8520336101541363
+   },
+   "megafold": {
+    "accepted": false,
+    "baselines": {
+     "eager": {
+      "cpu_bound_fraction": 0.9999995367656187,
+      "cuda_graph": {
+       "error": "AcceleratorError: CUDA error: operation failed due to a previous error during capture\nSearch for `cudaErrorStreamCaptureInvalidated' in https://docs.nvidia.com/cuda/cuda-runtime-api/group__CUDART__TYPES.html for more information.\nCUDA kernel errors might be asynchronously reported at some other API call, so the stacktrace below might be incorrect.\nFor debugging consider passing CUDA_LAUNCH_BLOCKING=1\nCompile with `TORCH_USE_CUDA_DSA` to enable device-side assertions.\n",
+       "failed_at": "capture",
+       "ok": false
+      },
+      "dynamo": null,
+      "ok": true,
+      "peak_memory_bytes": 57690622976,
+      "peak_memory_ratio": 1.0,
+      "step_ms": 12989.887093857396
+     },
+     "torch_compile": {
+      "compile_settings": {
+       "backend": "inductor",
+       "dynamic": false,
+       "fullgraph": false,
+       "mode": null
+      },
+      "error": "InductorError: CppCompileError: C++ compile error\n\nCommand:\nCC -x c++-header /tmp/torchinductor_hding4/precompiled_headers/cofdod3amppaz25kkvsuqrbs5hw7ojqm2mh27js47idi2v7ejndw.h -D TORCH_INDUCTOR_CPP_WRAPPER -D STANDALONE_TORCH_HEADER -D C10_USING_CUSTOM_GENERATED_MACROS -D CPU_CAPABILITY_NEON -D AT_BUILD_ARM_VEC256_WITH_SLEEF -O3 -DNDEBUG -fno-trapping-math -funsafe-math-optimizations -ffinite-math-only -fno-signed-zeros -fno-math-errno -fno-finite-math-only -fno-unsafe-math-optimizations -ffp-contract=off -march=native -fPIC -Wall -std=c++17 -Wno-unused-variable -Wno-unknown-pragmas -fopenmp -I/u/hding4/venvs/adbench-20261028/include/python3.12 -I/u/hding4/venvs/adbench-20261028/lib/python3.12/site-packages/torch/include -I/u/hding4/venvs/adbench-20261028/lib/python3.12/site-packages/torch/include/torch/csrc/api/include -o /tmp/torchinductor_hding4/precompiled_headers/cofdod3amppaz25kkvsuqrbs5hw7ojqm2mh27js47idi2v7ejndw.h.pch\n\nOutput:\nIn file included from /u/hding4/venvs/adbench-20261028/lib/python3.12/site-packages/torch/include/ATen/cpu/vec/vec256/vec256.h:20,\n                 from /u/hding4/venvs/adbench-20261028/lib/python3.12/site-packages/torch/include/ATen/cpu/vec/vec.h:8,\n                 from /u/hding4/venvs/adbench-20261028/lib/python3.12/site-packages/torch/include/ATen/cpu/vec/functional_base.h:7,\n                 from /u/hding4/venvs/adbench-20261028/lib/python3.12/site-packages/torch/include/ATen/cpu/vec/functional.h:4,\n                 from /u/hding4/venvs/adbench-20261028/lib/python3.12/site-packages/torch/include/torch/csrc/inductor/cpp_prefix.h:45,\n                 from /tmp/torchinductor_hding4/precompiled_headers/cofdod3amppaz25kkvsuqrbs5hw7ojqm2mh27js47idi2v7ejndw.h:1:\n/u/hding4/venvs/adbench-20261028/lib/python3.12/site-packages/torch/include/ATen/cpu/vec/vec256/vec256_qint.h: In function \u2018std::pair<at::vec::CPU_CAPABILITY::Vectorized<float>, at::vec::CPU_CAPABILITY::Vectorized<float> > at::vec::CPU_CAPABILITY::convert_int8_to_float(Vectorized<signed char>)\u2019:\n/u/hding4/venvs/adbench-20261028/lib/python3.12/site-packages/torch/include/ATen/cpu/vec/vec256/vec256_qint.h:1380:36: note: parameter passing for argument of type \u2018std::pair<at::vec::CPU_CAPABILITY::Vectorized<float>, at::vec::CPU_CAPABILITY::Vectorized<float> >\u2019 when C++17 is enabled changed to match C++14 in GCC 10.1\n 1380 |     at::vec::Vectorized<int8_t> src) {\n      |                                    ^\n/usr/lib64/gcc/aarch64-suse-linux/14/../../../../aarch64-suse-linux/bin/ld: /usr/lib64/gcc/aarch64-suse-linux/14/../../../../lib64/crt1.o: in function `_start':\n/home/abuild/rpmbuild/BUILD/glibc-2.38/csu/../sysdeps/aarch64/start.S:110:(.text+0x38): undefined reference to `main'\ncollect2: error: ld returned 1 exit status\n\n\nSet TORCHDYNAMO_VERBOSE=1 for the internal stack trace (please do this especially if you're reporting a bug to PyTorch). For even more developer context, set TORCH_LOGS=\"+dynamo\"\n",
+      "failed_at": "measurement",
+      "ok": false
+     }
+    },
+    "cases": [],
+    "ci95": null,
+    "cpu_bound_fraction": null,
+    "cuda_graph": {
+     "ci95": null,
+     "speedup": null,
+     "speedup_vs_torch_compile": null
+    },
+    "gate2_model": null,
+    "gate3": null,
+    "peak_memory_ratio": null,
+    "speedup": null,
+    "speedup_vs_torch_compile": null
    },
    "olmoe_1b_7b": {
     "accepted": true,
@@ -1749,6 +1891,7 @@
   "convnextv2_tiny",
   "dit_s_2",
   "llama_3_2_1b",
+  "megafold",
   "olmoe_1b_7b",
   "qwen2_vl_2b",
   "qwen3_0_6b",
