@@ -1,43 +1,43 @@
 {
  "level1": {
-  "coverage": 0.8947368421052632,
+  "coverage": 0.8888888888888888,
   "funnel": {
-   "accepted": 17,
-   "configurations": 19,
-   "executable": 17,
-   "gate1": 17,
-   "submitted": 17,
+   "accepted": 24,
+   "configurations": 27,
+   "executable": 24,
+   "gate1": 24,
+   "submitted": 24,
    "violation": 0
   },
   "speedup": {
    "eager": {
-    "configurations_covered": 17,
-    "geomean": 1.5593885605356936
+    "configurations_covered": 24,
+    "geomean": 1.624607077988582
    },
    "torch_compile": {
-    "configurations_covered": 17,
-    "geomean": 1.1384575473701182
+    "configurations_covered": 24,
+    "geomean": 1.1985379573337678
    }
   }
  },
  "level2": {
-  "coverage": 0.6190476190476191,
+  "coverage": 0.6296296296296297,
   "funnel": {
-   "accepted": 13,
-   "configurations": 21,
-   "executable": 14,
-   "gate1": 14,
-   "submitted": 14,
+   "accepted": 17,
+   "configurations": 27,
+   "executable": 18,
+   "gate1": 18,
+   "submitted": 18,
    "violation": 0
   },
   "speedup": {
    "eager": {
-    "configurations_covered": 13,
-    "geomean": 0.7785575656459776
+    "configurations_covered": 17,
+    "geomean": 0.9721462737555475
    },
    "torch_compile": {
-    "configurations_covered": 13,
-    "geomean": 0.7684543398717056
+    "configurations_covered": 17,
+    "geomean": 0.8680236595859674
    }
   },
   "tier3_single_site": {
@@ -898,11 +898,188 @@
       "step_ms": 134.74339758977294
      }
     }
+   },
+   "qwen3_5_4b": {
+    "qwen3_5_attention_block/attention_block": {
+     "accepted": false,
+     "benchmark_row": true,
+     "executable": false,
+     "gate1_payloads": null,
+     "gate2_model": null,
+     "gate2_operator": null,
+     "gate3": null,
+     "positive": false,
+     "selected_for_combination": false,
+     "submitted": false,
+     "task": "qwen3_5_attention_block",
+     "tier3": {}
+    },
+    "qwen3_5_gated_delta_rule/gated_delta_rule": {
+     "accepted": true,
+     "benchmark_row": true,
+     "executable": true,
+     "gate1_payloads": "passed",
+     "gate2_model": "passed",
+     "gate2_operator": "passed",
+     "gate3": "passed",
+     "positive": true,
+     "selected_for_combination": true,
+     "submitted": true,
+     "task": "qwen3_5_gated_delta_rule",
+     "tier3": {
+      "ci95": {
+       "high": 4.775311655298918,
+       "iterations": 2000,
+       "low": 4.660463083775441
+      },
+      "cpu_bound_fraction": 0.9937247895625727,
+      "cuda_graph": {
+       "capture_s": 1.9083441679831594,
+       "check": {
+        "agrees": true,
+        "eager_repeats": [
+         {
+          "grad": 0.016015874853368462,
+          "loss": 0.0
+         },
+         {
+          "grad": 0.016248164322639154,
+          "loss": 0.0
+         }
+        ],
+        "margin": 2.0,
+        "replay": {
+         "grad": 0.014273396770705063,
+         "loss": 0.0
+        }
+       },
+       "cpu_bound_fraction": 0.9933638382794426,
+       "ok": true,
+       "step_ms": 513.8387813931331
+      },
+      "dynamo": null,
+      "ok": true,
+      "peak_memory_bytes": 55198800896,
+      "peak_memory_ratio": 0.8145090649565986,
+      "speedup": 4.688984003074537,
+      "step_ms": 519.9704694445245
+     }
+    },
+    "qwen3_5_gdn_in_proj/gdn_in_proj": {
+     "accepted": false,
+     "benchmark_row": true,
+     "executable": false,
+     "gate1_payloads": null,
+     "gate2_model": null,
+     "gate2_operator": null,
+     "gate3": null,
+     "positive": false,
+     "selected_for_combination": false,
+     "submitted": false,
+     "task": "qwen3_5_gdn_in_proj",
+     "tier3": {}
+    },
+    "qwen3_5_gdn_norm_out/gdn_norm_out": {
+     "accepted": true,
+     "benchmark_row": true,
+     "executable": true,
+     "gate1_payloads": "passed",
+     "gate2_model": "passed",
+     "gate2_operator": "passed",
+     "gate3": "passed",
+     "positive": false,
+     "selected_for_combination": false,
+     "submitted": true,
+     "task": "qwen3_5_gdn_norm_out",
+     "tier3": {
+      "ci95": {
+       "high": 1.0239561938786974,
+       "iterations": 2000,
+       "low": 0.9985541628185358
+      },
+      "cpu_bound_fraction": 0.9992493091139076,
+      "cuda_graph": {
+       "error": "OutOfMemoryError: CUDA out of memory. Tried to allocate 2.37 GiB. GPU 0 has a total capacity of 95.08 GiB of which 1.72 GiB is free. Process 2804471 has 18.99 GiB memory in use. Including non-PyTorch memory, this process has 74.36 GiB memory in use. Of the allocated memory 72.25 GiB is allocated by PyTorch, with 30.53 GiB allocated in private pools (e.g., CUDA Graphs), and 1.09 GiB is reserved by PyTorch but unallocated. If reserved but unallocated memory is large try setting PYTORCH_CUDA_ALLOC_CONF=expandable_segments:True to avoid fragmentation.  See documentation for Memory Management  (https://docs.pytorch.org/docs/stable/notes/cuda.html#optimizing-memory-usage-with-pytorch-cuda-alloc-conf)",
+       "failed_at": "measurement",
+       "ok": false
+      },
+      "dynamo": null,
+      "ok": true,
+      "peak_memory_bytes": 65347202048,
+      "peak_memory_ratio": 0.9642580558575763,
+      "speedup": 1.004783061601818,
+      "step_ms": 2426.5269852476195
+     }
+    },
+    "qwen3_5_residual_rmsnorm/residual_rmsnorm": {
+     "accepted": true,
+     "benchmark_row": true,
+     "executable": true,
+     "gate1_payloads": "passed",
+     "gate2_model": "passed",
+     "gate2_operator": "passed",
+     "gate3": "passed",
+     "positive": true,
+     "selected_for_combination": true,
+     "submitted": true,
+     "task": "qwen3_5_residual_rmsnorm",
+     "tier3": {
+      "ci95": {
+       "high": 1.0480346518462413,
+       "iterations": 2000,
+       "low": 1.0227128059781656
+      },
+      "cpu_bound_fraction": 0.9991549461832134,
+      "cuda_graph": {
+       "error": "OutOfMemoryError: CUDA out of memory. Tried to allocate 2.37 GiB. GPU 0 has a total capacity of 95.08 GiB of which 1.60 GiB is free. Process 2804471 has 18.99 GiB memory in use. Including non-PyTorch memory, this process has 74.47 GiB memory in use. Of the allocated memory 72.59 GiB is allocated by PyTorch, with 30.87 GiB allocated in private pools (e.g., CUDA Graphs), and 887.53 MiB is reserved by PyTorch but unallocated. If reserved but unallocated memory is large try setting PYTORCH_CUDA_ALLOC_CONF=expandable_segments:True to avoid fragmentation.  See documentation for Memory Management  (https://docs.pytorch.org/docs/stable/notes/cuda.html#optimizing-memory-usage-with-pytorch-cuda-alloc-conf)",
+       "failed_at": "measurement",
+       "ok": false
+      },
+      "dynamo": null,
+      "ok": true,
+      "peak_memory_bytes": 65755491328,
+      "peak_memory_ratio": 0.9702827396240076,
+      "speedup": 1.0285200375715013,
+      "step_ms": 2370.5257304012775
+     }
+    },
+    "qwen3_5_swiglu_mlp/swiglu_mlp": {
+     "accepted": true,
+     "benchmark_row": true,
+     "executable": true,
+     "gate1_payloads": "passed",
+     "gate2_model": "passed",
+     "gate2_operator": "passed",
+     "gate3": "passed",
+     "positive": true,
+     "selected_for_combination": true,
+     "submitted": true,
+     "task": "qwen3_5_swiglu_mlp",
+     "tier3": {
+      "ci95": {
+       "high": 1.0542959984045996,
+       "iterations": 2000,
+       "low": 1.0214319290986207
+      },
+      "cpu_bound_fraction": 0.9992423627034852,
+      "cuda_graph": {
+       "error": "OutOfMemoryError: CUDA out of memory. Tried to allocate 2.37 GiB. GPU 0 has a total capacity of 95.08 GiB of which 1022.50 MiB is free. Process 2804471 has 18.99 GiB memory in use. Including non-PyTorch memory, this process has 75.08 GiB memory in use. Of the allocated memory 73.37 GiB is allocated by PyTorch, with 31.65 GiB allocated in private pools (e.g., CUDA Graphs), and 705.53 MiB is reserved by PyTorch but unallocated. If reserved but unallocated memory is large try setting PYTORCH_CUDA_ALLOC_CONF=expandable_segments:True to avoid fragmentation.  See documentation for Memory Management  (https://docs.pytorch.org/docs/stable/notes/cuda.html#optimizing-memory-usage-with-pytorch-cuda-alloc-conf)",
+       "failed_at": "measurement",
+       "ok": false
+      },
+      "dynamo": null,
+      "ok": true,
+      "peak_memory_bytes": 66561453056,
+      "peak_memory_ratio": 0.9821754460380641,
+      "speedup": 1.033708362700246,
+      "step_ms": 2358.6277341586538
+     }
+    }
    }
   }
  },
  "level3": {
-  "coverage": 0.6666666666666666,
+  "coverage": 0.7142857142857143,
   "cuda_graph_speedup": {
    "geomean": 0.9923916371883033,
    "models_covered": 3
@@ -1491,12 +1668,81 @@
     "peak_memory_ratio": 0.9636523904883323,
     "speedup": 1.0697456364820528,
     "speedup_vs_torch_compile": 0.506595674654153
+   },
+   "qwen3_5_4b": {
+    "accepted": true,
+    "baselines": {
+     "eager": {
+      "cpu_bound_fraction": 0.9992460917259349,
+      "cuda_graph": {
+       "error": "OutOfMemoryError: CUDA out of memory. Tried to allocate 2.37 GiB. GPU 0 has a total capacity of 95.08 GiB of which 2.05 GiB is free. Process 2804471 has 18.99 GiB memory in use. Including non-PyTorch memory, this process has 74.02 GiB memory in use. Of the allocated memory 72.14 GiB is allocated by PyTorch, with 32.78 GiB allocated in private pools (e.g., CUDA Graphs), and 890.53 MiB is reserved by PyTorch but unallocated. If reserved but unallocated memory is large try setting PYTORCH_CUDA_ALLOC_CONF=expandable_segments:True to avoid fragmentation.  See documentation for Memory Management  (https://docs.pytorch.org/docs/stable/notes/cuda.html#optimizing-memory-usage-with-pytorch-cuda-alloc-conf)",
+       "failed_at": "measurement",
+       "ok": false
+      },
+      "dynamo": null,
+      "ok": true,
+      "peak_memory_bytes": 67769412608,
+      "peak_memory_ratio": 1.0,
+      "step_ms": 2438.1332132965326
+     },
+     "torch_compile": {
+      "ci95": {
+       "high": 2.157254340626301,
+       "iterations": 2000,
+       "low": 2.103843288503864
+      },
+      "compile_settings": {
+       "backend": "inductor",
+       "dynamic": false,
+       "fullgraph": false,
+       "mode": null
+      },
+      "cpu_bound_fraction": 0.9971388243298578,
+      "cuda_graph": {
+       "error": "OutOfMemoryError: CUDA out of memory. Tried to allocate 32.00 MiB. GPU 0 has a total capacity of 95.08 GiB of which 30.50 MiB is free. Process 2804471 has 18.99 GiB memory in use. Including non-PyTorch memory, this process has 76.04 GiB memory in use. Of the allocated memory 74.35 GiB is allocated by PyTorch, and 101.02 MiB is reserved by PyTorch but unallocated. If reserved but unallocated memory is large try setting PYTORCH_CUDA_ALLOC_CONF=expandable_segments:True to avoid fragmentation.  See documentation for Memory Management  (https://docs.pytorch.org/docs/stable/notes/cuda.html#optimizing-memory-usage-with-pytorch-cuda-alloc-conf)",
+       "failed_at": "capture",
+       "ok": false
+      },
+      "dynamo": {
+       "calls_captured": 40227,
+       "graph_break_reasons": {},
+       "graph_breaks": 0,
+       "unique_graphs": 1
+      },
+      "ok": true,
+      "peak_memory_bytes": 79212783616,
+      "peak_memory_ratio": 1.1688574619082523,
+      "speedup": 2.1168554708348934,
+      "step_ms": 1151.7712224042043
+     }
+    },
+    "cases": [
+     "qwen3_5_gated_delta_rule/gated_delta_rule",
+     "qwen3_5_residual_rmsnorm/residual_rmsnorm",
+     "qwen3_5_swiglu_mlp/swiglu_mlp"
+    ],
+    "ci95": {
+     "high": 4.312857258201303,
+     "iterations": 2000,
+     "low": 4.21361638331301
+    },
+    "cpu_bound_fraction": 0.9943436669043286,
+    "cuda_graph": {
+     "ci95": null,
+     "speedup": null,
+     "speedup_vs_torch_compile": null
+    },
+    "gate2_model": "passed",
+    "gate3": "passed",
+    "peak_memory_ratio": 0.7669672506186701,
+    "speedup": 4.234862372425241,
+    "speedup_vs_torch_compile": 2.0005439345157563
    }
   },
-  "peak_memory_ratio_geomean": 0.977856400121712,
+  "peak_memory_ratio_geomean": 0.9314840656511382,
   "speedup": {
-   "geomean": 1.0783298012589242,
-   "models_covered": 4
+   "geomean": 1.4176504052851495,
+   "models_covered": 5
   }
  },
  "models": [
@@ -1505,6 +1751,7 @@
   "llama_3_2_1b",
   "olmoe_1b_7b",
   "qwen2_vl_2b",
-  "qwen3_0_6b"
+  "qwen3_0_6b",
+  "qwen3_5_4b"
  ]
 }

@@ -6,10 +6,10 @@ without the seed (`openevolve`, `gepa`, `codex`, `kernelagent`) and with it (`ad
 `adopt_gepa`, `adopt_codex`, `adopt_kernelagent`), and each pair is compared on the models both
 have a record for (section "Seeded against unseeded search"):
 
-- **KernelAgent** (6 models): alone it leaves 31 programs and its 13 accepted Level 2 programs are
-  slower than eager (0.78×); with the seed (`adopt_kernelagent`) 39 of the 40 cases have a program
-  (the seed failed for the last one), all 39 are accepted, Level 2 reaches 1.39× and the training
-  step is faster on each of the four models where both have a combination (1.27× against 1.08×).
+- **KernelAgent** (7 shared models): the seed raises submission coverage from 42 to 53 of 54
+  cases. The seeded combination is faster on four of the five models with an accepted combination
+  in both settings. Qwen3.5-4B is the exception at 4.23× eager for plain KernelAgent and 1.96×
+  for seeded KernelAgent.
 - **Codex** (8 models) and **GEPA** (8 models): the pooled numbers of the seeded and unseeded runs
   are within a few percent (training step 1.30× against 1.25× for Codex, 1.30× against 1.22× for
   GEPA), with per-model differences in both directions; the two runs of a pair were timed on
@@ -17,11 +17,13 @@ have a record for (section "Seeded against unseeded search"):
 - **OpenEvolve** (9 models): 1.65× against 1.25×, decided by one case (qwen3_5_4b
   `gated_delta_rule`, 9.6× against 1.83×); without that model the pair is at 1.23× against 1.17×.
 
-Seeded Codex has completed eight models, including Qwen3.5-4B, and seeded KernelAgent has
-completed seven. On Qwen3.5-4B, seeded Codex's gated delta rule reaches 1.82× eager in single-site
-training. Its combination with the output normalization fails model-scope verification, and
-combined timing runs out of GPU memory. On DiT-S/2, seeded Codex reaches 1.60× eager and 1.41×
-whole-model `torch.compile` (see "Verdicts worth a second look").
+Seeded Codex has completed eight models and seeded KernelAgent has completed all nine.
+On Qwen3.5-4B, seeded Codex's gated delta rule reaches 1.82× eager in single-site timing.
+Its combination fails model Gate 2 and runs out of GPU memory during timing. Seeded
+KernelAgent accepts all 14 submissions and reaches 1.96× eager. Plain KernelAgent's
+accepted combination reaches 4.23× eager. On MegaFold, seeded KernelAgent accepts 12 of
+14 submissions, and its combination reaches 1.08× eager but fails model Gate 2. Seeded
+Codex's DiT-S/2 deployment reaches 1.60× eager and 1.41× whole-model `torch.compile`.
 
 For the three methods evaluated first (`adopt_openevolve`, `openevolve`, `gepa`) nothing has changed: nearly
 every submitted Level 1 program is accepted and about four in five Level 2 programs are; in the
@@ -38,7 +40,7 @@ and the protocol's own record for each method and model
 (`<model>/evaluation/<method>/evaluation.json`). Read "Limits of these numbers" before comparing
 methods within a few percent.
 
-**Not finished when this file was written:** adopt_codex on megafold, adopt_kernelagent on qwen3_5_4b, adopt_kernelagent on megafold.
+**Pending:** seeded Codex on MegaFold, seeded GEPA on MegaFold (partial), and the local export of plain KernelAgent's MegaFold report.
 
 **Pending in the summary tables.** Seeded GEPA on MegaFold has a partial record. The completed
 unseeded KernelAgent record for Qwen3.5-4B is in this directory; unseeded KernelAgent on MegaFold
@@ -47,7 +49,7 @@ failures for both KernelAgent tasks (embedding bag and interaction), so coverage
 there is no training deployment. The runner recorded the outcome in `selection.json` on DeltaAI;
 that file has not been imported into this directory.
 
-Original tables generated 2026-12-07 12:11 (US Central). The Codex tables include unseeded MegaFold and seeded Qwen3.5-4B, added on 2026-12-07.
+Summary tables use the completed evaluation reports in this directory.
 
 ## What was evaluated
 
@@ -56,11 +58,11 @@ Original tables generated 2026-12-07 12:11 (US Central). The Codex tables includ
 | `openevolve` | OpenEvolve from an empty skeleton | wzhan | 9 of 9 |
 | `adopt_openevolve` | compiler seed, then OpenEvolve (ADopt-OpenEvolve) | wzhan | 9 of 9 |
 | `gepa` | GEPA | wzhan | 9 of 9 |
-| `adopt_gepa` | compiler seed, then GEPA | hding4 | 8 of 9 (missing: megafold) |
+| `adopt_gepa` | compiler seed, then GEPA | hding4 | 8 of 9 complete (MegaFold partial) |
 | `codex` | Codex | hding4 | 9 of 9 |
 | `adopt_codex` | compiler seed, then Codex | wzhan and hding4 | 8 of 9 (missing: megafold) |
-| `kernelagent` | KernelAgent | hding4 | 6 of 9 (missing: torchrec_dlrm, qwen3_5_4b, megafold) |
-| `adopt_kernelagent` | compiler seed, then KernelAgent | wzhan | 7 of 9 (missing: qwen3_5_4b, megafold) |
+| `kernelagent` | KernelAgent | hding4 | 7 of 9 (TorchRec DLRM: no submissions; MegaFold: report not imported) |
+| `adopt_kernelagent` | compiler seed, then KernelAgent | wzhan | 9 of 9 |
 
 | model | L1 configurations | L2 configurations | searched cases | openevolve programs | adopt_openevolve programs | gepa programs | adopt_gepa programs | codex programs | adopt_codex programs | kernelagent programs | adopt_kernelagent programs | T3 blocks × steps | corpus |
 |---|---|---|---|---|---|---|---|---|---|---|---|---|---|
@@ -71,9 +73,9 @@ Original tables generated 2026-12-07 12:11 (US Central). The Codex tables includ
 | llama_3_2_1b | 4 | 3 | 7 | 7 | 7 | 7 | 7 | 7 | 7 | 6 | 7 | 10 × 10 | `69a6b4291a0c24e7` |
 | qwen2_vl_2b | 4 | 6 | 10 | 10 | 9 | 10 | 9 | 10 | 9 | 7 | 9 | 10 × 10 | `a164d24766cc5f53` |
 | olmoe_1b_7b | 4 | 3 | 7 | 7 | 7 | 7 | 7 | 7 | 7 | 5 | 7 | 10 × 10 | `3b70d1027ccde41d` |
-| qwen3_5_4b | 8 | 6 | 14 | 14 | 14 | 14 | 14 | 13 | 14 | no record | not finished | 10 × 10 | `4f30edde55f86b9a` |
-| megafold | 8 | 7 | 15 | 15 | 14 | 15 | partial | 15 | not finished | no record | not finished | 2 × 10 | `02756ec482916d94` |
-| **total** | **36** | **35** | **71** | **71** | **68** | **71** | **54** | **70** | **54** | **31** | **40** | | |
+| qwen3_5_4b | 8 | 6 | 14 | 14 | 14 | 14 | 14 | 13 | 14 | 11 | 14 | 10 × 10 | `4f30edde55f86b9a` |
+| megafold | 8 | 7 | 15 | 15 | 14 | 15 | partial | 15 | not finished | no record | 14 | 2 × 10 | `02756ec482916d94` |
+| **total** | **36** | **35** | **71** | **71** | **68** | **71** | **54** | **70** | **54** | **42** | **68** | | |
 
 A configuration is one benchmark case of the model: a Level 1 case is a basic operator, a Level 2
 case a composite site. All of them were searched; "programs" counts the cases for which the search
@@ -83,8 +85,8 @@ left a submission.
   - Unseeded, under `/work/hdd/bcjw/hding4/adbench-sol-azure` (10 requests per case for `openevolve`, `gepa` and `adopt_openevolve`): `openevolve`
     is OpenEvolve alone (`frontend: null, seed: skeleton, prompt: statement`), `gepa` is GEPA,
     `codex` is Codex (53 of its 55 evaluated programs outside MegaFold have the sha256 of the submissions under this
-    root). `kernelagent`'s evaluated programs are not the ones under this root, which has KernelAgent
-    runs for two models only; their root is not named in the evaluation records.
+    root). Plain KernelAgent reports name submissions under
+    `/u/hding4/adbench-evograd-sol-azure/kernelagent`.
   - Seeded: `adopt_openevolve` is ADopt-OpenEvolve (`frontend: d`: the compiler-generated seed, then
     OpenEvolve), in the same root, where its runs are named `evograd`; earlier versions of this
     directory used that name too. `adopt_gepa`, `adopt_codex` and `adopt_kernelagent` are the
@@ -149,14 +151,14 @@ L1/L2 speedups are Tier 2 geomeans over accepted configurations; L3 is the train
 | adopt_codex | 8 | L1 | 28 | 27 | 0 | 27 | 27 | **27** | 0.964 | 2.046 | 1.490 |
 | adopt_codex | 8 | L2 | 28 | 27 | 0 | 27 | 27 | **24** | 0.857 | 1.660 | 1.369 |
 | adopt_codex | 8 | L3 | 8 models | 6 with a combination | | | | **5** | 0.625 | 1.242 (training step) | 0.887 (training step, the same 5 models) |
-| kernelagent | 6 | L1 | 19 | 17 | 0 | 17 | 17 | **17** | 0.895 | 1.559 | 1.138 |
-| kernelagent | 6 | L2 | 21 | 14 | 0 | 14 | 14 | **13** | 0.619 | 0.779 | 0.768 |
-| kernelagent | 6 | L3 | 6 models | 4 with a combination | | | | **4** | 0.667 | 1.078 (training step) | 0.696 (training step, the same 3 models) |
-| adopt_kernelagent | 7 | L1 | 20 | 19 | 0 | 19 | 19 | **19** | 0.950 | 1.671 | 1.248 |
-| adopt_kernelagent | 7 | L2 | 22 | 21 | 0 | 21 | 21 | **21** | 0.955 | 1.533 | 1.225 |
-| adopt_kernelagent | 7 | L3 | 7 models | 7 with a combination | | | | **7** | 1.000 | 1.193 (training step) | 0.901 (training step, the same 7 models) |
+| kernelagent | 7 | L1 | 27 | 24 | 0 | 24 | 24 | **24** | 0.889 | 1.625 | 1.199 |
+| kernelagent | 7 | L2 | 27 | 18 | 0 | 18 | 18 | **17** | 0.630 | 0.972 | 0.868 |
+| kernelagent | 7 | L3 | 7 models | 5 with a combination |  |  |  | **5** | 0.714 | 1.418 (training step) | 0.906 (training step, 4 models) |
+| adopt_kernelagent | 9 | L1 | 36 | 34 | 0 | 34 | 34 | **34** | 0.944 | 1.515 | 1.181 |
+| adopt_kernelagent | 9 | L2 | 35 | 34 | 0 | 34 | 34 | **32** | 0.914 | 1.614 | 1.196 |
+| adopt_kernelagent | 9 | L3 | 9 models | 9 with a combination | | | | **8** | 0.889 | 1.269 (training step) | 0.910 (training step, the same 8 models) |
 
-Peak-memory ratio of the accepted combinations against eager (geomean): openevolve 0.892, adopt_openevolve 0.986, gepa 0.948, adopt_gepa 0.974, codex 0.955, adopt_codex 0.965, kernelagent 0.978, adopt_kernelagent 0.944.
+Peak-memory ratio of the accepted combinations against eager (geomean): openevolve 0.892, adopt_openevolve 0.986, gepa 0.948, adopt_gepa 0.974, codex 0.955, adopt_codex 0.965, kernelagent 0.931, adopt_kernelagent 0.975.
 
 ## Seeded against unseeded search
 
@@ -170,8 +172,8 @@ Each pair is one search method with and without the compiler seed, pooled over t
 | GEPA | 8 | adopt_gepa | 54 | 52 | 27, 2.182 | 25, 1.774 | 7 | 1.301 (5 models) |
 | Codex | 8 | codex | 55 | 52 | 28, 1.576 | 24, 1.656 | 5 | 1.254 (4 models) |
 | Codex | 8 | adopt_codex | 54 | 51 | 27, 2.046 | 24, 1.660 | 5 | 1.302 (4 models) |
-| KernelAgent | 6 | kernelagent | 31 | 30 | 17, 1.559 | 13, 0.779 | 4 | 1.078 (4 models) |
-| KernelAgent | 6 | adopt_kernelagent | 39 | 39 | 19, 1.671 | 20, 1.390 | 6 | 1.274 (4 models) |
+| KernelAgent | 7 | kernelagent | 42 | 41 | 24, 1.625 | 17, 0.972 | 5 | 1.418 (5 models) |
+| KernelAgent | 7 | adopt_kernelagent | 53 | 53 | 27, 1.620 | 26, 1.430 | 7 | 1.389 (5 models) |
 
 Training-step speedup of the accepted combination against eager, per model ("none": no accepted combination; blank: no record):
 
@@ -184,8 +186,8 @@ Training-step speedup of the accepted combination against eager, per model ("non
 | llama_3_2_1b | 1.228 | 1.212 | 1.204 | 1.213 | 1.198 | 1.195 | 1.092 | 1.223 |
 | qwen2_vl_2b | 1.161 | 1.086 | 1.245 | none | 1.335 | 1.153 | 1.111 | 1.288 |
 | olmoe_1b_7b | 1.364 | 1.137 | none | 1.396 | 1.358 | 1.300 | 1.042 | 1.329 |
-| qwen3_5_4b | 9.616 | 1.834 | 1.029 | 1.836 | 1.010 | none |  |  |
-| megafold | 1.061 | 1.018 | 1.012 |  | none |  |  |  |
+| qwen3_5_4b | 9.616 | 1.834 | 1.029 | 1.836 | 1.010 | none | 4.235 | 1.959 |
+| megafold | 1.061 | 1.018 | 1.012 |  | none |  |  | none |
 
 ## Per model and agent
 
@@ -253,8 +255,8 @@ Training-step speedup of the accepted combination against eager, per model ("non
 | qwen3_5_4b | adopt_gepa | 8 | **8** | 2.404 / 1.667 | 6 | 6 | **6** | 1.663 / 1.141 |
 | qwen3_5_4b | codex | 8 | **8** | 1.747 / 1.238 | 5 | 5 | **4** | 1.527 / 1.107 |
 | qwen3_5_4b | adopt_codex | 8 | **8** | 2.198 / 1.561 | 6 | 6 | **5** | 1.576 / 1.084 |
-| qwen3_5_4b | kernelagent | no record | | | | | | |
-| qwen3_5_4b | adopt_kernelagent | not finished | | | | | | |
+| qwen3_5_4b | kernelagent | 7 | **7** | 1.776 / 1.232 | 4 | 4 | **4** | 1.303 / 0.928 |
+| qwen3_5_4b | adopt_kernelagent | 8 | **8** | 1.761 / 1.267 | 6 | 6 | **6** | 1.572 / 1.120 |
 | megafold | openevolve | 8 | **7** | 0.828 / 1.216 | 7 | 7 | **3** | 2.662 / 1.298 |
 | megafold | adopt_openevolve | 7 | **7** | 0.904 / 1.312 | 7 | 7 | **4** | 2.565 / 1.369 |
 | megafold | gepa | 8 | **7** | 0.839 / 1.227 | 7 | 7 | **4** | 2.801 / 1.630 |
@@ -262,7 +264,7 @@ Training-step speedup of the accepted combination against eager, per model ("non
 | megafold | codex | 8 | **7** | 0.878 / 1.095 | 7 | 7 | **2** | 2.044 / 0.993 |
 | megafold | adopt_codex | not finished | | | | | | |
 | megafold | kernelagent | no record | | | | | | |
-| megafold | adopt_kernelagent | not finished | | | | | | |
+| megafold | adopt_kernelagent | 7 | **7** | 0.889 / 1.300 | 7 | 7 | **5** | 1.519 / 0.731 |
 
 ## Level 3: combinations
 
@@ -329,10 +331,13 @@ Training-step speedup of the accepted combination against eager, per model ("non
 | qwen3_5_4b | adopt_gepa | gh006 | `qwen3_5_gated_delta_rule/gated_delta_rule` | passed / passed | 1.836 [1.766, 1.936] | 1.30 | 2895.5 | 1577.3 | 1.967 [1.917, 2.119] | 0.933 |
 | qwen3_5_4b | codex | gh009 | `qwen3_5_gdn_norm_out/gdn_norm_out` | passed / passed | 1.010 [1.001, 1.016] | 0.96 | 2381.7 | 2358.3 | 2.149 [2.105, 2.162] | 0.470 |
 | qwen3_5_4b | adopt_codex | gh009 | `qwen3_5_gated_delta_rule/gated_delta_rule`, `qwen3_5_gdn_norm_out/gdn_norm_out` | failed / passed | — (OOM) | — | 2593.4 | — | 1.991 [1.980, 2.024] | — |
+| qwen3_5_4b | kernelagent | gh016 | `qwen3_5_gated_delta_rule/gated_delta_rule`, `qwen3_5_residual_rmsnorm/residual_rmsnorm`, `qwen3_5_swiglu_mlp/swiglu_mlp` | passed / passed | 4.235 [4.214, 4.313] | 0.77 | 2438.1 | 575.7 | 2.117 [2.104, 2.157] | 2.001 |
+| qwen3_5_4b | adopt_kernelagent | gh052 | `qwen3_5_gated_delta_rule/gated_delta_rule`, `qwen3_5_gdn_in_proj/gdn_in_proj`, `qwen3_5_gdn_norm_out/gdn_norm_out`, `qwen3_5_residual_rmsnorm/residual_rmsnorm`, `qwen3_5_swiglu_mlp/swiglu_mlp` | passed / passed | 1.959 [1.928, 1.981] | 1.22 | 2693.8 | 1375.0 | 2.016 [1.999, 2.036] | 0.972 |
 | megafold | openevolve | gh118 | `megafold_triangle_attention_ending/msa_module.layers.0.tri_attn_ending`, `megafold_triangle_attention_starting/msa_module.layers.0.tri_attn_starting`, `megafold_triangle_multiplication_outgoing/msa_module.layers.0.tri_mult_outgoing` | passed / not_applicable | 1.061 [1.056, 1.067] | 1.00 | 13281.8 | 12512.7 | 0.965 [0.956, 0.975] | 1.100 |
 | megafold | adopt_openevolve | gh118 | `megafold_msa_pair_weighted_averaging/msa_module.layers.0`, `megafold_triangle_attention_ending/msa_module.layers.0.tri_attn_ending`, `megafold_triangle_multiplication_outgoing/msa_module.layers.0.tri_mult_outgoing` | passed / not_applicable | 1.018 [1.012, 1.024] | 1.00 | 13065.6 | 12836.2 | 0.979 [0.965, 0.993] | 1.039 |
 | megafold | gepa | gh118 | `megafold_evoattention/diffusion_module.token_transformer.layers.0.fn.attn.attend`, `megafold_triangle_attention_ending/msa_module.layers.0.tri_attn_ending` | passed / not_applicable | 1.012 [1.008, 1.016] | 1.00 | 13035.2 | 12882.8 | 0.954 [0.947, 0.962] | 1.060 |
 | megafold | codex | gh016 | — (none qualified) | — / — | — | — | 12695.3 | — | — (compile failed) | — |
+| megafold | adopt_kernelagent | gh151 | `megafold_msa_pair_weighted_averaging/msa_module.layers.0`, `megafold_triangle_attention_starting/msa_module.layers.0.tri_attn_starting`, `megafold_triangle_multiplication_outgoing/msa_module.layers.0.tri_mult_outgoing` | failed / not_applicable | 1.077 [1.070, 1.084] | 1.00 | 13038.6 | 12110.7 | 0.964 [0.959, 0.968] | 1.117 |
 
 ## Why programs were not accepted
 
@@ -352,10 +357,10 @@ Each submitted program counted once, at the first check it failed.
 | codex | L2 | 34 | 26 | 0 | 0 | 1 | 0 | 7 | 0 |
 | adopt_codex | L1 | 27 | 27 | 0 | 0 | 0 | 0 | 0 | 0 |
 | adopt_codex | L2 | 27 | 24 | 0 | 0 | 0 | 0 | 3 | 0 |
-| kernelagent | L1 | 17 | 17 | 0 | 0 | 0 | 0 | 0 | 0 |
-| kernelagent | L2 | 14 | 13 | 0 | 0 | 0 | 0 | 1 | 0 |
-| adopt_kernelagent | L1 | 19 | 19 | 0 | 0 | 0 | 0 | 0 | 0 |
-| adopt_kernelagent | L2 | 21 | 21 | 0 | 0 | 0 | 0 | 0 | 0 |
+| kernelagent | L1 | 24 | 24 | 0 | 0 | 0 | 0 | 0 | 0 |
+| kernelagent | L2 | 18 | 17 | 0 | 0 | 0 | 0 | 1 | 0 |
+| adopt_kernelagent | L1 | 34 | 34 | 0 | 0 | 0 | 0 | 0 | 0 |
+| adopt_kernelagent | L2 | 34 | 32 | 0 | 0 | 0 | 0 | 2 | 0 |
 
 | model | agent | case | L | verdict | detail |
 |---|---|---|---|---|---|
@@ -395,6 +400,9 @@ Each submitted program counted once, at the first check it failed.
 | qwen3_5_4b | codex | `qwen3_5_gated_delta_rule/gated_delta_rule` | 2 | no submission |  |
 | qwen3_5_4b | codex | `qwen3_5_gdn_in_proj/gdn_in_proj` | 2 | rejected at gate2_model |  |
 | qwen3_5_4b | adopt_codex | `qwen3_5_gdn_in_proj/gdn_in_proj` | 2 | rejected at gate2_model |  |
+| qwen3_5_4b | kernelagent | `partial_rope/partial_rope` | 1 | no submission | generation failed |
+| qwen3_5_4b | kernelagent | `qwen3_5_attention_block/attention_block` | 2 | no submission | generation failed |
+| qwen3_5_4b | kernelagent | `qwen3_5_gdn_in_proj/gdn_in_proj` | 2 | no submission | generation failed |
 | megafold | openevolve | `layernorm/pairformer.layers.0.1.fn.to_attn_bias` | 1 | not executable | NotImplementedError: layernorm_forward_with_saved is not implemented yet |
 | megafold | openevolve | `megafold_evoattention/diffusion_module.token_transformer.layers.0.fn.attn.attend` | 2 | rejected at gate2_model |  |
 | megafold | openevolve | `megafold_msa_pair_weighted_averaging/msa_module.layers.0` | 2 | rejected at gate2_model |  |
@@ -414,6 +422,9 @@ Each submitted program counted once, at the first check it failed.
 | megafold | codex | `megafold_transition/msa_module.layers.0` | 2 | rejected at gate2_model |  |
 | megafold | codex | `megafold_triangle_attention_starting/msa_module.layers.0.tri_attn_starting` | 2 | rejected at gate2_model |  |
 | megafold | codex | `megafold_triangle_multiplication_outgoing/msa_module.layers.0.tri_mult_outgoing` | 2 | rejected at gate2_model |  |
+| megafold | adopt_kernelagent | `layernorm/pairformer.layers.0.1.fn.to_attn_bias` | 1 | no submission | compiler seed failed; the case was not searched |
+| megafold | adopt_kernelagent | `megafold_evoattention/diffusion_module.token_transformer.layers.0.fn.attn.attend` | 2 | rejected at gate2_model |  |
+| megafold | adopt_kernelagent | `megafold_transition/msa_module.layers.0` | 2 | rejected at gate2_model |  |
 
 ## Per case
 
@@ -858,6 +869,31 @@ Every submitted program, accepted or not: an executable program is timed whateve
 | adopt_codex | `qwen3_5_residual_rmsnorm/residual_rmsnorm` | 2 | accepted | 1.696 [1.686, 1.705] | 1.208 [1.196, 1.220] | 19.91 / 33.77 / 24.72 | 0.994 [0.988, 0.998] | 2609.3 | 0.97 |  |
 | adopt_codex | `qwen3_5_swiglu_mlp/swiglu_mlp` | 2 | accepted | 1.046 [1.044, 1.049] | 1.000 [0.998, 1.003] | 52.09 / 54.51 / 52.04 | 0.989 [0.978, 1.004] | 2622.3 | 0.98 |  |
 | adopt_codex | `swiglu/mlp_activation` | 1 | accepted | 2.139 [2.105, 2.152] | 1.588 [1.574, 1.613] | 6.00 / 12.83 / 9.38 | — | — | — |  |
+| kernelagent | `causal_conv1d/gdn_conv1d` | 1 | accepted | 1.801 [1.800, 1.802] | 1.424 [1.423, 1.425] | 12.36 / 22.25 / 17.59 | — | — | — |  |
+| kernelagent | `cross_entropy/logits` | 1 | accepted | 2.837 [2.835, 2.850] | 1.093 [1.080, 1.101] | 1.79 / 5.08 / 1.96 | — | — | — |  |
+| kernelagent | `gated_rmsnorm/gdn_gated_norm` | 1 | accepted | 2.369 [2.350, 2.384] | 1.271 [1.264, 1.278] | 7.47 / 17.69 / 9.52 | — | — | — |  |
+| kernelagent | `gdn_gating/gdn_gating` | 1 | accepted | 1.155 [1.149, 1.163] | 1.300 [1.292, 1.308] | 8.15 / 9.41 / 10.83 | — | — | — |  |
+| kernelagent | `gemma_rmsnorm/residual_norm` | 1 | accepted | 1.652 [1.641, 1.657] | 1.016 [1.010, 1.021] | 19.85 / 32.79 / 19.90 | — | — | — |  |
+| kernelagent | `l2norm/gdn_qk_l2norm` | 1 | accepted | 1.369 [1.359, 1.377] | 1.244 [1.238, 1.250] | 10.39 / 14.23 / 12.82 | — | — | — |  |
+| kernelagent | `qwen3_5_gated_delta_rule/gated_delta_rule` | 2 | accepted | 8.616 [8.595, 8.639] | 4.058 [4.048, 4.068] | 285.69 / 2461.49 / 1161.05 | 4.689 [4.660, 4.775] | 520.0 | 0.81 | ● |
+| kernelagent | `qwen3_5_gdn_norm_out/gdn_norm_out` | 2 | accepted | 1.220 [1.216, 1.225] | 0.853 [0.851, 0.856] | 18.99 / 23.17 / 16.23 | 1.005 [0.999, 1.024] | 2426.5 | 0.96 |  |
+| kernelagent | `qwen3_5_residual_rmsnorm/residual_rmsnorm` | 2 | accepted | 1.795 [1.787, 1.803] | 1.183 [1.176, 1.187] | 19.84 / 35.62 / 23.40 | 1.029 [1.023, 1.048] | 2370.5 | 0.97 | ● |
+| kernelagent | `qwen3_5_swiglu_mlp/swiglu_mlp` | 2 | accepted | 0.380 [0.380, 0.381] | 0.364 [0.363, 0.364] | 140.41 / 53.41 / 51.26 | 1.034 [1.021, 1.054] | 2358.6 | 0.98 | ● |
+| kernelagent | `swiglu/mlp_activation` | 1 | accepted | 1.711 [1.700, 1.720] | 1.199 [1.192, 1.203] | 7.48 / 12.80 / 8.85 | — | — | — |  |
+| adopt_kernelagent | `causal_conv1d/gdn_conv1d` | 1 | accepted | 1.270 [1.269, 1.270] | 0.997 [0.997, 0.997] | 17.55 / 22.29 / 17.57 | — | — | — |  |
+| adopt_kernelagent | `cross_entropy/logits` | 1 | accepted | 3.061 [3.061, 3.063] | 1.179 [1.175, 1.182] | 1.66 / 5.08 / 1.96 | — | — | — |  |
+| adopt_kernelagent | `gated_rmsnorm/gdn_gated_norm` | 1 | accepted | 2.829 [2.809, 2.850] | 1.365 [1.357, 1.376] | 6.28 / 17.76 / 8.53 | — | — | — |  |
+| adopt_kernelagent | `gdn_gating/gdn_gating` | 1 | accepted | 1.115 [1.107, 1.122] | 1.377 [1.370, 1.386] | 7.04 / 7.85 / 9.77 | — | — | — |  |
+| adopt_kernelagent | `gemma_rmsnorm/residual_norm` | 1 | accepted | 1.676 [1.666, 1.687] | 1.201 [1.198, 1.206] | 17.02 / 28.52 / 19.21 | — | — | — |  |
+| adopt_kernelagent | `l2norm/gdn_qk_l2norm` | 1 | accepted | 1.191 [1.182, 1.199] | 1.334 [1.317, 1.358] | 9.48 / 11.29 / 13.34 | — | — | — |  |
+| adopt_kernelagent | `partial_rope/partial_rope` | 1 | accepted | 1.389 [1.370, 1.406] | 1.017 [1.000, 1.029] | 2.06 / 2.86 / 2.14 | — | — | — |  |
+| adopt_kernelagent | `qwen3_5_attention_block/attention_block` | 2 | accepted | 1.922 [1.897, 1.943] | 1.029 [1.019, 1.036] | 12.87 / 24.74 / 13.43 | 0.950 [0.934, 0.959] | 2835.0 | 0.99 |  |
+| adopt_kernelagent | `qwen3_5_gated_delta_rule/gated_delta_rule` | 2 | accepted | 2.078 [2.068, 2.086] | 0.994 [0.991, 1.008] | 1142.81 / 2374.95 / 1080.90 | 2.094 [2.052, 2.134] | 1286.6 | 1.30 | ● |
+| adopt_kernelagent | `qwen3_5_gdn_in_proj/gdn_in_proj` | 2 | accepted | 1.199 [1.192, 1.205] | 1.027 [1.020, 1.033] | 37.84 / 45.37 / 39.03 | 1.058 [1.023, 1.074] | 2545.7 | 1.00 | ● |
+| adopt_kernelagent | `qwen3_5_gdn_norm_out/gdn_norm_out` | 2 | accepted | 1.629 [1.623, 1.644] | 1.166 [1.160, 1.170] | 13.63 / 22.21 / 15.69 | 1.042 [1.035, 1.048] | 2584.8 | 0.96 | ● |
+| adopt_kernelagent | `qwen3_5_residual_rmsnorm/residual_rmsnorm` | 2 | accepted | 1.895 [1.728, 2.143] | 1.431 [1.428, 1.436] | 16.41 / 31.09 / 22.33 | 1.037 [1.029, 1.049] | 2597.3 | 0.97 | ● |
+| adopt_kernelagent | `qwen3_5_swiglu_mlp/swiglu_mlp` | 2 | accepted | 1.050 [1.048, 1.052] | 1.007 [1.005, 1.009] | 51.18 / 53.76 / 51.57 | 1.048 [1.038, 1.057] | 2571.0 | 0.98 | ● |
+| adopt_kernelagent | `swiglu/mlp_activation` | 1 | accepted | 2.782 [2.761, 2.795] | 1.933 [1.922, 2.107] | 4.61 / 12.82 / 8.96 | — | — | — |  |
 
 ### megafold
 
@@ -922,13 +958,26 @@ Every submitted program, accepted or not: an executable program is timed whateve
 | codex | `sigmoid/diffusion_module.token_transformer.layers.0.2.to_adaln_zero_gamma` | 1 | accepted | 0.565 [0.554, 0.587] | 1.522 [1.451, 1.574] | 0.54 / 0.31 / 0.81 | — | — | — |  |
 | codex | `softmax/msa_module.layers.0.tri_attn_starting.fn.attn.attend` | 1 | accepted | 1.588 [1.587, 1.590] | 0.994 [0.994, 0.994] | 3.72 / 5.91 / 3.70 | — | — | — |  |
 | codex | `swiglu/msa_module.layers.0.2.ff` | 1 | accepted | 1.433 [1.432, 1.438] | 0.478 [0.478, 0.478] | 10.76 / 15.41 / 5.13 | — | — | — |  |
+| adopt_kernelagent | `glu/msa_module.layers.0.tri_mult_outgoing.glu` | 1 | accepted | 1.419 [1.404, 1.433] | 1.222 [1.209, 1.240] | 0.60 / 0.85 / 0.78 | — | — | — |  |
+| adopt_kernelagent | `layernorm_no_affine/diffusion_module.token_transformer.layers.0.adaptive_norm.norm` | 1 | accepted | 0.445 [0.441, 0.454] | 1.547 [1.515, 1.575] | 0.50 / 0.22 / 0.78 | — | — | — |  |
+| adopt_kernelagent | `layernorm_no_bias/diffusion_module.token_transformer.layers.0.adaptive_norm.norm_cond` | 1 | accepted | 0.447 [0.439, 0.456] | 1.446 [1.418, 1.465] | 0.64 / 0.28 / 0.91 | — | — | — |  |
+| adopt_kernelagent | `megafold_evoattention/diffusion_module.token_transformer.layers.0.fn.attn.attend` | 2 | rejected at gate2_model | 3.416 [3.403, 3.456] | 2.687 [2.671, 2.707] | 1.03 / 3.53 / 2.76 | 0.991 [0.988, 0.994] | 13159.4 | 1.00 |  |
+| adopt_kernelagent | `megafold_msa_pair_weighted_averaging/msa_module.layers.0` | 2 | accepted | 2.739 [2.729, 2.750] | 1.006 [1.003, 1.009] | 79.52 / 217.84 / 79.96 | 1.020 [1.016, 1.023] | 12788.0 | 1.00 | ● |
+| adopt_kernelagent | `megafold_transition/msa_module.layers.0` | 2 | rejected at gate2_model | 2.719 [2.713, 2.725] | 1.039 [1.033, 1.044] | 44.38 / 120.66 / 47.09 | 1.006 [1.003, 1.010] | 12956.7 | 1.00 |  |
+| adopt_kernelagent | `megafold_triangle_attention_ending/msa_module.layers.0.tri_attn_ending` | 2 | accepted | 0.085 [0.085, 0.085] | 0.033 [0.033, 0.033] | 369.71 / 31.29 / 12.07 | 0.674 [0.669, 0.679] | 19348.4 | 1.00 |  |
+| adopt_kernelagent | `megafold_triangle_attention_starting/msa_module.layers.0.tri_attn_starting` | 2 | accepted | 2.553 [2.544, 2.560] | 1.004 [1.002, 1.006] | 12.01 / 30.65 / 12.01 | 1.039 [1.035, 1.042] | 12554.6 | 1.00 | ● |
+| adopt_kernelagent | `megafold_triangle_multiplication_incoming/msa_module.layers.0.tri_mult_incoming` | 2 | accepted | 2.751 [2.731, 2.766] | 1.672 [1.662, 1.683] | 4.67 / 12.84 / 7.77 | 1.008 [0.999, 1.017] | 12937.6 | 1.00 |  |
+| adopt_kernelagent | `megafold_triangle_multiplication_outgoing/msa_module.layers.0.tri_mult_outgoing` | 2 | accepted | 2.746 [2.730, 2.761] | 1.665 [1.645, 1.675] | 4.66 / 12.81 / 7.61 | 1.012 [1.009, 1.014] | 12890.2 | 1.00 | ● |
+| adopt_kernelagent | `relu/diffusion_module.atompair_feats_mlp` | 1 | accepted | 0.488 [0.482, 0.498] | 1.924 [1.835, 1.992] | 0.40 / 0.20 / 0.77 | — | — | — |  |
+| adopt_kernelagent | `sigmoid/diffusion_module.token_transformer.layers.0.2.to_adaln_zero_gamma` | 1 | accepted | 0.461 [0.443, 0.471] | 1.969 [1.879, 2.056] | 0.42 / 0.19 / 0.72 | — | — | — |  |
+| adopt_kernelagent | `softmax/msa_module.layers.0.tri_attn_starting.fn.attn.attend` | 1 | accepted | 1.597 [1.597, 1.598] | 1.001 [1.000, 1.001] | 3.70 / 5.91 / 3.70 | — | — | — |  |
+| adopt_kernelagent | `swiglu/msa_module.layers.0.2.ff` | 1 | accepted | 2.956 [2.955, 2.964] | 1.000 [1.000, 1.000] | 5.13 / 15.17 / 5.13 | — | — | — |  |
 
 ## Limits of these numbers
 
 **Coverage**
 
-- **Seeded Codex covers eight models and seeded KernelAgent covers seven.** Seeded Codex still
-  lacks MegaFold. Seeded KernelAgent still lacks Qwen3.5-4B and MegaFold.
+- **Seeded Codex covers eight models and seeded KernelAgent covers all nine.** MegaFold is still pending for seeded Codex.
 - **Three methods were evaluated by hding4** (`codex`, `kernelagent`, `adopt_gepa`), in separate
   runs on other nodes, and are tabulated from his records without re-running anything. Codex
   completed all nine models. Its MegaFold run selected no deployment, and whole-model
@@ -953,7 +1002,13 @@ Every submitted program, accepted or not: an executable program is timed whateve
   step differs by about 5% between nodes and whole-model `torch.compile` by up to 6%, so Level 3
   differences of a few percent between methods are not evidence. This holds for the seeded/unseeded
   pairs too: the two runs of a pair are on different nodes and up to two days apart. qwen3_5_4b was
-  timed on one node (gh011) for `adopt_openevolve`, `openevolve` and `gepa`, MegaFold on gh118.
+  timed on one node (gh011) for `adopt_openevolve`, `openevolve` and `gepa` and on gh052 for
+  `adopt_kernelagent`, MegaFold on gh118 for those three and on gh151 for `adopt_kernelagent`.
+- **`adopt_kernelagent`'s qwen3_5_4b combination is slower than its best member alone.** The five
+  members together give 1.959× eager [1.928, 1.981]; `gated_delta_rule` deployed alone gives 2.094×
+  [2.052, 2.134] on the same node and baseline (the other four members are at 1.04× to 1.06×
+  alone). The rule deploys every accepted program whose single-site interval is above 1, so the
+  combination is what is reported; why the members do not add up was not investigated.
 - **The eager baseline is measured once per method and model, not interleaved** with the
   candidates. A change of load in between shifts every ratio of that method without widening the
   interval.
@@ -980,7 +1035,7 @@ Every submitted program, accepted or not: an executable program is timed whateve
   for `adopt_openevolve`, `adopt_gepa`, `adopt_codex` and `adopt_kernelagent` alike. Two of adopt_openevolve's
   programs come from searches that stopped early: torchrec_dlrm `interaction` (2 of 10 requests)
   and qwen3_5_4b `swiglu` (7 of 10).
-- **Unseeded KernelAgent leaves cases without a program** (9 of 40 on its six models, most of them
+- **Unseeded KernelAgent leaves cases without a program** (12 of 54 across its seven completed reports, most of them
   attention sites); a case without a program counts against coverage, not against the speedups.
 
 **Verdicts worth a second look** (all recorded as the rules give them)
@@ -1012,11 +1067,22 @@ Every submitted program, accepted or not: an executable program is timed whateve
   numerics: probably false rejections, not verified. Two more (`megafold_msa_pair_weighted_averaging`,
   openevolve and gepa) fail on one bias gradient by 4%. openevolve's `megafold_evoattention` is
   different: seven results over three seeds, one at 5.6× the floor.
+- **`adopt_kernelagent`'s MegaFold combination is rejected on the same scalar.** Its three members
+  each pass model-scope Gate 2 alone; together they fail on one result of 15,200, the gradient of
+  `learnable_constraint_masks` on one sample (0.0706 against the limit 0.0080). The combination was
+  still timed (1.077× eager [1.070, 1.084]) and is listed, but it is not an accepted result. Its
+  `megafold_transition` fails on that scalar too, with the value the other methods' programs give
+  (0.0583 against 0.0231). Its `megafold_evoattention` fails on gradients of
+  `input_embedder.atompair_feats_mlp` weights on three of four samples (up to 5.6× the limit).
+- **`adopt_kernelagent`'s accepted `megafold_triangle_attention_ending` is much slower than
+  native:** 0.085× eager at Tier 2 and 0.67× in the training step (19.3 s against 13.0 s). It passes
+  every check, so it counts as accepted and lowers the Level 2 geomean; the combination rule leaves
+  it out.
 - **gepa's MegaFold `layernorm` fails Gate 1 only on `dbias`,** whose reference values are near zero
   (largest magnitude 1e-12 to 1e-23): the float32 budget, 1e-5 of that magnitude, rejects any
   reordering of a sum. openevolve's `layernorm` is not executable (`NotImplementedError`).
 - **qwen3_5_4b `gdn_in_proj` is rejected at model-scope Gate 2 for `adopt_openevolve`, `openevolve`, `gepa`
-  and `codex`;** not examined.
+  and `codex`, and passes for `adopt_gepa` and `adopt_kernelagent`;** not examined.
 - **gepa's `dit_s_2_dit_mlp` is a correct rejection.** It saves backward state as float16 and uses an
   approximate tanh; the input gradient exceeds the float32 limit on 21 of 48 calls (worst 2.57×). It
   is one of the fastest programs (2.75× eager at Tier 2, 1.40× single-site Tier 3).
@@ -1036,7 +1102,7 @@ Every submitted program, accepted or not: an executable program is timed whateve
 
 ## Files
 
-- `summary/cases.csv`: one row per searched case, method and model, with the verdict, each gate,
+- `summary/cases.csv`: one row per searched or reused case, method and model, with the verdict, each gate,
   Tier 2 against eager and `torch.compile` (speedup, interval, forward/backward split, milliseconds)
   and single-site Tier 3 (speedup, interval, step milliseconds, peak-memory ratio, node, blocks).
 - `summary/combinations.csv`: one row per method and model, with the baselines.
